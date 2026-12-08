@@ -47,8 +47,10 @@ import androidx.compose.ui.unit.sp
 import nl.constantdynamics.tep.data.SourceStatus
 import nl.constantdynamics.tep.data.TepSettings
 import nl.constantdynamics.tep.data.TepState
+import nl.constantdynamics.tep.space.TepSpace
 import nl.constantdynamics.tep.domain.hm
 import nl.constantdynamics.tep.rotation.Screen
+import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.sync.SourceId
 import nl.constantdynamics.tep.system.BatteryState
 import nl.constantdynamics.tep.system.Update
@@ -72,6 +74,8 @@ class SettingsActions(
     val pairText: (String) -> Unit,
     val unpair: (SourceId) -> Unit,
     val lanAddress: () -> String? = { null },
+    /** Opens "apps terugkoppelen" (links kept in Tep's own space). */
+    val restore: () -> Unit,
     val syncNow: () -> Unit,
     val checkUpdate: () -> Unit,
     val openUpdate: () -> Unit,
@@ -112,6 +116,19 @@ fun SettingsScreen(
                     OutlinedButton(onClick = a.syncNow) { Text("Nu bijwerken") }
                 }
                 OrbitCodeField(a.pairText)
+                val restorable = remember(state.links, state.docs) {
+                    if (!state.paired(SourceId.TEP)) emptyList()
+                    else TepSpace.links(state.docs[SourceId.TEP] ?: SourceDocs()).keys.filter { !state.paired(it) }.sortedBy { it.ordinal }
+                }
+                if (restorable.isNotEmpty()) {
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Tep op zak bewaart de koppeling van ${TepSpace.names(restorable)}.",
+                            color = Tep.Dim, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = a.restore) { Text("Terugkoppelen") }
+                    }
+                }
                 Hint("Toon in de app op je telefoon de koppel-QR-code (zie de README) en scan hem hier. Orbit: Meer → Apparaten koppelen → Toon mijn QR-code; scan die of typ de code van 8 tekens. Power Booster: Instellingen → Tablet (Tep) → Koppel met Tep; dat werkt alleen in je wifi thuis.")
 
                 Section("Rotatie")

@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,8 +62,11 @@ fun appLine(a: TepSpace.AppStatus?, now: Long): String = when {
 }
 
 @Composable
-fun HomeScreen(st: ZakState, now: Long, version: String, go: (Route) -> Unit, onRefresh: () -> Unit) {
+fun HomeScreen(st: ZakState, now: Long, version: String, go: (Route) -> Unit, onRefresh: () -> Unit, onRestoreAnswer: (String, Boolean) -> Unit) {
     val docs = st.docs
+    val check = rememberUserCheck()
+    val closed = remember { mutableStateListOf<String>() }
+    val restore = remember(docs, now) { TepSpace.currentRestore(docs, now) }?.takeIf { it.id !in closed }
     val status = remember(docs) { TepSpace.status(docs) }
     val wisdomCount = remember(docs) { TepSpace.wisdom(docs).size }
     val photoCount = remember(docs) { TepSpace.photos(docs).size }
@@ -88,6 +92,9 @@ fun HomeScreen(st: ZakState, now: Long, version: String, go: (Route) -> Unit, on
                 Hint("Ontkoppel onder \"Je tablet\" en koppel opnieuw.")
             }
         }
+
+        // A new tablet asks to pair the apps again: answered here, at the top.
+        restore?.let { r -> RestoreCard(r, now, check, onRestoreAnswer) { closed.add(r.id) } }
 
         // ---- the tablet ----
         Card {

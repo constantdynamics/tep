@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -50,8 +51,22 @@ fun pendingText(p: LinkPending, a: TepSpace.AppStatus?, statusAt: Long, now: Lon
 
 /** "Koppelingen": the apps on the tablet. The tablet does the (un)pairing; the phone only passes the code on. */
 @Composable
-fun LinksScreen(docs: SourceDocs, now: Long, onBack: () -> Unit, onPair: (String) -> Unit, onUnpair: (SourceId) -> Unit, onSyncAll: () -> Unit) {
+fun LinksScreen(
+    docs: SourceDocs,
+    now: Long,
+    onBack: () -> Unit,
+    onPair: (String) -> Unit,
+    onUnpair: (SourceId) -> Unit,
+    onSyncAll: () -> Unit,
+    onRestore: (List<SourceId>) -> Unit,
+    onRestoreAnswer: (String, Boolean) -> Unit,
+) {
     val status = remember(docs) { TepSpace.status(docs) }
+    val saved = remember(docs) { TepSpace.links(docs).keys.let { k -> TABLET_APPS.filter { it in k } } }
+    val restore = remember(docs, now) { TepSpace.currentRestore(docs, now) }
+    val check = rememberUserCheck()
+    var pickRestore by remember { mutableStateOf(false) }
+    var closedRestore by remember { mutableStateOf<String?>(null) }
     val pending = remember { mutableStateMapOf<SourceId, LinkPending>() }
     var pairFor by remember { mutableStateOf<SourceId?>(null) }
     var askUnpair by remember { mutableStateOf<SourceId?>(null) }
@@ -98,6 +113,18 @@ fun LinksScreen(docs: SourceDocs, now: Long, onBack: () -> Unit, onPair: (String
                 }
             }
         }
+        Section("Alles opnieuw koppelen")
+        if (saved.isEmpty()) {
+            Hint("Nog geen koppelingen bewaard. De tablet bewaart ze versleuteld in Tep (vanaf Tep 1.5.0) zodra hij met Tep op zak gekoppeld is.")
+        } else {
+            Hint(
+                "Is de tablet opnieuw geïnstalleerd? Koppel eerst de tablet met Tep op zak; daarna koppel je hier ${TepSpace.names(saved)} " +
+                    "in één keer terug. De tablet bewaart die koppelingen versleuteld in Tep.",
+            )
+            restore?.takeIf { it.id != closedRestore }?.let { r -> RestoreCard(r, now, check, onRestoreAnswer) { closedRestore = r.id } }
+            PrimaryButton("Koppel alles opnieuw", { pickRestore = true }, enabled = restore?.let { it.waiting(now) || it.approved(now) } != true, icon = Icons.Rounded.Restore)
+        }
+
         Section("Alles bijwerken")
         Hint("Laat de tablet nu bij alle apps kijken of er iets nieuws is.")
         SecondaryButton("Laat de tablet alles bijwerken", { onSyncAll(); synced = System.currentTimeMillis() }, icon = Icons.Rounded.Sync)
@@ -120,6 +147,13 @@ fun LinksScreen(docs: SourceDocs, now: Long, onBack: () -> Unit, onPair: (String
             confirmButton = { TextButton(onClick = { submit(code) }, enabled = code.isNotBlank()) { Text("Stuur naar de tablet", color = Tep.Text) } },
             dismissButton = { TextButton(onClick = { pairFor = null }) { Text("Annuleer", color = Tep.Dim) } },
         )
+    }
+    if (pickRestore) {
+        val paired = status?.apps?.filter { it.paired }?.mapNotNull { SourceId.byId(it.id) }?.toSet() ?: emptySet()
+        RestorePicker(saved, paired, onPick = { apps ->
+            pickRestore = false
+            check.ask("Apps terugkoppelen", TepSpace.names(apps)) { onRestore(apps) }
+        }, onDismiss = { pickRestore = false })
     }
     askUnpair?.let { src ->
         Confirm(

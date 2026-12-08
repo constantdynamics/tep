@@ -343,6 +343,29 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         saveLink(link.source, link.space, link.master)
     }
 
+    /**
+     * Pairs an app again with the link the tablet kept in Tep's own space (PROTOCOL.md §6.5 `links`), after a yes
+     * on the phone. A [PairException] that cannot be retried means the server no longer takes this link.
+     */
+    suspend fun restoreLink(l: TepSpace.SavedLink) = withContext(Dispatchers.IO) {
+        if (_state.value.paired(l.source)) return@withContext
+        if (!l.source.viaServer) {
+            // Power Booster: no server to ask; the room must belong to the key.
+            if (runCatching { PbLan.keys(l.master).room }.getOrNull() != l.space) throw PairException("deze koppeling klopt niet; koppel opnieuw met een QR-code")
+            return@withContext saveLink(l.source, l.space, l.master)
+        }
+        val keys = SpaceKeys.derive(l.source.protocol, l.master)
+        val res = try {
+            rpc.check(l.source.protocol, l.space, keys.auth)
+        } catch (e: SyncException) {
+            throw if (e.kind == SyncException.Kind.AUTH) PairException("deze koppeling werkt niet meer; koppel opnieuw met een QR-code")
+            else PairException(e.message ?: "geen verbinding", true)
+        }
+        val app = (res["app"] as? JsonPrimitive)?.content
+        if (l.source.protocol == Protocol.APPSYNC && app != null && app != l.source.id) throw PairException("deze koppeling hoort bij een andere app")
+        saveLink(l.source, l.space, l.master)
+    }
+
     suspend fun pairOrbit(code: Scanned.OrbitCode, onWaiting: (Boolean) -> Unit) = withContext(Dispatchers.IO) {
         val box = OrbitResponder(rpc).pair(code, onWaiting)
         val keys = SpaceKeys.derive(Protocol.ORBIT, box.master)
@@ -360,6 +383,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             _state.update { it.copy(links = it.links + (source to link), docs = it.docs + (source to SourceDocs()), status = it.status - source) }
             persist(source)
         }
+        if (source != SourceId.TEP) host.linkSaved(TepSpace.SavedLink(source, space, master))
         if (source.viaServer) syncOne(source, forceFull = true)
         if (source == SourceId.TEP) host.onPaired()
     }
@@ -415,6 +439,8 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     fun pbUndo(momentId: String) = pbAction("undo", momentId)
 
     fun unpair(source: SourceId) {
+        // Unpaired on purpose: the space no longer keeps this app for a new tablet either.
+        if (source != SourceId.TEP) host.linkRemoved(source)
         scope.launch(Dispatchers.IO) {
             lock.withLock {
                 _state.update { it.copy(links = it.links - source, docs = it.docs - source, status = it.status - source) }

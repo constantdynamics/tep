@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import nl.constantdynamics.tep.data.RestoreUi
 import nl.constantdynamics.tep.data.TepSettings
 import nl.constantdynamics.tep.data.TepStore
 import nl.constantdynamics.tep.sync.LiveSignal
@@ -68,6 +69,7 @@ import nl.constantdynamics.tep.system.Updates
 import nl.constantdynamics.tep.system.Wake
 import nl.constantdynamics.tep.system.rememberBattery
 import nl.constantdynamics.tep.ui.Dashboard
+import nl.constantdynamics.tep.ui.RestoreDialog
 import nl.constantdynamics.tep.ui.DashboardActions
 import nl.constantdynamics.tep.ui.SleepScreen
 import nl.constantdynamics.tep.ui.TepTheme
@@ -274,6 +276,7 @@ class MainActivity : ComponentActivity() {
         val pair by pairUi.collectAsStateWithLifecycle()
         val upd by update.collectAsStateWithLifecycle()
         val wake by wakeUntil.collectAsStateWithLifecycle()
+        val restore by store.host.restore.collectAsStateWithLifecycle()
         val battery by rememberBattery()
         val now by produceState(LocalDateTime.now()) {
             while (true) {
@@ -292,7 +295,9 @@ class MainActivity : ComponentActivity() {
         val s = state.settings
         val nowMs = System.currentTimeMillis()
         val scheduled = s.awakeAt(now, nowMs)
-        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice || checkIn
+        // Asking and waiting for the phone keep the screen on; an outcome the phone started does not wake it.
+        val restoring = restore.let { it is RestoreUi.Offer || it is RestoreUi.Waiting || (it is RestoreUi.Busy && !it.fromPhone) }
+        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice || checkIn || restoring
         LaunchedEffect(awake, battery) { store.host.device(awake, battery) }
 
         // Window: keep the screen on only while Tep should be visible; dim to the minimum otherwise.
@@ -366,6 +371,7 @@ class MainActivity : ComponentActivity() {
                     pairText = { pairText(it) },
                     unpair = { store.unpair(it) },
                     lanAddress = { (application as TepApp).lanAddress() },
+                    restore = { store.host.offerRestore() },
                     syncNow = { lifecycleScope.launch { store.syncAll(forceFull = true) } },
                     checkUpdate = { checkUpdate() },
                     openUpdate = { openUpdate() },
@@ -398,6 +404,14 @@ class MainActivity : ComponentActivity() {
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }
+        }
+
+        restore?.let { r ->
+            if (awake || r is RestoreUi.Busy || r is RestoreUi.Done && !r.fromPhone) {
+                RestoreDialog(r, onAsk = { store.host.askRestore(it) }, onClose = { store.host.closeRestore() })
+            } else if (r is RestoreUi.Done) {
+                LaunchedEffect(r) { store.host.closeRestore() }
+            }
         }
 
         if (askPin) {

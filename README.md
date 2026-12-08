@@ -145,6 +145,11 @@ hetzelfde wifi-netwerk zitten. De telefoon vindt Tep vanzelf. Lukt dat niet (som
 dan staat in Tep bij Power Booster het adres, zoals `192.168.1.23:47474`; typ dat in Power Booster bij
 *Tablet (Tep)*.
 
+**Tep opnieuw geïnstalleerd of een nieuwe tablet?** Vanaf 1.5.0 bewaart Tep de koppelingen versleuteld in de plek
+van Tep op zak. Koppel dan alleen Tep op zak opnieuw: de tablet vraagt *"3 apps terugkoppelen?"*, en na je
+vingerafdruk (of gezicht of schermvergrendeling) in Tep op zak zijn ze allemaal weer gekoppeld. Zie
+[docs/TEP-OP-ZAK.md](docs/TEP-OP-ZAK.md).
+
 Wat Tep van elke app krijgt:
 
 - **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft het afvinken van taken terug, en wat je

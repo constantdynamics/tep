@@ -16,7 +16,11 @@ import nl.constantdynamics.tep.sync.lan.TabletCount
 import nl.constantdynamics.tep.sync.lan.TabletDay
 import nl.constantdynamics.tep.sync.lan.TabletMoment
 import nl.constantdynamics.tep.sync.lan.WireJson
+import nl.constantdynamics.tep.space.TepSpace
+import nl.constantdynamics.tep.sync.PairException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.fail
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -71,6 +75,25 @@ class TepStoreLanTest {
         again.load()
         assertEquals(4L, again.state.value.links.getValue(SourceId.POWERBOOSTER).cursor)
         assertEquals("Koffie 1", PowerBooster.view(again.state.value.docs.getValue(SourceId.POWERBOOSTER))!!.moments.single().title)
+        dir.deleteRecursively()
+        Unit
+    }
+
+    @Test
+    fun `a link kept in Tep op zak pairs Power Booster again, but only with its own room`() = runBlocking {
+        val dir = Files.createTempDirectory("tep").toFile()
+        val store = TepStore(dir, Rpc(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
+        store.load()
+        val room = PbLan.keys(master).room
+        try {
+            store.restoreLink(TepSpace.SavedLink(SourceId.POWERBOOSTER, "AAAAAAAAAAAA", master))
+            fail("a room that does not belong to the key")
+        } catch (_: PairException) {
+        }
+        assertFalse(store.state.value.paired(SourceId.POWERBOOSTER))
+        store.restoreLink(TepSpace.SavedLink(SourceId.POWERBOOSTER, room, master))
+        assertTrue(store.state.value.paired(SourceId.POWERBOOSTER))
+        assertEquals(emptyList<Any>(), phone(store, 1)!!.actions)
         dir.deleteRecursively()
         Unit
     }

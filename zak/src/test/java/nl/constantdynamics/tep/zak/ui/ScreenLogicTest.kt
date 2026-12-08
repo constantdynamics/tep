@@ -106,4 +106,12 @@ class ScreenLogicTest {
         // The three finder patterns: dark corners.
         assertTrue(m[0][0] && m[0][m.size - 1] && m[m.size - 1][0])
     }
+
+    @Test
+    fun `minutes left round up and never show zero`() {
+        assertEquals(10, minutesLeft(600_000, 0))
+        assertEquals(1, minutesLeft(1_000, 0))
+        assertEquals(1, minutesLeft(0, 5_000))
+        assertEquals(2, minutesLeft(61_000, 0))
+    }
 }
