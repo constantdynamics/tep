@@ -100,7 +100,17 @@ class SourceSync(
 
     data class Result(val link: Link, val docs: SourceDocs, val changed: Boolean)
 
-    suspend fun cycle(link: Link, docs: SourceDocs, forceFull: Boolean = false, now: Long = System.currentTimeMillis()): Result = mutex.withLock {
+    /**
+     * One round. Outbox entries for which [hold] is true (key `coll/id`) stay in the outbox unsent, for example
+     * photos while the phone is not on wifi.
+     */
+    suspend fun cycle(
+        link: Link,
+        docs: SourceDocs,
+        forceFull: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+        hold: (String) -> Boolean = { false },
+    ): Result = mutex.withLock {
         val keys = SpaceKeys.derive(source.protocol, link.master)
         var outbox = docs.outbox
         val colls = docs.docs.mapValues { it.value.toMutableMap() }.toMutableMap()
@@ -108,7 +118,7 @@ class SourceSync(
 
         // 1. push
         if (outbox.isNotEmpty()) {
-            val entries = outbox.entries.toList()
+            val entries = outbox.entries.filterNot { hold(it.key) }
             for (chunk in entries.chunked(200)) {
                 val wires = chunk.map { (key, doc) -> DocCodec.seal(keys, key.substringBefore('/'), doc) }
                 val results = rpc.push(source.protocol, link.space, keys.auth, wires)

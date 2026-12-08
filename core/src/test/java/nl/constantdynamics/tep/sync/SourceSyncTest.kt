@@ -78,4 +78,21 @@ class SourceSyncTest {
         assertEquals(1, seen)
         assertTrue(r.docs.coll("images")["m1"]!!["data"] == null)
     }
+
+    @Test
+    fun `held outbox entries stay until they may go`() = runTest {
+        val server = FakeServer()
+        val keys = SpaceKeys.derive(Protocol.APPSYNC, master)
+        server.create(space, keys.auth)
+        val sync = SourceSync(SourceId.TEP, server)
+        val link = Link("tep", space, master, pairedAt = "2026-12-08T00:00:00.000Z")
+        val photo = d("p1", "2026-12-08T09:00:00.000Z", "foto")
+        val text = d("w1", "2026-12-08T09:00:00.000Z", "tekst")
+        val out = SourceDocs(mapOf("photos" to mapOf("p1" to photo), "wisdom" to mapOf("w1" to text)), mapOf("photos/p1" to photo, "wisdom/w1" to text))
+        val metered = sync.cycle(link, out, now = 1, hold = { it.startsWith("photos/") })
+        assertEquals(setOf("photos/p1"), metered.docs.outbox.keys)
+        val wifi = sync.cycle(metered.link, metered.docs, now = 2)
+        assertTrue(wifi.docs.outbox.isEmpty())
+        assertEquals(setOf("p1"), wifi.docs.coll("photos").keys)
+    }
 }
