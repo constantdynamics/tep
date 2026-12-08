@@ -1,7 +1,10 @@
 package nl.constantdynamics.geschiedenis.model
 
 import androidx.compose.runtime.Immutable
+import nl.constantdynamics.geschiedenis.logic.Duplicates
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.net.URLEncoder
 import java.util.Locale
@@ -91,6 +94,8 @@ data class Event(
     val tags: List<String> = emptyList(),
     val causes: List<String> = emptyList(),
     val effects: List<String> = emptyList(),
+    /** Where it happened, for the map; null if not known. */
+    val place: Place? = null,
 ) {
     /** A one-year event still gets a year of width, as in the web app. */
     val barEnd: Int get() = if (end == start) start + 1 else end
@@ -126,8 +131,18 @@ private fun group(n: Int) = if (n >= 10_000) String.format(Locale.GERMANY, "%,d"
 data class Meta(val source: String = "", val appVersion: String = "", val dataUpdated: String = "", val count: Int = 0)
 
 @Immutable
-class Catalog(val events: List<Event>, val meta: Meta = Meta()) {
-    val byId: Map<String, Event> = events.associateBy { it.id }
+class Catalog(events: List<Event>, val meta: Meta = Meta()) {
+    /** Hidden copies of an event (see [Duplicates]), and the id that stays. */
+    val aliases: Map<String, String> = Duplicates.find(events)
+
+    /** The events, each once; their links to a hidden copy lead to the copy that stays. */
+    val events: List<Event> = if (aliases.isEmpty()) events else events.filter { it.id !in aliases }.map { e ->
+        fun fix(ids: List<String>) = ids.map { aliases[it] ?: it }.filter { it != e.id }.distinct()
+        e.copy(related = fix(e.related), causes = fix(e.causes), effects = fix(e.effects))
+    }
+
+    /** By id, also the id of a hidden copy. */
+    val byId: Map<String, Event> = this.events.associateBy { it.id }.let { m -> m + aliases.mapNotNull { (a, k) -> m[k]?.let { a to it } } }
 
     operator fun get(id: String): Event? = byId[id]
 
@@ -136,9 +151,13 @@ class Catalog(val events: List<Event>, val meta: Meta = Meta()) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** The file from tools/tijdlijn-data.mjs. Events with a theme or region this app does not know are left out. */
-        fun parse(text: String): Catalog {
+        /**
+         * The file from tools/tijdlijn-data.mjs, with the places of places.json. Events with a theme or region this app
+         * does not know are left out.
+         */
+        fun parse(text: String, placesText: String? = null): Catalog {
             val doc = json.decodeFromString(EventsDoc.serializer(), text)
+            val places = placesText?.let { json.decodeFromString(PlacesSerializer, it) }.orEmpty()
             val events = doc.events.mapNotNull { d ->
                 val cat = Category.of(d.category) ?: return@mapNotNull null
                 val reg = Region.of(d.region) ?: return@mapNotNull null
@@ -149,12 +168,18 @@ class Catalog(val events: List<Event>, val meta: Meta = Meta()) {
                     funFacts = d.funFacts, teaser = d.teaserQuestion, popularity = d.popularityScore.coerceIn(0, 100),
                     uncertainty = Uncertainty.of(d.uncertaintyLevel), wikipediaUrl = d.wikipediaUrl,
                     related = d.relatedEvents, tags = d.tags, causes = d.causes, effects = d.effects,
+                    place = places[d.id]?.let { Place(it.place, it.lat, it.lon, Precision.of(it.precision)) },
                 )
             }
             return Catalog(events, doc.meta)
         }
     }
 }
+
+@Serializable
+internal data class PlaceDto(val place: String, val lat: Double, val lon: Double, val precision: String)
+
+private val PlacesSerializer = MapSerializer(String.serializer(), PlaceDto.serializer())
 
 @Serializable
 internal data class EventsDoc(val meta: Meta = Meta(), val events: List<EventDto> = emptyList())

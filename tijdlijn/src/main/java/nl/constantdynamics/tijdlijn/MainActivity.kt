@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import nl.constantdynamics.geschiedenis.data.EventsAsset
 import nl.constantdynamics.geschiedenis.data.TijdlijnPrefs
 import nl.constantdynamics.geschiedenis.model.Catalog
-import nl.constantdynamics.geschiedenis.ui.Slate
+import nl.constantdynamics.geschiedenis.ui.Night
 import nl.constantdynamics.geschiedenis.ui.phone.AppUpdate
 import nl.constantdynamics.geschiedenis.ui.phone.TijdlijnPhone
 
@@ -51,15 +51,16 @@ class MainActivity : ComponentActivity() {
             val update by produceState<AppUpdate?>(null) { value = Updates.check(BuildConfig.VERSION_NAME) }
             val scheme = remember {
                 darkColorScheme(
-                    primary = Slate.Blue,
-                    background = Slate.Bg,
-                    surface = Slate.Surface,
-                    onSurface = Slate.Text,
-                    onBackground = Slate.Text,
+                    primary = Night.Gold,
+                    onPrimary = Night.Sky,
+                    background = Night.Sky,
+                    surface = Night.Panel,
+                    onSurface = Night.Text,
+                    onBackground = Night.Text,
                 )
             }
             MaterialTheme(colorScheme = scheme) {
-                Box(Modifier.fillMaxSize().background(Slate.Bg)) {
+                Box(Modifier.fillMaxSize().background(Night.Sky)) {
                     TijdlijnPhone(
                         catalog = catalog,
                         prefs = prefs,

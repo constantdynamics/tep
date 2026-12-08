@@ -107,4 +107,51 @@ class LogicTest {
         assertEquals(1, niceStep(0.3))
         assertEquals(1000, niceStep(9000.0))
     }
+
+    @Test fun `what covers most of the view is ongoing, the best known first`() {
+        val long = ev("lang", 1400, 1700, pop = 30)
+        val longer = ev("langer", 1000, 2000, pop = 60)
+        val short = ev("kort", 1500, 1520)
+        assertTrue(long.covers(1450.0, 1550.0))
+        assertFalse(short.covers(1450.0, 1550.0))
+        // 70 of the 100 years is enough, 60 is not.
+        assertTrue(ev("x", 1480, 1600).covers(1450.0, 1550.0))
+        assertFalse(ev("y", 1490, 1600).covers(1450.0, 1550.0))
+        assertEquals(listOf("langer", "lang"), listOf(long, short, longer).ongoing(1450.0, 1550.0).map { it.id })
+    }
+
+    @Test fun `copies with the same name at the same time are found`() {
+        assertEquals("bij slag waterloo", Duplicates.key("De Slag bij Waterloo!"))
+        assertEquals(Duplicates.key("Val van Constantinopel"), Duplicates.key("De val van Constantinopel"))
+        val copies = listOf(
+            ev("w1", 1815, name = "Slag bij Waterloo", pop = 80),
+            ev("w2", 1815, name = "De slag bij Waterloo", pop = 60),
+            ev("w3", 1200, name = "Slag bij Waterloo", pop = 90),
+            ev("n", 1815, name = "Congres van Wenen"),
+        )
+        assertEquals(mapOf("w2" to "w1"), Duplicates.find(copies))
+    }
+
+    @Test fun `filters work as checkboxes`() {
+        val f = Filters()
+        assertTrue(f.isOn(Category.KUNST))
+        val noArt = f.flip(Category.KUNST)
+        assertFalse(noArt.isOn(Category.KUNST))
+        assertTrue(noArt.isOn(Category.OORLOGEN))
+        assertEquals(1, noArt.off)
+        // Back on: everything is on again, which is no filter at all.
+        assertEquals(f, noArt.flip(Category.KUNST))
+        // The last one stays on.
+        var one = Filters(categories = setOf(Category.KUNST))
+        one = one.flip(Category.KUNST)
+        assertEquals(setOf(Category.KUNST), one.categories)
+        assertEquals(1, Filters(query = "rome").off)
+    }
+
+    @Test fun `a theme in the current century ends at now`() {
+        val recent = (0 until 4).map { ev("r$it", 2001 + it, cat = Category.ECONOMIE) }
+        val p = Pieces.theme(recent, Random(1))!!
+        assertTrue("to ${p.to}", p.to <= nl.constantdynamics.geschiedenis.model.Years.now + 10)
+        assertTrue(p.from < 2001)
+    }
 }

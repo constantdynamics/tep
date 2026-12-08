@@ -12,12 +12,27 @@ import java.io.File
 
 /** The events that ship with the apps (made by tools/tijdlijn-data.mjs from the web app). */
 class CatalogTest {
-    private val catalog = Catalog.parse(File("src/main/assets/geschiedenis/events.json").readText())
+    private val catalog = Catalog.parse(
+        File("src/main/assets/geschiedenis/events.json").readText(), File("src/main/assets/geschiedenis/places.json").readText(),
+    )
 
     @Test fun `all events of the web app are read`() {
-        assertTrue("events: ${catalog.events.size}", catalog.events.size >= 1400)
-        assertEquals(catalog.events.size, catalog.meta.count)
-        assertEquals(catalog.events.size, catalog.byId.size)
+        assertTrue("events: ${catalog.events.size}", catalog.events.size >= 1000)
+        // Copies are hidden, but their ids still lead to the event that stays.
+        assertEquals(catalog.meta.count, catalog.events.size + catalog.aliases.size)
+        assertEquals(catalog.events.size + catalog.aliases.size, catalog.byId.size)
+        for ((hidden, kept) in catalog.aliases) assertEquals(hidden, kept, catalog[hidden]?.id)
+    }
+
+    @Test fun `every event has a place on the map`() {
+        val placed = catalog.events.mapNotNull { it.place }
+        assertEquals(catalog.events.size, placed.size)
+        for (p in placed) {
+            assertTrue(p.name, p.lat in -90.0..90.0 && p.lon in -180.0..180.0)
+            assertTrue(p.name, p.name.isNotBlank())
+        }
+        // Most are a city or a spot; only a few are a whole region.
+        assertTrue(placed.count { it.precise } > placed.size * 9 / 10)
     }
 
     @Test fun `every event is complete and its links lead somewhere`() {

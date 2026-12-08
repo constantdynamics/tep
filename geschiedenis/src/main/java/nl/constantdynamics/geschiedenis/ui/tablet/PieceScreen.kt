@@ -1,42 +1,31 @@
 package nl.constantdynamics.geschiedenis.ui.tablet
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Replay
@@ -57,13 +46,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nl.constantdynamics.geschiedenis.data.TijdlijnPrefs
@@ -72,26 +62,18 @@ import nl.constantdynamics.geschiedenis.logic.Piece
 import nl.constantdynamics.geschiedenis.logic.Pieces
 import nl.constantdynamics.geschiedenis.logic.Zoom
 import nl.constantdynamics.geschiedenis.logic.filtered
+import nl.constantdynamics.geschiedenis.logic.ongoing
+import nl.constantdynamics.geschiedenis.logic.storyChain
 import nl.constantdynamics.geschiedenis.model.Catalog
 import nl.constantdynamics.geschiedenis.model.Event
 import nl.constantdynamics.geschiedenis.model.formatYear
-import nl.constantdynamics.geschiedenis.ui.Badge
-import nl.constantdynamics.geschiedenis.ui.EventDetail
-import nl.constantdynamics.geschiedenis.ui.FilterPanel
+import nl.constantdynamics.geschiedenis.ui.Atlas
 import nl.constantdynamics.geschiedenis.ui.LocalLook
+import nl.constantdynamics.geschiedenis.ui.MapStyle
 import nl.constantdynamics.geschiedenis.ui.Look
-import nl.constantdynamics.geschiedenis.ui.RoundIcon
-import nl.constantdynamics.geschiedenis.ui.Slate
-import nl.constantdynamics.geschiedenis.ui.T
-import nl.constantdynamics.geschiedenis.ui.Timeline
-import nl.constantdynamics.geschiedenis.ui.TimelineDims
+import nl.constantdynamics.geschiedenis.ui.StoryView
 import nl.constantdynamics.geschiedenis.ui.TimelineState
-import nl.constantdynamics.geschiedenis.ui.WorldMap
-import nl.constantdynamics.geschiedenis.ui.YearScrubber
-import nl.constantdynamics.geschiedenis.ui.ld
-import nl.constantdynamics.geschiedenis.ui.lsp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import nl.constantdynamics.geschiedenis.ui.rememberWorld
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -109,10 +91,11 @@ internal object Recent {
 const val IDLE_MS = 90_000L
 
 /**
- * Tep's Tijdlijn screen: each time a small piece of history. On top the event the piece is about (or the theme
- * and period), large; below it the timeline around it. Touch it and Tep waits: drag or pinch through time, use the
- * arrows, the + and − or the slider, tap an event for its details and fun facts, or switch themes and regions on and
- * off with the filter button. After [IDLE_MS] without a touch Tep goes on ([onDone]).
+ * Tep's Tijdlijn screen, as a page of an old atlas: each time a small piece of history. On top the event the piece
+ * is about, large, with a map of where it happened; below it a ruler of what else happened around then, what was
+ * going on all the while ("Lopend"), and all of history on one line. Touch it and Tep waits: drag or pinch through
+ * time, use the arrows, the + and − or the line, tap a name for its plate with fun facts and a map, or switch themes
+ * and regions on and off. After [IDLE_MS] without a touch Tep goes on ([onDone]).
  */
 @Composable
 fun TijdlijnPiece(
@@ -122,21 +105,19 @@ fun TijdlijnPiece(
     onBusy: (Boolean) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    font: FontFamily = FontFamily.Default,
-    scale: Float = 1.3f,
     random: Random = Random.Default,
 ) {
-    CompositionLocalProvider(LocalLook provides Look(scale, font)) {
-        Box(modifier.fillMaxSize().background(Slate.Bg)) {
+    CompositionLocalProvider(LocalLook provides Look(1f, Atlas.Body, Atlas.palette, Atlas.Display, MapStyle.Atlas)) {
+        Box(modifier.fillMaxSize().background(Atlas.Ground)) {
             if (catalog != null) PieceContent(catalog, turn, prefs, onBusy, onDone, random)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PieceContent(catalog: Catalog, turn: Int, prefs: TijdlijnPrefs, onBusy: (Boolean) -> Unit, onDone: () -> Unit, random: Random) {
     val scope = rememberCoroutineScope()
+    val world = rememberWorld()
     var filters by remember { mutableStateOf(prefs.filters()) }
     var repick by remember { mutableIntStateOf(0) }
     val shown = remember(catalog, filters) { catalog.events.filtered(filters).ifEmpty { catalog.events } }
@@ -148,10 +129,11 @@ private fun PieceContent(catalog: Catalog, turn: Int, prefs: TijdlijnPrefs, onBu
         val t = piece.theme
         if (themeOnly && t != null) shown.filter { t in it.categories } else shown
     }
-    var selectedId by remember(piece) { mutableStateOf<String?>(piece.focus.id) }
-    var detailId by remember(piece) { mutableStateOf<String?>(null) }
+    var selectedId by remember(piece) { mutableStateOf(piece.focus.id) }
+    var plateId by remember(piece) { mutableStateOf<String?>(null) }
     var showFilters by remember { mutableStateOf(false) }
-    var factsShown by remember(piece) { mutableIntStateOf(0) }
+    var story by remember { mutableStateOf<List<Event>?>(null) }
+    var fact by remember(piece) { mutableIntStateOf(0) }
 
     // Busy while touched; after a quiet while, Tep goes on.
     val latestBusy by rememberUpdatedState(onBusy)
@@ -169,12 +151,22 @@ private fun PieceContent(catalog: Catalog, turn: Int, prefs: TijdlijnPrefs, onBu
     }
     DisposableEffect(Unit) { onDispose { latestBusy(false) } }
 
+    val pad = 40f
+    val state = remember(piece) {
+        TimelineState((piece.from + piece.to) / 2, Zoom.fit(piece.from, piece.to, 1333.0 - pad * 2, air = 0.02))
+    }
+    fun backToPiece() {
+        themeOnly = piece.theme != null
+        selectedId = piece.focus.id
+        plateId = null
+        scope.launch { state.animateFit(piece.from, piece.to) }
+    }
     fun open(e: Event) {
         selectedId = e.id
-        detailId = e.id
+        plateId = e.id
     }
 
-    BoxWithConstraints(
+    Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
             // Every touch counts, also on buttons; nothing is consumed here.
             awaitEachGesture {
@@ -183,226 +175,205 @@ private fun PieceContent(catalog: Catalog, turn: Int, prefs: TijdlijnPrefs, onBu
             }
         },
     ) {
-        val pad = 40.ld
-        val maxH = maxHeight
-        val timelineWidthDp = maxWidth.value - pad.value * 2
-        val state = remember(piece) {
-            TimelineState((piece.from + piece.to) / 2, Zoom.fit(piece.from, piece.to, timelineWidthDp.toDouble(), air = 0.02))
-        }
-        fun backToPiece() {
-            themeOnly = piece.theme != null
-            selectedId = piece.focus.id
-            detailId = null
-            scope.launch { state.animateFit(piece.from, piece.to) }
-        }
-
         // At the bottom room for Tep's dots.
-        Column(Modifier.fillMaxSize().padding(start = pad, end = pad, top = 22.ld, bottom = 40.dp)) {
-            // The piece: what it is about.
-            Row(Modifier.fillMaxWidth().height(210.ld)) {
-                Column(Modifier.weight(1f).fillMaxHeight().padding(end = 28.ld)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        T(if (piece.kind == Piece.Kind.AROUND) "🕰️" else piece.theme?.icon ?: "", 15)
-                        Spacer(Modifier.width(8.ld))
-                        T(piece.title.uppercase(), 14, Slate.Blue, FontWeight.SemiBold, letterSpacing = 0.1.em)
-                        Spacer(Modifier.width(10.ld))
-                        T(piece.subtitle, 14, Slate.Dim)
-                    }
-                    Spacer(Modifier.height(10.ld))
-                    FocusCard(piece.focus, Modifier.weight(1f)) { open(piece.focus) }
+        Column(Modifier.fillMaxSize().padding(start = pad.dp, end = pad.dp, top = 28.dp, bottom = 40.dp)) {
+            Masthead(piece)
+            Spacer(Modifier.height(10.dp))
+            DoubleRule()
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                FocusColumn(piece.focus, fact, Modifier.weight(1f).fillMaxHeight(), onOpen = { open(piece.focus) }) {
+                    fact = (fact + 1) % piece.focus.funFacts.size.coerceAtLeast(1)
                 }
-                Column(Modifier.width(310.ld).fillMaxHeight()) {
-                    WorldMap(piece.focus.region, Modifier.fillMaxWidth().height(84.ld))
-                    Spacer(Modifier.height(8.ld))
-                    FactCard(piece.focus, factsShown, Modifier.weight(1f).fillMaxWidth()) {
-                        if (factsShown < piece.focus.funFacts.size) factsShown++ else factsShown = 1
-                    }
-                }
+                Spacer(Modifier.width(40.dp))
+                FramedMap(piece.focus, world, "Kaart I", 452f, Modifier.width(470.dp))
             }
-            Spacer(Modifier.height(12.ld))
-
-            // Controls: filters, theme, time and zoom.
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.ld), verticalAlignment = Alignment.CenterVertically) {
-                Pill(Icons.Rounded.FilterList, if (filters.count > 0) "Filters · ${filters.count}" else "Filters", filters.count > 0) { showFilters = true }
-                val theme = piece.theme
-                if (theme != null) {
-                    Spacer(Modifier.width(10.ld))
-                    Pill(if (themeOnly) Icons.Rounded.Close else null, if (themeOnly) "Alleen ${theme.short}" else "Alleen ${theme.short}?", themeOnly, Color(theme.argb)) {
-                        themeOnly = !themeOnly
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                val span = state.toYear - state.fromYear
-                val step = niceStep(span / 4)
-                RoundIcon(Icons.Rounded.ZoomOut, "Uitzoomen", { scope.launch { state.zoomStep(0.5) } }, size = 46, enabled = state.yearsPerDp < Zoom.MAX)
-                Spacer(Modifier.width(8.ld))
-                Pill(Icons.AutoMirrored.Rounded.ArrowBack, "$step jaar", false) { scope.launch { state.animateTo(state.center - step, durationMs = 450) } }
-                Column(Modifier.widthIn(min = 150.ld).padding(horizontal = 12.ld), horizontalAlignment = Alignment.CenterHorizontally) {
-                    T(formatYear(state.center.roundToInt()), 17, Slate.Text, FontWeight.SemiBold)
-                    T(Zoom.label(state.yearsPerDp), 12, Slate.Dim)
-                }
-                Pill(Icons.AutoMirrored.Rounded.ArrowForward, "$step jaar", false, iconAfter = true) { scope.launch { state.animateTo(state.center + step, durationMs = 450) } }
-                Spacer(Modifier.width(8.ld))
-                RoundIcon(Icons.Rounded.ZoomIn, "Inzoomen", { scope.launch { state.zoomStep(2.0) } }, size = 46, enabled = state.yearsPerDp > Zoom.MIN)
-                Spacer(Modifier.width(14.ld))
-                RoundIcon(Icons.Rounded.Replay, "Terug naar het begin", { backToPiece() }, size = 46)
-            }
-
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.ld)).border(1.ld, Slate.Surface, RoundedCornerShape(14.ld))) {
-                Timeline(
-                    events = onTimeline, state = state, colorMode = filters.colorMode, selectedId = selectedId,
-                    onSelect = { open(it) },
-                    onTapEmpty = { detailId = null },
-                    onTouch = { touched() },
-                    modifier = Modifier.fillMaxSize(),
-                    // A little smaller than the text above, so more lanes fit.
-                    dims = TimelineDims().scaled(LocalLook.current.scale * 0.92f),
-                    showZoomLabel = false,
-                )
-            }
-            Spacer(Modifier.height(8.ld))
-            YearScrubber(state, onTimeline, Modifier.fillMaxWidth().height(40.ld), onTouch = { touched() })
+            Spacer(Modifier.height(16.dp))
+            Controls(filters, piece, themeOnly, state, onFilters = { showFilters = true }, onThemeOnly = { themeOnly = !themeOnly }, onReset = ::backToPiece)
+            Spacer(Modifier.height(14.dp))
+            RulerTimeline(
+                onTimeline, state, selectedId, onSelect = { open(it) },
+                modifier = Modifier.fillMaxWidth().height(150.dp),
+                onTapEmpty = { plateId = null },
+                onTouch = { touched() },
+            )
+            LopendLine(onTimeline, state, selectedId, Modifier.fillMaxWidth().height(24.dp))
+            Spacer(Modifier.height(12.dp))
+            AtlasScrubber(state, onTimeline, Modifier.fillMaxWidth().height(40.dp), onTouch = { touched() })
         }
 
-        // Details slide in from the right.
-        val detail = detailId?.let { catalog[it] }
-        AnimatedVisibility(
-            detail != null,
-            Modifier.align(Alignment.CenterEnd),
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut(),
-        ) {
-            var last by remember { mutableStateOf(detail) }
-            if (detail != null) last = detail
+        // The plate of an event, over the page.
+        val plate = plateId?.let { catalog[it] }
+        AnimatedVisibility(plate != null, enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxSize().background(Color(0xB80C0904)).clickable(remember { MutableInteractionSource() }, null) { plateId = null })
+        }
+        AnimatedVisibility(plate != null, enter = fadeIn() + scaleIn(initialScale = 0.97f), exit = fadeOut() + scaleOut(targetScale = 0.97f)) {
+            var last by remember { mutableStateOf(plate) }
+            if (plate != null) last = plate
             val e = last ?: return@AnimatedVisibility
-            Box(
-                Modifier.padding(top = 18.ld, bottom = 40.ld, end = 18.ld).width(400.ld).fillMaxHeight()
-                    .clip(RoundedCornerShape(18.ld)).background(Slate.Surface).border(1.ld, Slate.Lighter, RoundedCornerShape(18.ld)),
-            ) {
-                AnimatedContent(e, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) }, label = "detail") { ev ->
-                    EventDetail(
-                        ev, catalog,
-                        onNavigate = { n ->
-                            open(n)
-                            scope.launch { state.goTo(n.id, n.start, n.end, maxYearsPerDp = 0.4) }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        onClose = { detailId = null },
-                        showMap = false,
-                    )
-                }
-            }
+            Plate(
+                e, catalog, world,
+                onClose = { plateId = null },
+                onNavigate = { n ->
+                    open(n)
+                    scope.launch { state.goTo(n.id, n.start, n.end, maxYearsPerDp = 0.4) }
+                },
+                onStory = { story = catalog.storyChain(it.id, among = onTimeline) },
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 40.dp),
+            )
         }
 
-        // Filters in the middle, large.
         if (showFilters) {
+            AtlasFilters(
+                filters, { f -> filters = f; prefs.saveFilters(f) }, catalog.events,
+                onClose = { showFilters = false; repick++ },
+            )
+        }
+
+        story?.let { chain ->
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        showFilters = false
-                        repick++
-                    },
+                Modifier.fillMaxSize().background(Color(0xB80C0904)).clickable(remember { MutableInteractionSource() }, null) { story = null },
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    Modifier.widthIn(max = 640.ld).fillMaxWidth(0.82f).heightIn(max = maxH * 0.9f).clip(RoundedCornerShape(20.ld))
-                        .background(Slate.Surface).border(1.ld, Slate.Lighter, RoundedCornerShape(20.ld))
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                        .padding(22.ld),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        T("Filters", 20, Slate.Text, FontWeight.Bold, Modifier.weight(1f))
-                        T(
-                            "Klaar", 16, Slate.Text, FontWeight.SemiBold,
-                            Modifier.clip(RoundedCornerShape(10.ld)).background(Slate.Blue600)
-                                .clickable { showFilters = false; repick++ }.padding(horizontal = 18.ld, vertical = 8.ld),
-                        )
-                    }
-                    Spacer(Modifier.height(14.ld))
-                    FilterPanel(
-                        filters, { f -> filters = f; prefs.saveFilters(f) }, catalog.events, catalog.events.filtered(filters).size,
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        showSearch = false,
-                    )
+                CompositionLocalProvider(LocalLook provides LocalLook.current.copy(scale = 1.25f)) {
+                StoryView(
+                    chain, onClose = { story = null },
+                    onShow = { e ->
+                        story = null
+                        open(e)
+                        scope.launch { state.goTo(e.id, e.start, e.end, maxYearsPerDp = 0.4) }
+                    },
+                    modifier = Modifier.width(860.dp).fillMaxHeight(0.86f).clickable(remember { MutableInteractionSource() }, null) {},
+                )
                 }
             }
         }
     }
 }
 
-/** The event of the piece, large: emoji, name, years, theme and region, the description. A tap opens it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** "Anno 1492 · Wat gebeurde er nog meer in de wereld?", or the theme and its period. */
 @Composable
-private fun FocusCard(e: Event, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.ld)).clickable(onClick = onClick).padding(vertical = 4.ld),
-        verticalAlignment = Alignment.Top,
-    ) {
-        T(e.emoji, 44, modifier = Modifier.padding(end = 18.ld, top = 2.ld))
-        Column(Modifier.weight(1f)) {
-            T(e.name, 27, Slate.Text, FontWeight.Bold, maxLines = 2, lineHeight = 32.lsp)
-            Spacer(Modifier.height(6.ld))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.ld), verticalArrangement = Arrangement.spacedBy(6.ld)) {
-                T(e.span, 15, Slate.Text, FontWeight.Medium, Modifier.padding(top = 3.ld, end = 4.ld))
-                Badge("${e.category.icon} ${e.category.label}", Color(e.category.argb))
-                Badge(e.region.label, Color(e.region.argb))
+private fun Masthead(piece: Piece) {
+    Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
+        val title = if (piece.kind == Piece.Kind.AROUND) "Anno ${formatYear(piece.focus.start)}" else piece.title
+        AText(title, 22f, Atlas.Gold, display = true, weight = FontWeight.SemiBold, caps = true, maxLines = 1)
+        Spacer(Modifier.width(18.dp))
+        val sub = if (piece.kind == Piece.Kind.AROUND) "Wat gebeurde er nog meer in de wereld?" else piece.subtitle.replaceFirstChar { it.uppercase() }
+        AText(sub, 18f, Atlas.Sub, Modifier.weight(1f), italic = true, maxLines = 1)
+        AText("Tijdlijn", 15f, Atlas.Dim, caps = true)
+    }
+}
+
+/** The event of the piece: its years, theme and region, its name, large, what it was, and a fun fact. */
+@Composable
+private fun FocusColumn(e: Event, fact: Int, modifier: Modifier, onOpen: () -> Unit, onNextFact: () -> Unit) {
+    Column(modifier) {
+        Column(Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onOpen)) {
+            Kicker(e, 26f, 17f)
+            Spacer(Modifier.height(10.dp))
+            val long = e.name.length > 30
+            AText(e.name, if (long) 50f else 62f, display = true, weight = FontWeight.SemiBold, lineHeight = if (long) 56f else 66f, maxLines = 2)
+            Spacer(Modifier.height(18.dp))
+            AText(e.description, 22f, Atlas.Sub, Modifier.weight(1f, fill = false), lineHeight = 33f)
+        }
+        if (e.funFacts.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            Column(
+                Modifier.fillMaxWidth()
+                    .drawBehind { drawLine(Atlas.Rule, Offset.Zero, Offset(size.width, 0f), density) }
+                    .clickable(role = Role.Button, onClickLabel = "Volgende weetje", onClick = onNextFact)
+                    .padding(top = 14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Lightbulb, null, tint = Atlas.Gold, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    AText("Wist je dat", 16f, Atlas.Gold, caps = true)
+                    Spacer(Modifier.width(10.dp))
+                    AText("${fact + 1} van ${e.funFacts.size} · tik voor het volgende", 15f, Atlas.Dim, italic = true, maxLines = 1)
+                }
+                Spacer(Modifier.height(6.dp))
+                AText(e.funFacts[fact.coerceIn(0, e.funFacts.lastIndex)], 21f, Atlas.Text, italic = true, lineHeight = 30f, maxLines = 2)
             }
-            Spacer(Modifier.height(10.ld))
-            T(e.description, 15, Slate.Dim, maxLines = 3, lineHeight = 22.lsp)
         }
     }
 }
 
-/** "Wist je dat…": tap for a fun fact, and again for the next. */
+/** "1452 – 1519  KUNST & CULTUUR · EUROPA". */
 @Composable
-private fun FactCard(e: Event, shown: Int, modifier: Modifier, onTap: () -> Unit) {
-    Column(
-        modifier.clip(RoundedCornerShape(14.ld))
-            .background(Brush.verticalGradient(listOf(Slate.Yellow.copy(alpha = 0.1f), Slate.Yellow.copy(alpha = 0.04f))))
-            .border(1.ld, Slate.Yellow.copy(alpha = 0.3f), RoundedCornerShape(14.ld))
-            .clickable(enabled = e.funFacts.isNotEmpty(), onClick = onTap).padding(horizontal = 14.ld, vertical = 11.ld),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T("💡 WIST JE DAT…", 12, Slate.Yellow, FontWeight.SemiBold, Modifier.weight(1f))
-            if (shown > 0) T("$shown / ${e.funFacts.size}", 11, Slate.Yellow.copy(alpha = 0.7f))
+internal fun Kicker(e: Event, yearSize: Float, capsSize: Float, showYears: Boolean = true) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showYears) {
+            AText(e.span, yearSize, Atlas.Gold, display = true, italic = true, maxLines = 1)
+            Spacer(Modifier.width(14.dp))
         }
-        Spacer(Modifier.height(5.ld))
-        when {
-            e.funFacts.isEmpty() -> T(e.teaser ?: "Tik op een gebeurtenis voor meer.", 13, Slate.Dim, maxLines = 4, lineHeight = 17.lsp)
-            shown == 0 -> T(e.teaser?.let { "$it\nTik voor een weetje." } ?: "Tik voor een weetje.", 13, Slate.Dim, maxLines = 5, lineHeight = 17.lsp)
-            else -> T(e.funFacts[shown - 1], 13, Slate.Text, maxLines = 6, lineHeight = 17.lsp)
-        }
+        AText(e.category.label, capsSize, Atlas.ink(e.category), caps = true, maxLines = 1)
+        AText("  ·  ", capsSize, Atlas.Dim)
+        AText(e.region.label, capsSize, Atlas.Sub, caps = true, maxLines = 1)
     }
 }
 
+/** Filters, the theme of the piece, and the way through time: zoom, back and on, the year in view. */
 @Composable
-private fun Pill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    text: String,
-    on: Boolean,
-    color: Color = Slate.Blue,
-    iconAfter: Boolean = false,
-    onClick: () -> Unit,
+private fun Controls(
+    filters: Filters,
+    piece: Piece,
+    themeOnly: Boolean,
+    state: TimelineState,
+    onFilters: () -> Unit,
+    onThemeOnly: () -> Unit,
+    onReset: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        Modifier.clip(shape).background(if (on) color.copy(alpha = 0.18f) else Slate.Surface)
-            .border(1.ld, if (on) color.copy(alpha = 0.7f) else Slate.Lighter, shape)
-            .clickable(onClick = onClick).heightIn(min = 46.ld).padding(horizontal = 16.ld, vertical = 8.ld),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null && !iconAfter) {
-            Icon(icon, null, tint = if (on) color else Slate.Dim, modifier = Modifier.size(18.ld))
-            Spacer(Modifier.width(8.ld))
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AtlasButton("Filters", Icons.Rounded.FilterList, onFilters, on = filters.count > 0)
+        AText(filterSummary(filters), 16f, Atlas.Dim, Modifier.padding(start = 6.dp), italic = true, maxLines = 1)
+        val theme = piece.theme
+        if (theme != null) AtlasButton("Alleen ${theme.short}", if (themeOnly) Icons.Rounded.Close else null, onThemeOnly, on = themeOnly, iconAfter = true)
+        Spacer(Modifier.weight(1f))
+        val step = niceStep((state.toYear - state.fromYear) / 6)
+        AtlasButton(null, Icons.Rounded.ZoomOut, { scope.launch { state.zoomStep(0.5) } }, description = "Uitzoomen", enabled = state.yearsPerDp < Zoom.MAX)
+        AtlasButton("$step jaar", Icons.AutoMirrored.Rounded.KeyboardArrowLeft, { scope.launch { state.animateTo(state.center - step, durationMs = 450) } }, description = "$step jaar terug")
+        Column(Modifier.width(120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            AText(formatYear(state.center.roundToInt()), 24f, display = true, weight = FontWeight.SemiBold, lineHeight = 26f, maxLines = 1)
+            AText(Zoom.label(state.yearsPerDp), 13f, Atlas.Dim, caps = true, maxLines = 1)
         }
-        T(text, 14, if (on) Slate.Text else Slate.Dim, FontWeight.Medium, maxLines = 1)
-        if (icon != null && iconAfter) {
-            Spacer(Modifier.width(8.ld))
-            Icon(icon, null, tint = Slate.Dim, modifier = Modifier.size(18.ld))
-        }
+        AtlasButton("$step jaar", Icons.AutoMirrored.Rounded.KeyboardArrowRight, { scope.launch { state.animateTo(state.center + step, durationMs = 450) } }, description = "$step jaar verder", iconAfter = true)
+        AtlasButton(null, Icons.Rounded.ZoomIn, { scope.launch { state.zoomStep(2.0) } }, description = "Inzoomen", enabled = state.yearsPerDp > Zoom.MIN)
+        AtlasButton(null, Icons.Rounded.Replay, onReset, description = "Terug naar het begin")
     }
 }
 
-/** A round number of years for the arrow buttons: about a quarter of what is in view. */
+/** "alle thema's, alle regio's", "Kunst, Europa", "3 thema's, alle regio's". */
+internal fun filterSummary(f: Filters): String {
+    val themes = when (f.categories.size) {
+        0 -> "alle thema's"
+        1 -> f.categories.first().short
+        else -> "${f.categories.size} thema's"
+    }
+    val regions = when (f.regions.size) {
+        0 -> "alle regio's"
+        1 -> f.regions.first().label
+        else -> "${f.regions.size} regio's"
+    }
+    return "$themes, $regions"
+}
+
+/** "LOPEND  Ming-dynastie · Renaissance · … en 3 meer": what runs through all of the view. Follows the timeline. */
+@Composable
+private fun LopendLine(events: List<Event>, state: TimelineState, selectedId: String?, modifier: Modifier) {
+    val all = events.ongoing(state.fromYear, state.toYear).filter { it.id != selectedId }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (all.isEmpty()) return@Row
+        AText("Lopend", 17f, Atlas.Gold, Modifier.padding(end = 10.dp), caps = true)
+        val n = 4
+        val more = all.size - n
+        AText(
+            all.take(n).joinToString(" · ") { it.name } + if (more > 0) "  … en $more meer" else "",
+            17f, Atlas.Sub, Modifier.weight(1f), italic = true, maxLines = 1,
+        )
+    }
+}
+
+/** A round number of years for the arrow buttons. */
 internal fun niceStep(raw: Double): Int =
     intArrayOf(1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000).lastOrNull { it <= raw } ?: 1

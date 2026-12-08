@@ -103,7 +103,9 @@ object Pieces {
         val focus = fresh.weightedPick(random) { (it.popularity * it.popularity).toDouble() } ?: return null
         val (cat, p) = key
         val pad = p.length * 0.08
-        return Piece(Piece.Kind.THEME, focus, cat.label, p.label, p.start - pad, p.start + p.length + pad, cat)
+        // The current century ends at "Nu", with a little room after it.
+        val end = minOf(p.start + p.length + pad, Years.now + p.length * 0.06)
+        return Piece(Piece.Kind.THEME, focus, cat.label, p.label, p.start - pad, end, cat)
     }
 
     /** At least this many years in view around an event: more for older times, where events are further apart. */

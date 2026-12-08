@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +35,7 @@ import nl.constantdynamics.geschiedenis.model.formatYear
 internal fun T(
     text: String,
     size: Number = 14,
-    color: Color = Slate.Text,
+    color: Color = Color.Unspecified,
     weight: FontWeight = FontWeight.Normal,
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
@@ -42,7 +43,7 @@ internal fun T(
     letterSpacing: TextUnit = TextUnit.Unspecified,
 ) {
     Text(
-        text, modifier = modifier, color = color, fontSize = size.lsp, fontWeight = weight, fontFamily = LocalLook.current.font,
+        text, modifier = modifier, color = color.takeOrElse { LocalLook.current.palette.text }, fontSize = size.lsp, fontWeight = weight, fontFamily = LocalLook.current.font,
         maxLines = maxLines, overflow = TextOverflow.Ellipsis, lineHeight = lineHeight, letterSpacing = letterSpacing,
     )
 }
@@ -55,29 +56,6 @@ internal fun Badge(text: String, color: Color, alpha: Float = 0.2f) {
         Modifier.clip(RoundedCornerShape(6.ld)).background(color.copy(alpha = alpha)).padding(horizontal = 8.ld, vertical = 4.ld),
         maxLines = 1,
     )
-}
-
-/** A toggle chip for the filters: tinted in its colour when on, quiet when off. */
-@Composable
-internal fun ToggleChip(text: String, color: Color, on: Boolean, onClick: () -> Unit, count: Int? = null) {
-    val shape = RoundedCornerShape(10.ld)
-    Row(
-        Modifier.clip(shape)
-            .background(if (on) color.copy(alpha = 0.22f) else Slate.Bg)
-            .border(1.ld, if (on) color.copy(alpha = 0.8f) else Slate.Lighter, shape)
-            .clickable(onClick = onClick)
-            .heightIn(min = 40.ld)
-            .padding(horizontal = 12.ld, vertical = 8.ld),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.ld).clip(CircleShape).background(if (on) color else color.copy(alpha = 0.5f)))
-        Spacer(Modifier.width(8.ld))
-        T(text, 13, if (on) Slate.Text else Slate.Dim, if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        if (count != null) {
-            Spacer(Modifier.width(6.ld))
-            T(count.toString(), 11, if (on) color else Slate.YearLabel, FontWeight.Medium)
-        }
-    }
 }
 
 /** A wide button in a tint (the web app's "Open in verhaallijn-modus", "Vertel me meer — Wikipedia"). */
@@ -100,44 +78,14 @@ internal fun TintButton(text: String, icon: ImageVector?, color: Color, onClick:
 
 /** A round icon button on the dark surface. */
 @Composable
-internal fun RoundIcon(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Number = 44, tint: Color = Slate.Text, bg: Color = Slate.Surface, enabled: Boolean = true) {
+internal fun RoundIcon(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Number = 44, tint: Color = Color.Unspecified, bg: Color = Color.Unspecified, enabled: Boolean = true) {
+    val p = LocalLook.current.palette
+    val tint = tint.takeOrElse { p.text }
     Box(
-        modifier.size(size.ld).clip(CircleShape).background(bg).border(1.ld, Slate.Lighter, CircleShape)
+        modifier.size(size.ld).clip(CircleShape).background(bg.takeOrElse { p.panel }).border(1.ld, p.line, CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, description, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size((size.toFloat() * 0.5f).ld))
-    }
-}
-
-/** A section heading in capitals, with an icon in its colour. */
-@Composable
-internal fun Section(icon: ImageVector?, title: String, color: Color = Slate.Text) {
-    Row(Modifier.padding(bottom = 8.ld), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) {
-            Icon(icon, null, tint = color, modifier = Modifier.size(15.ld))
-            Spacer(Modifier.width(6.ld))
-        }
-        T(title.uppercase(), 12, Slate.Text, FontWeight.SemiBold, letterSpacing = 0.08.lsp)
-    }
-}
-
-/** An event in a list: emoji, name and years; tinted for causes (orange) and effects (green). */
-@Composable
-internal fun EventRow(e: Event, onClick: () -> Unit, tint: Color? = null) {
-    val shape = RoundedCornerShape(10.ld)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.ld).clip(shape)
-            .background(tint?.copy(alpha = 0.1f) ?: Slate.Bg)
-            .border(1.ld, tint?.copy(alpha = 0.25f) ?: Slate.Lighter, shape)
-            .clickable(onClick = onClick).padding(horizontal = 12.ld, vertical = 9.ld),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        T(e.emoji, 18)
-        Spacer(Modifier.width(10.ld))
-        Column(Modifier.weight(1f)) {
-            T(e.name, 13, Slate.Text, FontWeight.Medium, maxLines = 1)
-            T(if (e.start == e.end) formatYear(e.start) else e.span, 11, Slate.Dim, maxLines = 1)
-        }
     }
 }

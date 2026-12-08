@@ -9,10 +9,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nl.constantdynamics.geschiedenis.logic.Filters
 import nl.constantdynamics.geschiedenis.model.Catalog
+import nl.constantdynamics.geschiedenis.model.World
 
-/** The events that come with the app (assets/geschiedenis/events.json), read once per process. */
+/** The events that come with the app (assets/geschiedenis/events.json and places.json), read once per process. */
 object EventsAsset {
     const val PATH = "geschiedenis/events.json"
+    const val PLACES = "geschiedenis/places.json"
 
     @Volatile
     private var cached: Catalog? = null
@@ -23,8 +25,32 @@ object EventsAsset {
 
     suspend fun load(context: Context): Catalog = cached ?: lock.withLock {
         cached ?: withContext(Dispatchers.IO) {
-            context.applicationContext.assets.open(PATH).use { Catalog.parse(it.readBytes().decodeToString()) }
+            val assets = context.applicationContext.assets
+            fun read(path: String) = assets.open(path).use { it.readBytes().decodeToString() }
+            Catalog.parse(read(PATH), read(PLACES))
         }.also { cached = it }
+    }
+}
+
+/** The world map that comes with the app (assets/geschiedenis/world.bin), read once per process. */
+object WorldAsset {
+    const val PATH = "geschiedenis/world.bin"
+
+    @Volatile
+    private var cached: World? = null
+    private val lock = Mutex()
+
+    fun peek(): World? = cached
+
+    suspend fun load(context: Context): World = cached ?: lock.withLock {
+        cached ?: withContext(Dispatchers.IO) {
+            context.applicationContext.assets.open(PATH).use { World.read(it) }
+        }.also { cached = it }
+    }
+
+    /** For tests and previews. */
+    fun set(world: World) {
+        cached = world
     }
 }
 

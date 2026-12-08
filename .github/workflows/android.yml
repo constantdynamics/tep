@@ -40,7 +40,7 @@ jobs:
         with:
           name: tep-apk
           path: out/
-          retention-days: 7
+          retention-days: 2
 
   # A new version on the default branch becomes a GitHub release with the APKs, signed with the own key; Tep's update
   # icon looks there. The key lives only in the environment "release", which only the default branch may use

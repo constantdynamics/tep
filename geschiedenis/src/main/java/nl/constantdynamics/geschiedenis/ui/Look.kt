@@ -41,12 +41,48 @@ object Slate {
 
 fun Event.color(mode: ColorMode): Color = Color(if (mode == ColorMode.THEMA) category.argb else region.argb)
 
+/** The colours a screen is drawn in; the shared parts (story line, Ontdek!) take theirs from here. */
+@Immutable
+data class Palette(
+    /** The background of the screen. */
+    val ground: Color,
+    /** Cards and sheets. */
+    val panel: Color,
+    /** Fields and buttons on a panel. */
+    val raised: Color,
+    val line: Color,
+    val text: Color,
+    val sub: Color,
+    val dim: Color,
+    /** The one colour that stands out: the chosen event, the main button. */
+    val accent: Color,
+    /** Text on [accent]. */
+    val onAccent: Color,
+) {
+    companion object {
+        val Slate = Palette(
+            nl.constantdynamics.geschiedenis.ui.Slate.Bg, nl.constantdynamics.geschiedenis.ui.Slate.Surface,
+            nl.constantdynamics.geschiedenis.ui.Slate.Bg, nl.constantdynamics.geschiedenis.ui.Slate.Lighter,
+            nl.constantdynamics.geschiedenis.ui.Slate.Text, nl.constantdynamics.geschiedenis.ui.Slate.Dim,
+            nl.constantdynamics.geschiedenis.ui.Slate.YearLabel, nl.constantdynamics.geschiedenis.ui.Slate.Purple,
+            nl.constantdynamics.geschiedenis.ui.Slate.Text,
+        )
+    }
+}
+
 /**
- * Size and typeface: 1 on the phone; larger on the tablet so it reads from across the room. Every size in this
- * module is written as on the phone and multiplied by [scale].
+ * Size, typeface and colours: scale 1 on the phone; larger on the tablet so it reads from across the room. Every
+ * size in this module is written as on the phone and multiplied by [scale]. [display] is for titles and years.
  */
 @Immutable
-data class Look(val scale: Float = 1f, val font: FontFamily = FontFamily.Default)
+data class Look(
+    val scale: Float = 1f,
+    val font: FontFamily = FontFamily.Default,
+    val palette: Palette = Palette.Slate,
+    val display: FontFamily = font,
+    /** How maps are drawn on this screen. */
+    val map: MapStyle = MapStyle.Classic,
+)
 
 val LocalLook = staticCompositionLocalOf { Look() }
 

@@ -8,9 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import nl.constantdynamics.geschiedenis.data.EventsAsset
 import nl.constantdynamics.geschiedenis.data.TijdlijnPrefs
+import nl.constantdynamics.geschiedenis.data.WorldAsset
 import nl.constantdynamics.geschiedenis.model.Catalog
 import nl.constantdynamics.geschiedenis.ui.tablet.TijdlijnPiece
-import nl.constantdynamics.tep.ui.TepFonts
 
 /**
  * The Tijdlijn: each turn a small piece of history (a time window around a famous event, or a theme in a period),
@@ -22,10 +22,11 @@ fun TijdlijnScreen(turn: Int, onBusy: (Boolean) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { TijdlijnPrefs(context.applicationContext) }
     val catalog by produceState<Catalog?>(EventsAsset.peek()) { value = EventsAsset.load(context) }
-    TijdlijnPiece(catalog, turn, prefs, onBusy, onDone, font = TepFonts.Inter)
+    TijdlijnPiece(catalog, turn, prefs, onBusy, onDone)
 }
 
-/** Reads the events ahead of time (about 1 MB), so the Tijdlijn's first turn needs no wait. */
+/** Reads the events and the world map ahead of time, so the Tijdlijn's first turn needs no wait. */
 suspend fun warmTijdlijn(context: Context) {
     EventsAsset.load(context)
+    WorldAsset.load(context)
 }

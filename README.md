@@ -17,7 +17,7 @@ Android 8.
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
 | ![Tijdlijn: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![Tijdlijn: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
-| ![Tijdlijn: een gebeurtenis aangetikt](docs/screenshots/tijdlijnDetail.png) | |
+| ![Tijdlijn: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![Tijdlijn: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet
@@ -51,14 +51,16 @@ Android 8.
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
     *Gedaan* kun je het tien seconden ongedaan maken.
-  - **Tijdlijn**: elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (1402 gebeurtenissen, die zitten
-    in Tep zelf; er hoeft niets gekoppeld). Om en om een tijdvak rond één bekende gebeurtenis (*Rond 1492: wat
-    gebeurde er nog meer in de wereld?*) en een thema in een periode (*Uitvindingen in de 19e eeuw*). Bovenin die
-    gebeurtenis groot, met een kaartje en *Wist je dat…*: tik voor een weetje, en nog eens voor het volgende.
-    Daaronder de tijdlijn. Sleep en knijp door de tijd, of gebruik *← 50 jaar / 50 jaar →*, − en + en de schuif
-    onderin; ↺ brengt je terug bij het begin. Tik op een gebeurtenis voor alles erover: weetjes, de denkprikkel,
-    wat er tegelijk gebeurde en wat ermee samenhangt (tik om ernaartoe te springen). Met *Filters* zet je thema's
-    en regio's aan en uit; dat blijft bewaard en bepaalt ook welke stukjes langskomen. Zolang je het scherm
+  - **Tijdlijn**: elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000 gebeurtenissen, die
+    zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Om en om een tijdvak rond één
+    bekende gebeurtenis (*Anno 1492: wat gebeurde er nog meer in de wereld?*) en een thema in een periode
+    (*Uitvindingen in de 19e eeuw*). Bovenin die gebeurtenis groot, met een echte wereldkaart (Natural Earth) waarop
+    de stad met een speld staat, of de streek zacht oplicht, en *Wist je dat…*: tik voor het volgende weetje.
+    Daaronder de tijdlijn als liniaal met banen en namen; wat door het hele beeld loopt staat apart op de regel
+    *Lopend*. Sleep en knijp door de tijd, of gebruik *← 100 jaar / 100 jaar →*, − en + en de schuif onderin; ↺
+    brengt je terug bij het begin. Tik op een gebeurtenis voor de plaat: weetjes, de denkprikkel, de kaart, wat er
+    tegelijkertijd gebeurde (tik om ernaartoe te springen) en de verhaallijn. In het *Register* (Filters) zet je
+    thema's en regio's aan en uit; dat blijft bewaard en bepaalt ook welke stukjes langskomen. Zolang je het scherm
     aanraakt blijft het staan; anderhalve minuut na de laatste aanraking gaat Tep verder.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
@@ -103,20 +105,34 @@ door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat
 
 ## Tijdlijn op je telefoon
 
-Dezelfde tijdlijn als losse app voor je telefoon (gemaakt voor de Samsung A52): de hele geschiedenis om doorheen
-te scrollen, met tijdperken, zoeken, filters op thema, regio en periode, kleuren per thema of regio, de details
-met weetjes, de verhaallijn en *Ontdek!*. Alles werkt zonder internet; alleen om te zien of er een nieuwe versie
-is, kijkt hij in de nieuwste release van Tep.
+Dezelfde geschiedenis als losse app voor je telefoon (gemaakt voor de Samsung A52), als *Nachtlijn*: de tijd
+loopt van boven naar beneden, met de gebeurtenissen als lichtpuntjes en lijnen op de nacht en hun namen ernaast.
+Sleep door de tijd en knijp om te zoomen; bovenin de tijdperken en *Lopend* (wat door het hele beeld loopt),
+onderin de hele geschiedenis als stippen om naartoe te springen. Tik op een naam voor de gebeurtenis op het hele
+scherm: de jaren groot in goud, een kaart met stippen, de weetjes een voor een, de denkprikkel, wat ermee
+verbonden is en de verhaallijn. Verder zoeken, filters op thema en regio, kleuren per thema of regio en de gouden
+knop *Ontdek*. Alles werkt zonder internet; alleen om te zien of er een nieuwe versie is, kijkt hij in de nieuwste
+release van Tep.
 
-| | |
-|---|---|
-| ![Tijdlijn op de telefoon](docs/screenshots/tijdlijnPhone.png) | ![Een gebeurtenis op de telefoon](docs/screenshots/tijdlijnPhoneDetail.png) |
+| | | |
+|---|---|---|
+| ![Tijdlijn op de telefoon](docs/screenshots/tijdlijnPhone.png) | ![Een gebeurtenis op de telefoon](docs/screenshots/tijdlijnPhoneDetail.png) | ![Filters op de telefoon](docs/screenshots/tijdlijnPhoneFilters.png) |
 
 De gebeurtenissen komen uit de web-app [Geschiedeniskanalen](https://github.com/constantdynamics/geschiedeniskanalen)
-(nu 2.12.0, 1402 gebeurtenissen). Na een nieuwe versie daarvan haal je ze zo opnieuw op, vanuit de map van Tep:
+(nu 2.13.1, 1027 gebeurtenissen; wat er dan nog dubbel in staat, met dezelfde naam in dezelfde tijd, laten de apps
+één keer zien). Bij elke gebeurtenis hoort een plaats op de kaart (`places.json`). Na een nieuwe versie haal je de
+gebeurtenissen zo opnieuw op, vanuit de map van Tep:
 
 ```bash
 node --experimental-strip-types tools/tijdlijn-data.mjs ../geschiedeniskanalen
+```
+
+Een nieuwe gebeurtenis zonder plaats krijgt op de kaart alleen zijn regio, en de test `CatalogTest` meldt hem: zet
+zijn plaats (naam, breedte, lengte en `city`, `exact` of `region`) dan in `places.json`. De wereldkaart
+(`world.bin`) komt uit [Natural Earth](https://www.naturalearthdata.com/) (1:50m, landen) en maak je zo opnieuw:
+
+```bash
+node tools/tijdlijn-map.mjs pad/naar/ne_50m_admin_0_countries.geojson
 ```
 
 ## Zuinig en zuinig op het scherm

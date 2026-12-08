@@ -4,30 +4,36 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import nl.constantdynamics.geschiedenis.data.SavedView
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.test.core.app.ApplicationProvider
 import nl.constantdynamics.geschiedenis.data.TijdlijnPrefs
+import nl.constantdynamics.geschiedenis.data.WorldAsset
 import nl.constantdynamics.geschiedenis.logic.Filters
 import nl.constantdynamics.geschiedenis.logic.Pieces
 import nl.constantdynamics.geschiedenis.model.Catalog
 import nl.constantdynamics.geschiedenis.model.Category
+import nl.constantdynamics.geschiedenis.model.Precision
 import nl.constantdynamics.geschiedenis.model.Region
-import nl.constantdynamics.geschiedenis.ui.EventDetail
-import nl.constantdynamics.geschiedenis.ui.FilterPanel
-import nl.constantdynamics.geschiedenis.ui.LocalLook
-import nl.constantdynamics.geschiedenis.ui.Look
-import nl.constantdynamics.geschiedenis.ui.Slate
+import nl.constantdynamics.geschiedenis.model.World
+import nl.constantdynamics.geschiedenis.ui.MapStyle
+import nl.constantdynamics.geschiedenis.ui.WorldMap
 import nl.constantdynamics.geschiedenis.ui.phone.TijdlijnPhone
 import nl.constantdynamics.geschiedenis.ui.tablet.Recent
 import nl.constantdynamics.geschiedenis.ui.tablet.TijdlijnPiece
@@ -49,11 +55,18 @@ import kotlin.random.Random
 class ShotsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val catalog = Catalog.parse(File("src/main/assets/geschiedenis/events.json").readText())
+    private val catalog = Catalog.parse(
+        File("src/main/assets/geschiedenis/events.json").readText(), File("src/main/assets/geschiedenis/places.json").readText(),
+    )
+
+    init {
+        WorldAsset.set(File("src/main/assets/geschiedenis/world.bin").inputStream().use { World.read(it) })
+    }
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private fun prefs(name: String) = TijdlijnPrefs(context, name)
 
     private fun shot(name: String) {
+        rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1500)
         rule.waitForIdle()
         // Draw the window into a bitmap ourselves: captureToImage waits for a frame Robolectric never draws.
@@ -70,36 +83,45 @@ class ShotsTest {
         rule.setContent(content)
     }
 
-    // Samsung A52: 1080 × 2400 at 420 dpi.
+    // Samsung A52: 1080 × 2400 at 420 dpi. Inter comes from the phone app's own fonts.
+    private val inter = FontFamily(
+        Font(File("../tijdlijn/src/main/res/font/inter_regular.ttf"), FontWeight.Normal),
+        Font(File("../tijdlijn/src/main/res/font/inter_medium.ttf"), FontWeight.Medium),
+        Font(File("../tijdlijn/src/main/res/font/inter_semibold.ttf"), FontWeight.SemiBold),
+        Font(File("../tijdlijn/src/main/res/font/inter_bold.ttf"), FontWeight.Bold),
+    )
+
+    private fun phonePrefs(name: String, filters: Filters = Filters()) = prefs(name).apply {
+        saveView(SavedView(1485.0, 0.14))
+        saveFilters(filters)
+    }
+
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneMain() {
-        show { TijdlijnPhone(catalog, prefs("p1"), "1.0.0", {}) }
+        show { TijdlijnPhone(catalog, phonePrefs("p1"), "1.1.0", {}, font = inter) }
         shot("phone-main")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneDetail() {
-        val e = catalog["mona-lisa"] ?: catalog.events.filter { it.teaser != null }.maxBy { it.popularity }
-        show {
-            CompositionLocalProvider(LocalLook provides Look(1f)) {
-                Box(Modifier.fillMaxSize().background(Slate.Surface).padding(horizontal = 18.dp)) {
-                    EventDetail(e, catalog, onNavigate = {}, onStory = {}, onOpenUrl = {})
-                }
-            }
-        }
+        show { TijdlijnPhone(catalog, phonePrefs("p2"), "1.1.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Zoeken").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithContentDescription("Zoek een gebeurtenis").performTextInput("drukpers")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onAllNodesWithText(catalog["gutenberg"]!!.name)[0].performClick()
         shot("phone-detail")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneFilters() {
-        val f = Filters(categories = setOf(Category.KUNST, Category.WETENSCHAP), regions = setOf(Region.EUROPA))
-        show {
-            CompositionLocalProvider(LocalLook provides Look(1f)) {
-                Box(Modifier.fillMaxSize().background(Slate.Surface).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-                    FilterPanel(f, {}, catalog.events, catalog.events.count(f::matches))
-                }
-            }
-        }
+        val f = Filters().flip(Category.SPORT).flip(Category.NATUUR)
+        show { TijdlijnPhone(catalog, phonePrefs("p3", f), "1.1.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Filters, 2 uit").performClick()
         shot("phone-filters")
     }
 
@@ -114,7 +136,7 @@ class ShotsTest {
     @Test fun tabletTheme() {
         show { TijdlijnPiece(catalog, 1, prefs("t2"), {}, {}, random = Random(11)) }
         rule.mainClock.advanceTimeBy(500)
-        rule.onAllNodesWithText("WIST JE DAT", substring = true)[0].performClick()
+        rule.onAllNodesWithText("Wist je dat", substring = true)[0].performClick()
         shot("tep-tijdlijn-thema")
     }
 
@@ -124,7 +146,21 @@ class ShotsTest {
         show { TijdlijnPiece(catalog, 0, prefs("t3"), {}, {}, random = Random(5)) }
         rule.mainClock.advanceTimeBy(500)
         rule.onAllNodesWithText(focus.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
         shot("tep-tijdlijn-detail")
+    }
+
+    @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
+    @Test fun tabletStory() {
+        val focus = Pieces.pick(catalog.events, 0, Random(5))!!.focus
+        show { TijdlijnPiece(catalog, 0, prefs("t5"), {}, {}, random = Random(5)) }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onAllNodesWithText(focus.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        rule.onAllNodesWithText("Open als verhaallijn")[0].performClick()
+        shot("tep-tijdlijn-verhaal")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
@@ -133,5 +169,25 @@ class ShotsTest {
         rule.mainClock.advanceTimeBy(500)
         rule.onAllNodesWithText("Filters")[0].performClick()
         shot("tep-tijdlijn-filters")
+    }
+
+    /** The maps in both styles: a city in the world and in Europe, a region in Asia (Russia split at the Urals) and in Europe. */
+    @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
+    @Test fun maps() {
+        val asia = catalog.events.filter { it.region == Region.AZIE && it.place?.precision == Precision.REGION }.maxBy { it.popularity }
+        val picks = listOf(catalog["columbus"]!!, catalog["da-vinci"]!!, asia, catalog["vikingen"]!!)
+        show {
+            Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF07070C)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (style in listOf(MapStyle.Atlas, MapStyle.Night)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        for (e in picks) {
+                            val europe = nl.constantdynamics.geschiedenis.model.MapView.of(e) == nl.constantdynamics.geschiedenis.model.MapView.EUROPE
+                            WorldMap(e, style, if (europe) Modifier.size(300.dp, 181.dp) else Modifier.size(340.dp, 148.dp))
+                        }
+                    }
+                }
+            }
+        }
+        shot("maps")
     }
 }
