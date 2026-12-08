@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitPlus
+import nl.constantdynamics.tep.domain.RacerCheckIn
 import nl.constantdynamics.tep.domain.isLive
 import nl.constantdynamics.tep.domain.s
 import nl.constantdynamics.tep.space.TepSpace
@@ -294,6 +295,24 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         write(SourceId.ORBIT, listOf(write))
         return true
     }
+
+    // ---- HabitRacer check-ins (habitracer/docs/TEP-KOPPELING.md) ----------------------------------------------------
+
+    private fun racer(f: (SourceDocs) -> List<Pair<String, JsonObject>>) {
+        val docs = _state.value.docs[SourceId.HABITRACER] ?: return
+        write(SourceId.HABITRACER, f(docs))
+    }
+
+    /** Check in today; a value that does not count as done (0 for "more is better") undoes the check-in instead. */
+    fun racerCheckIn(item: RacerCheckIn.Item, value: Double?) = racer { docs ->
+        val today = LocalDateTime.now().toLocalDate()
+        if (value != null && !RacerCheckIn.completed(value, item.minimize)) RacerCheckIn.undo(docs, item, today, Instant.now())
+        else RacerCheckIn.checkIn(docs, item, today, value, Instant.now())
+    }
+
+    fun racerUndo(item: RacerCheckIn.Item) = racer { RacerCheckIn.undo(it, item, LocalDateTime.now().toLocalDate(), Instant.now()) }
+    fun racerStart(item: RacerCheckIn.Item) = racer { RacerCheckIn.start(it, item, Instant.now()) }
+    fun racerEnd(item: RacerCheckIn.Item) = racer { RacerCheckIn.end(it, item, Instant.now()) }
 
     fun answerBattle(minute: Int, answers: Map<String, String>) {
         val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return

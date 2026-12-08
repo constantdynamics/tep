@@ -10,6 +10,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import nl.constantdynamics.tep.data.TabletFeedback
 import nl.constantdynamics.tep.feedback.MarkEditor
 import nl.constantdynamics.tep.ui.VoiceNote
+import nl.constantdynamics.tep.ui.RacerCheckInScreen
+import nl.constantdynamics.tep.ui.CheckInActions
+import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.feedback.SendState
 import nl.constantdynamics.tep.rotation.Screen
 import kotlin.coroutines.resume
@@ -265,10 +268,11 @@ class MainActivity : ComponentActivity() {
         var marking by remember { mutableStateOf<Pair<Bitmap, Screen?>?>(null) }
         var sendState by remember { mutableStateOf<SendState>(SendState.Idle) }
         var voice by remember { mutableStateOf(false) }
+        var checkIn by remember { mutableStateOf(false) }
         val s = state.settings
         val nowMs = System.currentTimeMillis()
         val scheduled = s.awakeAt(now, nowMs)
-        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice
+        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice || checkIn
         LaunchedEffect(awake, battery) { store.host.device(awake, battery) }
 
         // Window: keep the screen on only while Tep should be visible; dim to the minimum otherwise.
@@ -297,6 +301,7 @@ class MainActivity : ComponentActivity() {
         BackHandler(enabled = showSettings) { showSettings = false }
         BackHandler(enabled = marking != null) { marking = null }
         BackHandler(enabled = voice) { voice = false }
+        BackHandler(enabled = checkIn) { checkIn = false }
 
         when {
             marking != null -> {
@@ -311,6 +316,16 @@ class MainActivity : ComponentActivity() {
                     onClose = { marking = null },
                 )
             }
+            checkIn && state.paired(SourceId.HABITRACER) -> RacerCheckInScreen(
+                state.docs[SourceId.HABITRACER] ?: SourceDocs(), now,
+                CheckInActions(
+                    checkIn = { item, value -> store.racerCheckIn(item, value) },
+                    undo = { store.racerUndo(it) },
+                    start = { store.racerStart(it) },
+                    end = { store.racerEnd(it) },
+                    close = { checkIn = false },
+                ),
+            )
             voice -> VoiceNote(
                 onTidy = { store.tidyOrbit(it) },
                 onSave = { kind, text, tidy -> store.saveOrbit(kind, text, tidy) },
@@ -356,6 +371,7 @@ class MainActivity : ComponentActivity() {
                     onScreen = { shownScreen = it; store.host.screenShown(it) },
                     show = store.host.show,
                     openVoice = if (state.paired(SourceId.ORBIT)) ({ voice = true }) else null,
+                    openCheckIn = if (state.paired(SourceId.HABITRACER)) ({ checkIn = true }) else null,
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }

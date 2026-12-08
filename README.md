@@ -12,6 +12,7 @@ werkt op elke tablet vanaf Android 8.
 | ![Orbit: weekdoelen en spaarpot](docs/screenshots/orbitGoals.png) | ![Orbit: aftellen](docs/screenshots/orbitCountdown.png) |
 | ![HabitRacer: het circuit van vandaag](docs/screenshots/racer.png) | ![HabitRacer: het circuit van de week](docs/screenshots/racerWeek.png) |
 | ![HabitRacer: een lopende stopwatch](docs/screenshots/racerStopwatchSolo.png) | ![HabitRacer: twee lopende stopwatches](docs/screenshots/racerStopwatch.png) |
+| ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
@@ -53,6 +54,10 @@ werkt op elke tablet vanaf Android 8.
     scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
+- **Inchecken voor HabitRacer** (vanaf HabitRacer 2.7): tik op een HabitRacer-scherm en kies *Inchecken*. Per
+  gewoonte vink je af, vul je een waarde in met − en + en *Bewaar*, maak je het ongedaan, of start en stop je een
+  stopwatch (*Einde* vraagt het nog één keer). De telefoon neemt het binnen een paar seconden over zolang
+  HabitRacer open is. Na anderhalve minuut zonder aanraking gaat het scherm vanzelf dicht.
 - **Instellingen** via het tandwiel dat verschijnt als je het scherm aanraakt. Je kunt er een pincode op zetten.
 - **Inspreken voor Orbit**: met Orbit gekoppeld staat er naast het tandwiel ook een microfoon. Je spreekt in, de
   tablet maakt er zelf tekst van (er gaat geen geluid weg), en Orbit's *Opruimen* zet de leestekens goed en
@@ -127,8 +132,9 @@ Wat Tep van elke app krijgt:
 
 - **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft het afvinken van taken terug, en wat je
   inspreekt als notitie (`source: "tep"`), taak of afspraak (zie `orbit/docs/TEP.md`).
-- **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft alleen antwoorden op
-  Habit Battle-checks terug (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
+- **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft voor HabitRacer
+  (vanaf 2.7) het inchecken terug en Start en Einde van een stopwatch (zie `habitracer/docs/TEP-KOPPELING.md`), en
+  antwoorden op Habit Battle-checks (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
   Tep volgt de weekdagen en de frequentie per gewoonte, vraagt per check alleen de gewoontes die dan aan de beurt
   zijn en laat op een pauzedag de checks weg. Staat er een check open, dan synct Tep elke minuut.
 - **Daily Happy Drawing**: alleen de titel en de tekening van elk moment. Nooit het gesprek, de samenvatting of

@@ -123,9 +123,22 @@ vaker tot hij terug is (Tep: elke 30 seconden).
 
 Alle tijden in epoch-milliseconden tenzij anders vermeld; datums als lokale `YYYY-MM-DD`.
 
-### 6.1 `habitracer` (volledige sync; Tep leest alleen)
+### 6.1 `habitracer` (volledige sync; vanaf 2.7 schrijft Tep het inchecken)
 
-Vanaf HabitRacer 2.6 gaat het één kant op: de telefoon stuurt, Tep leest. Er is geen `join` en de app haalt niets
+**Vanaf HabitRacer 2.7 gaat het twee kanten op.** Tep vinkt af (ja/nee en met een waarde), maakt afvinken ongedaan,
+en start en beëindigt een stopwatch-poging. De precieze documenten staan in `docs/TEP-KOPPELING.md` van HabitRacer;
+in het kort:
+
+- Een afvinkmoment heeft een vaste id: `UUID.nameUUIDFromBytes(utf8(habitId + "|" + date))` (versie 3), zodat Tep en
+  de telefoon hetzelfde document schrijven. Testwaarde: `1d0640a5-e093-3a97-a9f4-f7c516f9b351` en `2026-11-28` geven
+  `37b920bc-29fb-3881-9941-05a013515c58`.
+- `completed` volgt de regel van de app: bij `direction` `"MINIMIZE"` telt elke waarde ≥ 0, anders elke waarde > 0.
+  Ongedaan maken is een grafsteen van hetzelfde document.
+- Start en Einde: het hele `habits`-document met alleen `runningSince` (start) of `lastEndedAt` en `runningSince: null`
+  (einde) veranderd; met `stopwatch.autoRestart` begint de volgende poging op hetzelfde moment.
+- Al het andere aan een gewoonte blijft van de telefoon: die zet zijn eigen versie terug.
+
+Tot en met 2.6 ging het één kant op: de telefoon stuurt, Tep leest. Er is geen `join` en de app haalt niets
 op. Ontkoppelen wist alleen de sleutel op de telefoon; de cloudkopie blijft en Tep toont de laatste stand. De ids
 zijn naam-gebaseerde UUID's per koppeling, dus opnieuw koppelen geeft een nieuwe ruimte met nieuwe ids. Een
 verwijderd document is een grafsteen `{id, updatedAt, deletedAt}`. In de app: Instellingen → blok "Tep" →

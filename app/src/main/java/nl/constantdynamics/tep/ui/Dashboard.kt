@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
@@ -47,6 +49,7 @@ import nl.constantdynamics.tep.domain.Dhd
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitDay
 import nl.constantdynamics.tep.domain.OrbitPlus
+import nl.constantdynamics.tep.racer.GrandPrix
 import nl.constantdynamics.tep.racer.RacerCircuit
 import nl.constantdynamics.tep.racer.RacerStopwatch
 import nl.constantdynamics.tep.rotation.Rotation
@@ -106,6 +109,8 @@ class DashboardActions(
     val show: Flow<Screen> = emptyFlow(),
     /** The microphone: speak a note for Orbit. Null while Orbit is not paired. */
     val openVoice: (() -> Unit)? = null,
+    /** Check in for HabitRacer, offered on its screens. Null while HabitRacer is not paired. */
+    val openCheckIn: (() -> Unit)? = null,
 )
 
 @Composable
@@ -234,6 +239,15 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                 }
                 AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val checkIn = actions.openCheckIn
+                        if (checkIn != null && current?.source == SourceId.HABITRACER) {
+                            Text(
+                                "INCHECKEN",
+                                color = GrandPrix.Ink, fontSize = 26.sp, fontFamily = TepFonts.Bebas, letterSpacing = 1.sp,
+                                modifier = Modifier.padding(end = 16.dp).clip(RoundedCornerShape(10.dp)).background(GrandPrix.Gold)
+                                    .clickable { gearUntil = 0; checkIn() }.padding(horizontal = 22.dp, vertical = 10.dp),
+                            )
+                        }
                         actions.openVoice?.let { open ->
                             Icon(
                                 Icons.Rounded.Mic, contentDescription = "Inspreken voor Orbit", tint = Tep.Dim,
