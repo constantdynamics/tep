@@ -11,6 +11,19 @@ class TepSettingsTest {
     private val s = TepSettings() // 09:00–17:00, weekend off
 
     @Test
+    fun `settings from an older Tep get Power Booster with its defaults, and keep the rest`() {
+        val old = TepSettings(appWeight = mapOf("orbit" to 5, "habitracer" to 0, "habitbattle" to 2, "dailyhappydrawing" to 1), momentsOn = setOf("orbit"))
+        val now = old.withNewApps()
+        assertEquals(3, now.weight(nl.constantdynamics.tep.sync.SourceId.POWERBOOSTER))
+        assertEquals(5, now.weight(nl.constantdynamics.tep.sync.SourceId.ORBIT))
+        assertEquals(0, now.weight(nl.constantdynamics.tep.sync.SourceId.HABITRACER))
+        assertEquals(setOf("orbit", "powerbooster"), now.momentsOn)
+        // Switched off later by hand: stays off.
+        val off = now.withWeight(nl.constantdynamics.tep.sync.SourceId.POWERBOOSTER, 0).withMoments(nl.constantdynamics.tep.sync.SourceId.POWERBOOSTER, false)
+        assertEquals(off, off.withNewApps())
+    }
+
+    @Test
     fun `awake inside screen times on weekdays only`() {
         assertTrue(s.awakeAt(LocalDateTime.parse("2026-12-08T09:00"), 0))
         assertTrue(s.awakeAt(LocalDateTime.parse("2026-12-08T16:59"), 0))

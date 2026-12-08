@@ -146,6 +146,10 @@ class TepHost(private val store: TepStore, private val scope: CoroutineScope) {
                     note("Orbit: ${e.message ?: "geen verbinding"}")
                 }
             }
+            is Scanned.LanLink -> scope.launch {
+                store.pairLan(s)
+                note("Power Booster is gekoppeld. Je dag verschijnt zodra je telefoon Tep in je wifi vindt.")
+            }
         }
     }
 

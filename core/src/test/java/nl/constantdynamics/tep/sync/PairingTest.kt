@@ -20,6 +20,13 @@ class PairingTest {
     }
 
     @Test
+    fun `parses the Power Booster link for the home network`() {
+        val m = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        assertEquals(Scanned.LanLink(m), Scanned.parse("tep://koppel?v=1&app=powerbooster&m=$m"))
+        assertTrue(Scanned.parse("tep://koppel?v=1&app=powerbooster&m=kort") is Scanned.Invalid)
+    }
+
+    @Test
     fun `refuses broken or foreign links`() {
         assertTrue(Scanned.parse("tep://koppel?v=2&app=habitracer&s=x&m=y") is Scanned.Invalid)
         assertTrue(Scanned.parse("tep://koppel?v=1&app=orbit&s=0f1e2d3c-4b5a-4987-a6b5-c4d3e2f10123&m=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8") is Scanned.Invalid)
