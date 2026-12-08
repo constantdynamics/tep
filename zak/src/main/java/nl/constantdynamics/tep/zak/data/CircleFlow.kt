@@ -1,6 +1,7 @@
 package nl.constantdynamics.tep.zak.data
 
 import android.graphics.Bitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -110,8 +111,10 @@ class CircleFlow(
                 sentMarks = null
                 _send.value = SendState.Sent
             } catch (e: FeedbackException) {
-                _send.value = SendState.Failed(e.message ?: "Versturen mislukt")
+                _send.value = SendState.Failed(failText(e))
                 _canRetry.value = sent != null && e.retry
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _send.value = SendState.Failed("Versturen mislukt")
             }
@@ -121,6 +124,14 @@ class CircleFlow(
     /** "Opnieuw": wake Claude again for the picture that is already in the inbox. */
     fun retry() {
         sentMarks?.let { send(it) }
+    }
+
+    companion object {
+        /** The phone does not try again by itself (the tablet does), so a busy Claude gets a plain "tap again". */
+        fun failText(e: FeedbackException): String {
+            val m = e.message ?: return "Versturen mislukt"
+            return if (m.startsWith("Claude is even druk")) "Claude is even druk. Tik over een minuut op Opnieuw." else m
+        }
     }
 
     fun reset() {
