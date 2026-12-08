@@ -86,6 +86,9 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     }
     private val engines = SourceId.entries.associateWith { SourceSync(it, rpc, transform) }
 
+    /** The tablet's side of the space shared with Tep op zak. */
+    val host = TepHost(this, scope)
+
     fun load() {
         val settings = files.read("settings.json", TepSettings.serializer()) ?: TepSettings()
         val links = (files.read("links.json", linkSer) ?: emptyMap()).mapNotNull { (k, v) -> SourceId.byId(k)?.let { it to v } }.toMap()
@@ -99,6 +102,12 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
 
     fun updateSettings(f: (TepSettings) -> TepSettings) {
         val next = f(_state.value.settings)
+        applySettings(next)
+        host.settingsChanged(next)
+    }
+
+    /** Sets the settings without sending them to Tep op zak (they came from there). */
+    fun applySettings(next: TepSettings) {
         _state.update { it.copy(settings = next) }
         scope.launch(Dispatchers.IO) { files.write("settings.json", TepSettings.serializer(), next) }
     }
@@ -158,6 +167,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             }
             setStatus(source) { SourceStatus(lastOk = System.currentTimeMillis()) }
             if (source == SourceId.HABITBATTLE) planBattleDay()
+            if (source == SourceId.TEP) host.afterSync()
             if (_state.value.docs[source]?.outbox?.isNotEmpty() == true) schedulePush()
         } catch (e: SyncException) {
             setStatus(source) { it.copy(syncing = false, error = e.message) }
@@ -292,6 +302,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             persist(source)
         }
         syncOne(source, forceFull = true)
+        if (source == SourceId.TEP) host.onPaired()
     }
 
     fun unpair(source: SourceId) {

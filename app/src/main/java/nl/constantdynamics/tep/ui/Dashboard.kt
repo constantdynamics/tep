@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Settings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,6 +92,12 @@ class DashboardActions(
     val photoFile: (String) -> File?,
     val openSettings: () -> Unit,
     val openUpdate: () -> Unit,
+    /** The pen: circle what is on screen now and send it to Claude. */
+    val openMark: () -> Unit = {},
+    /** Told whenever another screen comes up (for Tep op zak's status and screenshots). */
+    val onScreen: (Screen?) -> Unit = {},
+    /** Screens Tep op zak asked to show now. */
+    val show: Flow<Screen> = emptyFlow(),
 )
 
 @Composable
@@ -116,6 +125,9 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         turn++
         kick++
     }
+
+    LaunchedEffect(current) { actions.onScreen(current) }
+    LaunchedEffect(actions.show) { actions.show.collect { go(rotation.jump(it)) } }
 
     // The very first screen, and recovery when the current screen was switched off.
     LaunchedEffect(weights) {
@@ -203,10 +215,16 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                     }
                 }
                 AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
-                    Icon(
-                        Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
-                        modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Edit, contentDescription = "Omcirkel en stuur naar Claude", tint = Tep.Dim,
+                            modifier = Modifier.size(56.dp).clickable { gearUntil = 0; actions.openMark() }.padding(12.dp),
+                        )
+                        Icon(
+                            Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
+                            modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
+                        )
+                    }
                 }
             }
         }

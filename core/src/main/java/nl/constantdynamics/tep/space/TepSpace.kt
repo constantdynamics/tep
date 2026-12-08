@@ -214,6 +214,8 @@ object TepSpace {
         val charging: Boolean,
         val apps: List<AppStatus>,
         val at: Long,
+        /** The outcome of the last command that needed one, in plain Dutch (for example a failed pairing). */
+        val notice: String? = null,
     )
 
     fun statusDoc(s: Status, prev: JsonObject?, now: Instant = Instant.now()): JsonObject = base(TABLET, prev, now).plus(buildJsonObject {
@@ -233,6 +235,7 @@ object TepSpace {
             }
         })
         put("at", s.at)
+        s.notice?.let { put("notice", it) }
     })
 
     fun status(docs: SourceDocs): Status? {
@@ -243,7 +246,7 @@ object TepSpace {
         } ?: emptyList()
         return Status(
             d.s("version") ?: "?", d.s("screen")?.let { n -> Screen.entries.firstOrNull { it.name == n } }, d.b("awake") ?: false,
-            d.l("battery")?.toInt(), d.b("charging") ?: false, apps, d.l("at") ?: 0,
+            d.l("battery")?.toInt(), d.b("charging") ?: false, apps, d.l("at") ?: 0, d.s("notice"),
         )
     }
 

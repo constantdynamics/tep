@@ -240,6 +240,19 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
             if (paired) TextButton(onClick = { a.unpair(src) }) { Text("Ontkoppelen", color = Tep.Dim) }
         }
         Text(statusLine(paired, state.status[src], s.demo), color = if (state.status[src]?.error != null) Tep.Red else Tep.Dim, fontSize = 13.sp)
+        if (src == SourceId.TEP) {
+            // Tep op zak brings two screens of its own, each with its own "how often" (0 = off).
+            Text(
+                if (paired) "Teksten, foto's, instellingen en omcirkelen vanaf je telefoon." else "Koppel de telefoon-app Tep op zak: scan de QR-code die hij laat zien.",
+                color = Tep.Dim, fontSize = 13.sp,
+            )
+            Screen.entries.filter { it.source == src }.forEach { sc ->
+                LabeledSlider(sc.label, WEIGHT_LABELS[s.weight(sc.weightKey)], s.weight(sc.weightKey).toFloat(), 0f..5f, 4) { v ->
+                    a.update { it.withWeight(sc.weightKey, v.toInt()) }
+                }
+            }
+            return@Column
+        }
         LabeledSlider("Hoe vaak", WEIGHT_LABELS[s.weight(src)], s.weight(src).toFloat(), 0f..5f, 4) { v -> a.update { it.withWeight(src, v.toInt()) } }
         val screens = Screen.entries.filter { it.source == src }
         if (screens.size > 1) {
