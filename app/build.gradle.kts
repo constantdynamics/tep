@@ -9,7 +9,7 @@ plugins {
 
 // Version: one source of truth. The version code follows from it (1.2.3 → 10203), so every release installs
 // over the previous one and the in-app update check can compare versions.
-val tepVersionName = "1.4.0"
+val tepVersionName = "1.5.0"
 val tepVersionCode = tepVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets).
@@ -78,6 +78,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.16.0")
@@ -93,8 +94,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // QR scanning (camera) for pairing.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-    // ristretto255 for Orbit's CPace code pairing.
-    implementation("cafe.cryptography:curve25519-elisabeth:0.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

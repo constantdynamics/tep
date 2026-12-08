@@ -1,0 +1,25 @@
+package nl.constantdynamics.tep.system
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class UpdatesTest {
+    @Test
+    fun `version compare`() {
+        assertTrue(Updates.newer("1.0.1", "1.0.0"))
+        assertTrue(Updates.newer("1.10.0", "1.9.3"))
+        assertFalse(Updates.newer("1.0.0", "1.0.0"))
+        assertFalse(Updates.newer("0.9", "1.0.0"))
+    }
+
+    @Test
+    fun `the tablet takes its own APK, never the phone app's`() {
+        assertEquals("tep-1.4.0.apk", Updates.pickApk(listOf("tep-op-zak-1.0.0.apk", "tep-1.4.0.apk"), "1.4.0"))
+        assertEquals("tep-1.4.0.apk", Updates.pickApk(listOf("tep-1.4.0.apk", "tep-op-zak-1.0.0.apk"), "1.4.0"))
+        assertEquals("tep-1.3.9.apk", Updates.pickApk(listOf("tep-op-zak-1.0.0.apk", "tep-1.3.9.apk"), "1.4.0"))
+        assertNull(Updates.pickApk(listOf("tep-op-zak-1.0.0.apk", "notes.txt"), "1.4.0"))
+    }
+}

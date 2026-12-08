@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /*
- * What goes between the phone and Tep (docs/PROTOCOL.md §8). The phone sends its day ready to show: all words are already
+ * What goes between the phone and Tep (docs/PROTOCOL.md §9). The phone sends its day ready to show: all words are already
  * in Dutch, times are local ISO date-times, icons are Phosphor names. Tep sends back what was tapped on the tablet.
  */
 

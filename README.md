@@ -1,16 +1,18 @@
 # Tep
 
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
-met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan), **HabitRacer**,
-**Habit Battle**, **Daily Happy Drawing** en **Power Booster**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het
-werkt op elke tablet vanaf Android 8.
+met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
+**Habit Battle**, **Daily Happy Drawing** en **Power Booster**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200,
+liggend), maar het werkt op elke tablet vanaf Android 8.
 
 | | |
 |---|---|
 | ![Orbit: nu, de dagklok met Wat nu?](docs/screenshots/orbitNow.png) | ![Orbit: Taken](docs/screenshots/orbitTasks.png) |
 | ![Orbit: Je dag](docs/screenshots/orbitPlan.png) | ![Orbit: de week](docs/screenshots/orbitWeek.png) |
+| ![Orbit: weekdoelen en spaarpot](docs/screenshots/orbitGoals.png) | ![Orbit: aftellen](docs/screenshots/orbitCountdown.png) |
 | ![HabitRacer: het circuit van vandaag](docs/screenshots/racer.png) | ![HabitRacer: het circuit van de week](docs/screenshots/racerWeek.png) |
 | ![HabitRacer: een lopende stopwatch](docs/screenshots/racerStopwatchSolo.png) | ![HabitRacer: twee lopende stopwatches](docs/screenshots/racerStopwatch.png) |
+| ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
@@ -19,9 +21,14 @@ werkt op elke tablet vanaf Android 8.
 
 - **Elk scherm is de app zelf**, nagebouwd vanaf de echte schermen: dezelfde kleuren, lettertypes, iconen en
   dezelfde berekeningen.
-  - **Orbit**: vier rustige schermen voor een liggende tablet, elk met één ding en grote letters. *Nu* met de
+  - **Orbit**: zes rustige schermen voor een liggende tablet, elk met één ding en grote letters. *Nu* met de
     ronde dagklok en "Wat nu?", *Taken* met de lijstplaneten, *Je dag* met de tijdlijn en *de week*. Tep neemt
-    het palet en de achtergrond over die je in Orbit hebt gekozen.
+    het palet en de achtergrond over die je in Orbit hebt gekozen. Vanaf Orbit 2.2 komen er twee bij:
+    - *Weekdoelen*: de doelen van deze week met hun voortgang en punten, de weekscore met de grenzen voor brons,
+      zilver en goud, en de spaarpot met de beloning waar je voor spaart ("Nog 12 tot Avondje bioscoop").
+    - *Aftellen*: de eerstvolgende afspraak of taak met een tijd, als die binnen het venster uit Orbit valt
+      (standaard 2 uur). Een ring loopt leeg naar de start en kleurt van je accentkleur via oranje (15 minuten)
+      naar rood (5 minuten); in de laatste minuut staat er "begint nu".
   - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
     de week, met het klassement ernaast. Loopt er een poging van een stopwatch-gewoonte (zoals "Niet roken" of
@@ -32,6 +39,10 @@ werkt op elke tablet vanaf Android 8.
     beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan. Tijdens
     een pauze staat dat er rustig bij, en je streak blijft gewoon staan.
   - **Daily Happy Drawing**: de tekening van een moment.
+  - **Words of Wisdom**: één tekst tegelijk, groot en rustig in crème, boven een gouden zon die opkomt aan een
+    sterrenhemel. Je eigen levenslessen en losse quotes; elke keer een andere, en pas als ze allemaal geweest zijn
+    komt er een terug. Je voegt ze toe in Tep op zak: typen, een lijst plakken of een foto van een tekst.
+  - **Fotolijst**: foto's die je in Tep op zak uit je galerij kiest, zo groot als past.
   - **Power Booster**: je energiedag van de telefoon. Links groot het volgende moment (koffie, water, thee,
     bewegen of wandelen) met *waarom nu*, en zodra het bijna zover is ook de stappen. Je tikt op de tablet
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
@@ -45,13 +56,38 @@ werkt op elke tablet vanaf Android 8.
   te springen.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
-  - een afspraak in Orbit die over 10 minuten begint (dan komt *Nu*, met "Zo meteen" in Wat nu?) of een taak
-    met een tijd (dan komt *Taken*);
+  - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
+    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*;
   - een moment van Power Booster, van een paar minuten ervoor (net als de herinnering op je telefoon) tot je
     het afvinkt. Swipe je weg, dan komt het na de normale schermtijd terug.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
+- **Inchecken voor HabitRacer** (vanaf HabitRacer 2.7): tik op een HabitRacer-scherm en kies *Inchecken*. Per
+  gewoonte vink je af, vul je een waarde in met − en + en *Bewaar*, maak je het ongedaan, of start en stop je een
+  stopwatch (*Einde* vraagt het nog één keer). De telefoon neemt het binnen een paar seconden over zolang
+  HabitRacer open is. Na anderhalve minuut zonder aanraking gaat het scherm vanzelf dicht.
 - **Instellingen** via het tandwiel dat verschijnt als je het scherm aanraakt. Je kunt er een pincode op zetten.
+- **Inspreken voor Orbit**: met Orbit gekoppeld staat er naast het tandwiel ook een microfoon. Je spreekt in, de
+  tablet maakt er zelf tekst van (er gaat geen geluid weg), en Orbit's *Opruimen* zet de leestekens goed en
+  stelt voor of het een notitie, taak of afspraak is ("Tandarts bellen · morgen 14:30"). Jij kiest wat er
+  bewaard wordt en kunt de tekst eerst nog aanpassen. Opruimen loopt via Orbit's functie `orbit-tidy` op
+  Supabase (de sleutel voor Claude staat alleen daar); zonder die functie wordt het gewoon een notitie.
+- **Omcirkelen en Stuur naar Claude**: naast het tandwiel staat een pen. Daarmee omcirkel je wat je op het scherm
+  ziet, in rood, geel, groen of blauw, met per cirkel een getypte of ingesproken notitie. Met *Stuur naar Claude*
+  gaat het naar Claude, die per kleur vraagt wat je bedoelt en een voorstel doet (zie hieronder).
+
+## Tep op zak
+
+De telefoon-app bij Tep ([`docs/TEP-OP-ZAK.md`](docs/TEP-OP-ZAK.md)). Daarmee stel je de tablet in vanaf je
+telefoon (alles achter het tandwiel, *toon nu* en de schermtijden), voeg je teksten en foto's toe, koppel je apps
+door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat moment laat zien.
+
+- Koppelen: open Tep op zak → *Koppel met je tablet* → *Toon QR-code*, en scan die op de tablet (tandwiel →
+  *Koppelen met QR-code*). Alles gaat end-to-end versleuteld, net als bij de andere apps; foto's alleen via wifi.
+- **Stuur naar Claude** gebruikt een geplande taak in Claude met een API-trigger. Plak in Tep op zak onder *Claude*
+  de URL (of alleen het id, `trig_…`) en de token van die taak. Het omcirkelde plaatje met je notities gaat naar
+  een aparte, afgeschermde inbox (bewust niet end-to-end versleuteld, zodat Claude het kan lezen). Alleen met een
+  eenmalige sleutel per bericht is het op te halen, en na 7 dagen wordt het gewist.
 
 ## Zuinig en zuinig op het scherm
 
@@ -84,6 +120,9 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 4. Staat er een nieuwe versie klaar, dan verschijnt rechtsonder een klein update-icoon. Tik erop om hem te
    downloaden.
 
+**Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
+installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
+
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
 
@@ -98,6 +137,7 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | HabitRacer (vanaf 2.6) | Instellingen → blok *Tep* → *Koppel met Tep* → *Zet in de cloud* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Habit Battle (vanaf 4.4, alleen via wifi) | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Power Booster (vanaf 1.1, alleen via wifi thuis) | Instellingen → *Tablet (Tep)* → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
 Power Booster gebruikt geen server: telefoon en tablet praten rechtstreeks met elkaar, alleen als ze op
@@ -107,9 +147,11 @@ dan staat in Tep bij Power Booster het adres, zoals `192.168.1.23:47474`; typ da
 
 Wat Tep van elke app krijgt:
 
-- **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft alleen het afvinken van taken terug.
-- **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft alleen antwoorden op
-  Habit Battle-checks terug (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
+- **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft het afvinken van taken terug, en wat je
+  inspreekt als notitie (`source: "tep"`), taak of afspraak (zie `orbit/docs/TEP.md`).
+- **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft voor HabitRacer
+  (vanaf 2.7) het inchecken terug en Start en Einde van een stopwatch (zie `habitracer/docs/TEP-KOPPELING.md`), en
+  antwoorden op Habit Battle-checks (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
   Tep volgt de weekdagen en de frequentie per gewoonte, vraagt per check alleen de gewoontes die dan aan de beurt
   zijn en laat op een pauzedag de checks weg. Staat er een check open, dan synct Tep elke minuut.
 - **Daily Happy Drawing**: alleen de titel en de tekening van elk moment. Nooit het gesprek, de samenvatting of
@@ -122,6 +164,8 @@ Wat Tep van elke app krijgt:
 
 - Kotlin + Jetpack Compose, minSdk 26, targetSdk 35. Er is geen Hilt; `TepStore` is de enige plek die gegevens
   bezit.
+- Modules: `core` (wat de tablet en Tep op zak delen: sync, de Tep-ruimte, omcirkelen en de feedback-inbox,
+  kleuren, lettertypes en instellingen), `app` (de tablet) en `zak` (Tep op zak).
 - `sync/`: de codec, PostgREST-RPC, de last-writer-wins-sync per app, en het koppelen. Voor Orbit is dat CPace
   als responder B, gecontroleerd tegen Orbit's eigen known-answer-waarden.
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
@@ -132,10 +176,10 @@ Wat Tep van elke app krijgt:
 - Protocol voor HabitRacer, Habit Battle en Daily Happy Drawing: [`docs/PROTOCOL.md`](docs/PROTOCOL.md), met de
   JS-referentieclient in `clients/js/` en de servermigratie in `supabase/migrations/`.
 - `sync/lan/`: de rechtstreekse koppeling met Power Booster in het thuisnetwerk (een kleine HTTP-server plus
-  mDNS), zie §8 van het protocol.
+  mDNS) in `app`, zie §9 van het protocol.
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
 ```
 
 ```bash
@@ -155,13 +199,27 @@ Zie [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 
 ### Ondertekenen
 
-Android installeert een update alleen over de vorige heen als beide met dezelfde sleutel zijn ondertekend.
+Android installeert een update alleen over de vorige heen als beide met dezelfde sleutel zijn ondertekend. Tep en
+Tep op zak gebruiken dezelfde sleutel.
 
 - Elke push wordt in GitHub Actions getest en gebouwd. Komt er op de hoofdbranch een nieuwe `tepVersionName`
-  (in `app/build.gradle.kts`), dan wordt dat vanzelf een release met de APK.
-- Voor een vaste sleutel zet je eenmalig deze repository-secrets (Settings → Secrets and variables → Actions):
-  - `TEP_KEYSTORE_B64`: de keystore in base64;
-  - `TEP_KEYSTORE_PASSWORD`;
-  - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD`.
-- Zonder die secrets ondertekent de build met een tijdelijke sleutel. Een volgende versie installeert dan niet
-  over de vorige heen: je moet Tep eerst verwijderen en daarna opnieuw koppelen.
+  (in `app/build.gradle.kts`), dan wordt dat vanzelf een release met beide APK's, **maar alleen met de eigen
+  sleutel**. Zonder sleutel bouwt hij wel (met een tijdelijke sleutel, om te testen), maar komt er geen release.
+  Zet dan de secrets hieronder en start de workflow opnieuw: Actions → Android → *Run workflow*.
+- De sleutel maak je één keer op je eigen computer, met `keytool` (zit bij Java en bij Android Studio):
+
+  ```
+  keytool -genkeypair -keystore tep-release.jks -storetype PKCS12 -alias tep -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Tep"
+  ```
+
+  Het vraagt twee keer een wachtwoord. Bewaar `tep-release.jks` en dat wachtwoord goed (bijvoorbeeld in je
+  wachtwoordkluis): zonder kan er nooit meer een update over Tep heen.
+- Zet daarna eenmalig twee repository-secrets (Settings → Secrets and variables → Actions → *New repository
+  secret*):
+  - `TEP_KEYSTORE_B64`: de keystore in base64. Op een Mac kopieert `base64 -i tep-release.jks | pbcopy` hem naar
+    het klembord; op Windows (PowerShell)
+    `[Convert]::ToBase64String([IO.File]::ReadAllBytes("tep-release.jks")) | Set-Clipboard`;
+  - `TEP_KEYSTORE_PASSWORD`: het wachtwoord;
+  - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD` (standaard hetzelfde wachtwoord).
+- Tep 1.3.0 en ouder zijn met een tijdelijke sleutel ondertekend. Van daar naar 1.4.0 verwijder je Tep eerst en
+  koppel je daarna opnieuw; dat is eenmalig.

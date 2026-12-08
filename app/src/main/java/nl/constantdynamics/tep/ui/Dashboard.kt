@@ -16,8 +16,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Settings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +48,8 @@ import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Dhd
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitDay
+import nl.constantdynamics.tep.domain.OrbitPlus
+import nl.constantdynamics.tep.racer.GrandPrix
 import nl.constantdynamics.tep.domain.PowerBooster
 import nl.constantdynamics.tep.ui.screens.PbTaps
 import nl.constantdynamics.tep.ui.screens.PowerBoosterScreen
@@ -54,7 +62,12 @@ import nl.constantdynamics.tep.system.BatteryState
 import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.screens.BattleScreen
 import nl.constantdynamics.tep.ui.screens.DhdScreen
+import nl.constantdynamics.tep.ui.screens.PhotoScreen
+import nl.constantdynamics.tep.ui.screens.WisdomScreen
+import nl.constantdynamics.tep.space.TepSpace
 import nl.constantdynamics.tep.ui.screens.OrbitAgendaScreen
+import nl.constantdynamics.tep.ui.screens.OrbitCountdownScreen
+import nl.constantdynamics.tep.ui.screens.OrbitGoalsScreen
 import nl.constantdynamics.tep.ui.screens.OrbitNowScreen
 import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
 import nl.constantdynamics.tep.ui.screens.OrbitTasksScreen
@@ -65,7 +78,7 @@ import java.time.LocalDateTime
 import kotlin.random.Random
 
 /** Whether [s] has something to show right now. */
-fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?): Boolean {
+fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?, photoFile: (String) -> File? = { null }): Boolean {
     val docs = state.docsFor(s.source) ?: return false
     val today = now.toLocalDate()
     return when (s) {
@@ -73,10 +86,14 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.ORBIT_TASKS -> Orbit.todayTasks(docs, today).isNotEmpty()
         Screen.ORBIT_AGENDA -> OrbitDay.week(docs, today).blocks.isNotEmpty()
         Screen.ORBIT_PLAN -> OrbitDay.day(docs, now).items.isNotEmpty()
+        Screen.ORBIT_GOALS -> OrbitPlus.week(docs, today) != null
+        Screen.ORBIT_COUNTDOWN -> OrbitPlus.countdowns(docs, now).isNotEmpty()
         Screen.RACER -> RacerCircuit.hasHabits(docs)
         Screen.RACER_STOPWATCH -> RacerStopwatch.running(docs).isNotEmpty()
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
+        Screen.WISDOM -> TepSpace.wisdom(docs).isNotEmpty()
+        Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).any { photoFile(it.id) != null }
         Screen.POWERBOOSTER -> PowerBooster.view(docs)?.current(now) == true
     }
 }
@@ -87,8 +104,19 @@ class DashboardActions(
     val pbAction: (type: String, momentId: String, minutes: Int, choiceId: String?) -> Unit,
     val pbUndo: (momentId: String) -> Unit,
     val imageFile: (String) -> File?,
+    val photoFile: (String) -> File?,
     val openSettings: () -> Unit,
     val openUpdate: () -> Unit,
+    /** The pen: circle what is on screen now and send it to Claude. */
+    val openMark: () -> Unit = {},
+    /** Told whenever another screen comes up (for Tep op zak's status and screenshots). */
+    val onScreen: (Screen?) -> Unit = {},
+    /** Screens Tep op zak asked to show now. */
+    val show: Flow<Screen> = emptyFlow(),
+    /** The microphone: speak a note for Orbit. Null while Orbit is not paired. */
+    val openVoice: (() -> Unit)? = null,
+    /** Check in for HabitRacer, offered on its screens. Null while HabitRacer is not paired. */
+    val openCheckIn: (() -> Unit)? = null,
 )
 
 @Composable
@@ -104,9 +132,9 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     // Weights only change when data or settings do; checked once a minute via `now`.
     val weights = remember(state.docs, state.settings, state.links, state.imagesRev, now.toLocalDate(), now.hour, now.minute / 10) {
         val enabled = { s: Screen -> settings.screenOn(s) }
-        val w = Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { hasContent(state, it, now, actions.imageFile) }
+        val w = Rotation.weights(settings::weight, enabled) { hasContent(state, it, now, actions.imageFile, actions.photoFile) }
         // Nothing has content: still show the enabled screens of paired apps (with their quiet empty state).
-        w.ifEmpty { Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { state.docsFor(it.source) != null } }
+        w.ifEmpty { Rotation.weights(settings::weight, enabled) { state.docsFor(it.source) != null } }
     }
     val latestWeights by rememberUpdatedState(weights)
 
@@ -116,6 +144,9 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         turn++
         kick++
     }
+
+    LaunchedEffect(current) { actions.onScreen(current) }
+    LaunchedEffect(actions.show) { actions.show.collect { go(rotation.jump(it)) } }
 
     // The very first screen, and recovery when the current screen was switched off.
     LaunchedEffect(weights) {
@@ -157,16 +188,26 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
             }
             if (st.settings.momentsFor(SourceId.ORBIT) && st.settings.weight(SourceId.ORBIT) > 0) {
                 st.docsFor(SourceId.ORBIT)?.let { docs ->
-                    when (val soon = Orbit.startingSoon(docs, t)) {
+                    val soon = Orbit.startingSoon(docs, t)
+                    // The countdown screen, when it is on and counts down to this very start.
+                    val counting = soon != null && st.settings.screenOn(Screen.ORBIT_COUNTDOWN) &&
+                        OrbitPlus.countdowns(docs, t).firstOrNull()?.time == OrbitDay.hm(soon.at.hour * 60 + soon.at.minute)
+                    when (soon) {
                         // Nu shows "Zo meteen" in Wat nu?, Je dag rings it; the week grid is the fallback.
                         is Orbit.Soon.Moment -> if (seen.add("occ@${soon.occ.key}")) {
                             when {
+                                counting -> go(rotation.jump(Screen.ORBIT_COUNTDOWN))
                                 st.settings.screenOn(Screen.ORBIT_NOW) -> go(rotation.jump(Screen.ORBIT_NOW))
                                 st.settings.screenOn(Screen.ORBIT_PLAN) -> go(rotation.jump(Screen.ORBIT_PLAN))
                                 st.settings.screenOn(Screen.ORBIT_AGENDA) -> go(rotation.jump(Screen.ORBIT_AGENDA))
                             }
                         }
-                        is Orbit.Soon.DueTask -> if (seen.add("task@${soon.task.id}@${soon.at}") && st.settings.screenOn(Screen.ORBIT_TASKS)) go(rotation.jump(Screen.ORBIT_TASKS))
+                        is Orbit.Soon.DueTask -> if (seen.add("task@${soon.task.id}@${soon.at}")) {
+                            when {
+                                counting -> go(rotation.jump(Screen.ORBIT_COUNTDOWN))
+                                st.settings.screenOn(Screen.ORBIT_TASKS) -> go(rotation.jump(Screen.ORBIT_TASKS))
+                            }
+                        }
                         null -> {}
                     }
                 }
@@ -215,10 +256,31 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                     }
                 }
                 AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
-                    Icon(
-                        Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
-                        modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val checkIn = actions.openCheckIn
+                        if (checkIn != null && current?.source == SourceId.HABITRACER) {
+                            Text(
+                                "INCHECKEN",
+                                color = GrandPrix.Ink, fontSize = 26.sp, fontFamily = TepFonts.Bebas, letterSpacing = 1.sp,
+                                modifier = Modifier.padding(end = 16.dp).clip(RoundedCornerShape(10.dp)).background(GrandPrix.Gold)
+                                    .clickable { gearUntil = 0; checkIn() }.padding(horizontal = 22.dp, vertical = 10.dp),
+                            )
+                        }
+                        actions.openVoice?.let { open ->
+                            Icon(
+                                Icons.Rounded.Mic, contentDescription = "Inspreken voor Orbit", tint = Tep.Dim,
+                                modifier = Modifier.size(56.dp).clickable { gearUntil = 0; open() }.padding(12.dp),
+                            )
+                        }
+                        Icon(
+                            Icons.Rounded.Edit, contentDescription = "Omcirkel en stuur naar Claude", tint = Tep.Dim,
+                            modifier = Modifier.size(56.dp).clickable { gearUntil = 0; actions.openMark() }.padding(12.dp),
+                        )
+                        Icon(
+                            Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
+                            modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
+                        )
+                    }
                 }
             }
         }
@@ -235,10 +297,14 @@ private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: Loca
         Screen.ORBIT_TASKS -> OrbitTasksScreen(docs, now) { if (!demo) actions.completeTask(it) }
         Screen.ORBIT_AGENDA -> OrbitAgendaScreen(docs, now)
         Screen.ORBIT_PLAN -> OrbitPlanScreen(docs, now)
+        Screen.ORBIT_GOALS -> OrbitGoalsScreen(docs, now)
+        Screen.ORBIT_COUNTDOWN -> OrbitCountdownScreen(docs, now)
         Screen.RACER -> RacerScreen(docs, now, turn)
         Screen.RACER_STOPWATCH -> RacerStopwatchScreen(docs, now)
         Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
         Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)
+        Screen.WISDOM -> WisdomScreen(docs, turn)
+        Screen.PHOTOS -> PhotoScreen(docs, turn, state.imagesRev, actions.photoFile)
         Screen.POWERBOOSTER -> PowerBoosterScreen(
             docs, now,
             PbTaps(

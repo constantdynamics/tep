@@ -15,4 +15,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "tep"
+include(":core")
 include(":app")
+include(":zak")

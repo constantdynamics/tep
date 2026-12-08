@@ -1,5 +1,6 @@
 package nl.constantdynamics.tep.rotation
 
+import nl.constantdynamics.tep.data.TepSettings
 import nl.constantdynamics.tep.sync.SourceId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -80,10 +81,19 @@ class RotationTest {
     @Test
     fun `app weight is shared over its enabled screens with content`() {
         val w = Rotation.weights(
-            mapOf(SourceId.ORBIT to 3, SourceId.HABITRACER to 0, SourceId.HABITBATTLE to 2, SourceId.DHD to 1),
-            enabled = { it != Screen.ORBIT_PLAN && it != Screen.ORBIT_NOW },
+            { mapOf("orbit" to 3, "habitracer" to 0, "habitbattle" to 2, "dailyhappydrawing" to 1, "wisdom" to 2)[it] ?: 0 },
+            enabled = { it !in setOf(Screen.ORBIT_PLAN, Screen.ORBIT_NOW, Screen.ORBIT_GOALS, Screen.ORBIT_COUNTDOWN) },
             hasContent = { it != Screen.DHD },
         )
-        assertEquals(mapOf(Screen.ORBIT_TASKS to 1.5, Screen.ORBIT_AGENDA to 1.5, Screen.BATTLE to 2.0), w)
+        assertEquals(mapOf(Screen.ORBIT_TASKS to 1.5, Screen.ORBIT_AGENDA to 1.5, Screen.BATTLE to 2.0, Screen.WISDOM to 2.0), w)
+    }
+
+    @Test
+    fun `words of wisdom and the photo frame have their own weight, and old settings get it by default`() {
+        val old = TepSettings(appWeight = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2))
+        assertEquals(2, old.weight("wisdom"))
+        assertEquals(0, old.withWeight("photos", 0).weight("photos"))
+        val w = Rotation.weights(old.withWeight("photos", 4)::weight, { true }, { it.source == SourceId.TEP })
+        assertEquals(mapOf(Screen.WISDOM to 2.0, Screen.PHOTOS to 4.0), w)
     }
 }

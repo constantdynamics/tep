@@ -152,8 +152,8 @@ data class CircuitTypefaces(val display: Typeface, val label: Typeface) {
 
         /** The bundled Grand Prix typefaces (loaded once per process), the condensed system font if one fails. */
         fun load(context: Context): CircuitTypefaces = cached ?: CircuitTypefaces(
-            font(context, R.font.bebas_neue_regular, Typeface.BOLD),
-            font(context, R.font.barlow_condensed_600, Typeface.NORMAL),
+            font(context, nl.constantdynamics.tep.core.R.font.bebas_neue_regular, Typeface.BOLD),
+            font(context, nl.constantdynamics.tep.core.R.font.barlow_condensed_600, Typeface.NORMAL),
         ).also { cached = it }
 
         private fun font(context: Context, res: Int, fallback: Int): Typeface =

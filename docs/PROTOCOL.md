@@ -3,7 +3,7 @@
 Hoe HabitRacer, HabitBattle, Daily Happy Drawing (en later andere apps) hun gegevens versleuteld delen
 met het Tep-dashboard. Orbit gebruikt zijn eigen, gelijkwaardige protocol (Orbit `PROTOCOL v2`, schema
 `orbit2`, koppelen met een code via CPace); Tep spreekt beide. Power Booster gaat niet via de server maar
-rechtstreeks over je wifi thuis (§8).
+rechtstreeks over je wifi thuis (§9).
 
 Referentie-implementaties:
 
@@ -124,9 +124,22 @@ vaker tot hij terug is (Tep: elke 30 seconden).
 
 Alle tijden in epoch-milliseconden tenzij anders vermeld; datums als lokale `YYYY-MM-DD`.
 
-### 6.1 `habitracer` (volledige sync; Tep leest alleen)
+### 6.1 `habitracer` (volledige sync; vanaf 2.7 schrijft Tep het inchecken)
 
-Vanaf HabitRacer 2.6 gaat het één kant op: de telefoon stuurt, Tep leest. Er is geen `join` en de app haalt niets
+**Vanaf HabitRacer 2.7 gaat het twee kanten op.** Tep vinkt af (ja/nee en met een waarde), maakt afvinken ongedaan,
+en start en beëindigt een stopwatch-poging. De precieze documenten staan in `docs/TEP-KOPPELING.md` van HabitRacer;
+in het kort:
+
+- Een afvinkmoment heeft een vaste id: `UUID.nameUUIDFromBytes(utf8(habitId + "|" + date))` (versie 3), zodat Tep en
+  de telefoon hetzelfde document schrijven. Testwaarde: `1d0640a5-e093-3a97-a9f4-f7c516f9b351` en `2026-11-28` geven
+  `37b920bc-29fb-3881-9941-05a013515c58`.
+- `completed` volgt de regel van de app: bij `direction` `"MINIMIZE"` telt elke waarde ≥ 0, anders elke waarde > 0.
+  Ongedaan maken is een grafsteen van hetzelfde document.
+- Start en Einde: het hele `habits`-document met alleen `runningSince` (start) of `lastEndedAt` en `runningSince: null`
+  (einde) veranderd; met `stopwatch.autoRestart` begint de volgende poging op hetzelfde moment.
+- Al het andere aan een gewoonte blijft van de telefoon: die zet zijn eigen versie terug.
+
+Tot en met 2.6 ging het één kant op: de telefoon stuurt, Tep leest. Er is geen `join` en de app haalt niets
 op. Ontkoppelen wist alleen de sleutel op de telefoon; de cloudkopie blijft en Tep toont de laatste stand. De ids
 zijn naam-gebaseerde UUID's per koppeling, dus opnieuw koppelen geeft een nieuwe ruimte met nieuwe ids. Een
 verwijderd document is een grafsteen `{id, updatedAt, deletedAt}`. In de app: Instellingen → blok "Tep" →
@@ -237,6 +250,30 @@ blobs ≤ 65 536 tekens). Koppelen gaat met Orbit's eigen code (`XXXX-XXXX`, CPa
 daarbij de *responder* (B). Tep schrijft in Orbit alleen `tasks` (afvinken; een herhalende taak krijgt
 net als in Orbit meteen zijn volgende exemplaar).
 
+### 6.5 `tep` (Tep ↔ Tep op zak, beide kanten op)
+
+Tep's eigen ruimte, gedeeld met de telefoon-app **Tep op zak**. Tep op zak maakt de ruimte en toont de QR-code
+(`app=tep`); de tablet scant hem zoals bij de andere apps. Daarna synchroniseren beide toestellen volledig (push,
+pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
+
+| coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
+|---|---|---|---|
+| `settings` | `"tablet"` | `settings`: de instellingen van Tep als JSON (`TepSettings`), zonder `pinHash` en `demo` (die blijven op de tablet). Velden die een toestel niet kent, houden hun eigen waarde | beide |
+| `wisdom` | uuid | `text` (1–500 tekens, regeleinden mogen), `createdAt` | telefoon |
+| `photos` | uuid | `mime: "image/webp"\|"image/jpeg", w, h, data` (base64; langste zijde ≤ 1600 px, ≤ 140 kB, zodat de blob onder 262 144 tekens blijft), `createdAt`. Hoogstens 60 | telefoon, alleen via wifi |
+| `commands` | uuid | `kind: "show"\|"shot"\|"pair"\|"unpair"\|"sync", at` (epoch-ms), en per soort `screen` (naam uit `Screen`, bij `show`), `text` (wat de telefoon scande, bij `pair`: een `tep://koppel`-link of Orbit-code), `app` (bij `unpair`) | telefoon |
+| `shots` | id van het `shot`-commando | `mime, w, h, data` (zoals `photos`), `screen, at`: wat de tablet op dat moment toonde | tablet |
+| `status` | `"tablet"` | `version, screen, awake, battery, charging, apps: [{id, paired, lastOk, error}], at` | tablet |
+| `claude` | `"routine"` | `url` (de fire-URL van de Claude-taak, of alleen `trig_…`), `token` | beide (in de praktijk de telefoon) |
+| `meta` | `"app"` | `app: "tep", format: 1`. Zo is de ruimte nooit leeg (een lege ruimte ruimt de server na een dag op); de tablet negeert hem | telefoon, bij het maken van de ruimte |
+
+- **Commando's** voert de tablet één keer uit als `at` niet ouder is dan 10 minuten, en daarna begraaft hij ze
+  (grafsteen, zodat bijvoorbeeld de koppelcode van `pair` niet op de server blijft staan). Ouder of onbekend:
+  meteen begraven.
+- **Schermafbeeldingen** (`shots`) begraaft de tablet na een uur; de telefoon gebruikt ze om op te omcirkelen.
+- De **status** schrijft de tablet alleen als er iets veranderd is, en anders hoogstens elk half uur.
+- **Foto's en wijsheden** wissen gebeurt met een grafsteen; de tablet ruimt dan het bestand op.
+
 ## 7. Testwaarden
 
 ```
@@ -251,7 +288,32 @@ link     = tep://koppel?v=1&app=habitracer&s=0f1e2d3c-4b5a-4987-a6b5-c4d3e2f1012
 
 (`P` is precies `{"c":"habits","d":<doc hierboven>}` met de velden in deze volgorde.)
 
-## 8. Power Booster (thuisnetwerk, `pblan/v1`)
+## 8. Feedback aan Claude (omcirkelen)
+
+Op de tablet (pen-icoon, verschijnt bij aanraken) of in Tep op zak (op een verse schermafbeelding, `shot`) omcirkel
+je dingen in vier kleuren: rood, geel, groen en blauw, met per cirkel een getypte of ingesproken notitie (het
+toestel maakt van spraak tekst; alleen de tekst gaat mee). Daarna tik je op **Stuur naar Claude**.
+
+1. Het toestel tekent de cirkels met hun nummer op de afbeelding (JPEG, langste zijde ≤ 1600 px) en zet die met
+   de cirkels als JSON in de **feedback-inbox**: `tep_feedback_submit(p_space, p_auth, p_read_hash, p_source,
+   p_screen, p_mime, p_image, p_marks)` → `{id}` (migratie `supabase/migrations/20261208150000_tep_feedback.sql`).
+   Alleen een toestel van een `tep`-ruimte mag dat (met de `auth` van die ruimte). Dit deel is bewust **niet**
+   end-to-end versleuteld, zodat Claude het kan lezen; het staat apart van appsync, niemand kan de inbox
+   opvragen, en alles wordt na 7 dagen gewist.
+2. `p_read_hash` = hex(sha256(utf8(token))), met `token` = 32 willekeurige bytes als base64url. Met dat token (en
+   alleen daarmee) haalt Claude dit ene item op: `tep_feedback_fetch(p_id, p_token)` →
+   `{id, createdAt, source, screen, mime, image, marks}`.
+3. Het toestel wekt de Claude-taak (een geplande taak met API-trigger, uit `claude/routine`):
+   `POST <url>` met `Authorization: Bearer <token van de taak>`, `anthropic-version: 2023-06-01`,
+   `anthropic-beta: experimental-cc-routine-2026-04-01` en `{"text": …}`. De tekst noemt de bron, het scherm, per
+   nummer de kleur en de notitie, en hoe het item op te halen is (`Marks.fireText`).
+4. Claude haalt het item op, bekijkt de afbeelding en vraagt per kleur wat er bedoeld wordt, en stelt iets voor.
+
+`marks` = `{v: 1, w, h, screen, marks: [{n, color: "rood"|"geel"|"groen"|"blauw", note, via: "tekst"|"spraak"|"geen",
+box: [x0, y0, x1, y1], points: [[x, y], …]}]}` met coördinaten 0..1 van de afbeelding (hoogstens 12 cirkels,
+60 punten per cirkel, 600 tekens per notitie).
+
+## 9. Power Booster (thuisnetwerk, `pblan/v1`)
 
 Power Booster praat zonder server met Tep: de telefoon stuurt zijn dag rechtstreeks naar de tablet, binnen
 het eigen wifi-netwerk. De inhoud is net zo eind-tot-eind versleuteld als hierboven; het netwerk ziet alleen
@@ -259,9 +321,9 @@ een ruimte-label, een volgnummer en onleesbare blobs.
 
 Referentie: `app/src/main/java/nl/constantdynamics/tep/sync/lan/`. `PbLan.kt` en `Wire.kt` zijn, op de
 package-naam na, gelijk aan die in `tablet/` van de Power Booster-repo, en beide hebben dezelfde testwaarden
-(§8.6).
+(§9.6).
 
-### 8.1 Sleutels en koppelen
+### 9.1 Sleutels en koppelen
 
 ```
 M     = 32 willekeurige bytes, base64url zonder opvulling (43 tekens), gemaakt door de telefoon
@@ -280,7 +342,7 @@ Er is geen ruimte-id (`s`): de telefoon maakt geen ruimte op een server aan. Dez
 tonen na een tik, na 2 minuten weer weg, en "Laat alleen je eigen tablet deze code scannen". Na het scannen
 start Tep een kleine HTTP-server en meldt zich in het netwerk aan.
 
-### 8.2 Vinden en verbinden
+### 9.2 Vinden en verbinden
 
 - Tep luistert op poort **47474** (bezet: een vrije poort) en registreert de NSD/mDNS-dienst `_tep._tcp.`
   met de naam `Tep`, alleen zolang Power Booster gekoppeld is.
@@ -289,7 +351,7 @@ start Tep een kleine HTTP-server en meldt zich in het netwerk aan.
 - Eén aanroep: `POST http://<host>:<poort>/powerbooster/v1/sync`, `Content-Type: application/json`, hooguit
   512 kB. Andere methodes krijgen 405, andere paden 404.
 
-### 8.3 Envelop
+### 9.3 Envelop
 
 ```
 AAD   = utf8("pblan/v1|" + richting + "|" + room + "|" + seq)          richting = "req" of "res"
@@ -316,7 +378,7 @@ nummer pas nadat de blob openging, zodat een vreemde de teller niet kan uitlezen
 telefoon een 409 (bijvoorbeeld na het terugzetten van een back-up), dan gaat hij verder vanaf `last + 1` en
 probeert het één keer opnieuw.
 
-### 8.4 Inhoud
+### 9.4 Inhoud
 
 Verzoek (`req`), de dag zoals de telefoon hem toont, met alle teksten al in het Nederlands:
 
@@ -348,7 +410,7 @@ Verzoek (`req`), de dag zoals de telefoon hem toont, met alle teksten al in het 
 Antwoord (`res`), wat er op de tablet is aangetikt en wat de telefoon nog niet heeft bevestigd:
 
 ```json
-{"actions":[{"id":"a2","type":"done","momentId":"coffee-1","date":"2026-12-08","at":1765185300000}],"tep":"1.4.0"}
+{"actions":[{"id":"a2","type":"done","momentId":"coffee-1","date":"2026-12-08","at":1765185300000}],"tep":"1.5.0"}
 ```
 
 | `type` | Extra veld | Op de telefoon |
@@ -363,13 +425,13 @@ telefoon onthoudt de laatste 100 toegepaste `id`'s en stuurt ze steeds mee in `a
 zijn wachtrij. Zo wordt elke tik precies één keer toegepast, ook als een antwoord onderweg zoekraakt.
 Tep toont een tik meteen zelf (optimistisch) tot de volgende dag van de telefoon binnenkomt.
 
-### 8.5 Wanneer de telefoon synct
+### 9.5 Wanneer de telefoon synct
 
 Na elke wijziging in het plan (binnen een seconde), elke minuut zolang Power Booster open is, vlak voor elke
 herinnering, elke 3 minuten zolang er een moment "nu" is, en verder elk kwartier op de achtergrond. Een tik
 op de tablet komt dus meestal binnen een paar minuten op de telefoon.
 
-### 8.6 Testwaarden
+### 9.6 Testwaarden
 
 ```
 M        = AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8          (bytes 0..31)

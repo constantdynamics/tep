@@ -8,7 +8,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The Power Booster link in the home network (docs/PROTOCOL.md §8). No server: the phone finds Tep on the wifi
+ * The Power Booster link in the home network (docs/PROTOCOL.md §9). No server: the phone finds Tep on the wifi
  * and talks to it directly. Everything that goes over the wire is sealed with AES-256-GCM, with a key derived
  * from the master key M that only travels in the QR code. Power Booster has the same code in
  * `tablet/PbLan.kt`; both are tested against the same test values.

@@ -1,6 +1,21 @@
 package nl.constantdynamics.tep
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.suspendCancellableCoroutine
+import nl.constantdynamics.tep.data.TabletFeedback
+import nl.constantdynamics.tep.feedback.MarkEditor
+import nl.constantdynamics.tep.ui.VoiceNote
+import nl.constantdynamics.tep.ui.RacerCheckInScreen
+import nl.constantdynamics.tep.ui.CheckInActions
+import nl.constantdynamics.tep.sync.SourceDocs
+import nl.constantdynamics.tep.feedback.SendState
+import nl.constantdynamics.tep.rotation.Screen
+import kotlin.coroutines.resume
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.net.Uri
@@ -102,6 +117,21 @@ class MainActivity : ComponentActivity() {
     private var lastUpdateCheck = 0L
 
     private val scan = registerForActivityResult(ScanContract()) { res -> res.contents?.let { pairText(it) } }
+    private val feedback by lazy { TabletFeedback(store) }
+    /** The screen the dashboard shows now (for circling). */
+    @Volatile private var shownScreen: Screen? = null
+
+    /** What is on the display right now, as a bitmap (PixelCopy, so the Compose drawing is captured as shown). */
+    private suspend fun capture(): Bitmap? = suspendCancellableCoroutine { cont ->
+        val v = window.decorView
+        if (v.width <= 0 || v.height <= 0) return@suspendCancellableCoroutine cont.resume(null)
+        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        try {
+            PixelCopy.request(window, bmp, { r -> if (cont.isActive) cont.resume(if (r == PixelCopy.SUCCESS) bmp else null) }, Handler(Looper.getMainLooper()))
+        } catch (e: IllegalArgumentException) {
+            cont.resume(null)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -127,6 +157,8 @@ class MainActivity : ComponentActivity() {
                 launch {
                     store.state.map { it.links.keys }.distinctUntilChanged().drop(1).collect { live.refresh() }
                 }
+                // Tep op zak asked for a picture of the screen, to circle on the phone.
+                launch { store.host.shot.collect { id -> store.host.answerShot(id, capture()) } }
                 try {
                     while (true) {
                         store.syncAll()
@@ -253,10 +285,15 @@ class MainActivity : ComponentActivity() {
         var askPin by remember { mutableStateOf(false) }
         var pinError by remember { mutableStateOf<String?>(null) }
         var adminRev by remember { mutableLongStateOf(0L) }
+        var marking by remember { mutableStateOf<Pair<Bitmap, Screen?>?>(null) }
+        var sendState by remember { mutableStateOf<SendState>(SendState.Idle) }
+        var voice by remember { mutableStateOf(false) }
+        var checkIn by remember { mutableStateOf(false) }
         val s = state.settings
         val nowMs = System.currentTimeMillis()
         val scheduled = s.awakeAt(now, nowMs)
-        val awake = scheduled || wake > nowMs || showSettings
+        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice || checkIn
+        LaunchedEffect(awake, battery) { store.host.device(awake, battery) }
 
         // Window: keep the screen on only while Tep should be visible; dim to the minimum otherwise.
         LaunchedEffect(awake, s.brightness) {
@@ -282,8 +319,38 @@ class MainActivity : ComponentActivity() {
         }
 
         BackHandler(enabled = showSettings) { showSettings = false }
+        BackHandler(enabled = marking != null) { marking = null }
+        BackHandler(enabled = voice) { voice = false }
+        BackHandler(enabled = checkIn) { checkIn = false }
 
         when {
+            marking != null -> {
+                val (bmp, screen) = marking!!
+                val image = remember(bmp) { bmp.asImageBitmap() }
+                MarkEditor(
+                    image = image, sendState = sendState, blocked = remember(state.links, state.docs) { feedback.blocked() },
+                    onSend = { marks ->
+                        sendState = SendState.Sending
+                        lifecycleScope.launch { sendState = feedback.send(bmp, marks, screen) }
+                    },
+                    onClose = { marking = null },
+                )
+            }
+            checkIn && state.paired(SourceId.HABITRACER) -> RacerCheckInScreen(
+                state.docs[SourceId.HABITRACER] ?: SourceDocs(), now,
+                CheckInActions(
+                    checkIn = { item, value -> store.racerCheckIn(item, value) },
+                    undo = { store.racerUndo(it) },
+                    start = { store.racerStart(it) },
+                    end = { store.racerEnd(it) },
+                    close = { checkIn = false },
+                ),
+            )
+            voice -> VoiceNote(
+                onTidy = { store.tidyOrbit(it) },
+                onSave = { kind, text, tidy -> store.saveOrbit(kind, text, tidy) },
+                onClose = { voice = false },
+            )
             showSettings -> SettingsScreen(
                 state = state, pair = pair, onPairDismiss = { pairUi.value = PairUi.Idle }, battery = battery, update = upd,
                 version = BuildConfig.VERSION_NAME, adminActive = remember(adminRev, showSettings) { TepAdmin.active(this) },
@@ -315,8 +382,19 @@ class MainActivity : ComponentActivity() {
                     pbUndo = { store.pbUndo(it) },
                     answerBattle = { m, a -> store.answerBattle(m, a) },
                     imageFile = { store.imageFile(it) },
+                    photoFile = { store.photoFile(it) },
                     openSettings = { if (s.pinHash != null) askPin = true else showSettings = true },
                     openUpdate = { openUpdate() },
+                    openMark = {
+                        lifecycleScope.launch {
+                            delay(900) // let the pen and gear fade out first
+                            capture()?.let { sendState = SendState.Idle; marking = it to shownScreen }
+                        }
+                    },
+                    onScreen = { shownScreen = it; store.host.screenShown(it) },
+                    show = store.host.show,
+                    openVoice = if (state.paired(SourceId.ORBIT)) ({ voice = true }) else null,
+                    openCheckIn = if (state.paired(SourceId.HABITRACER)) ({ checkIn = true }) else null,
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }

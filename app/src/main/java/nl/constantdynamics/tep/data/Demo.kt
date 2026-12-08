@@ -62,6 +62,7 @@ object Demo {
         SourceId.HABITBATTLE -> battle(now)
         SourceId.DHD -> dhd(now.toLocalDate())
         SourceId.POWERBOOSTER -> powerBooster(now)
+        SourceId.TEP -> tep()
     }
 
     /**
@@ -105,6 +106,18 @@ object Demo {
         return SourceDocs(mapOf(PowerBooster.DAY to mapOf("today" to PowerBooster.dayDoc(day, System.currentTimeMillis()))))
     }
 
+    /** A few texts for Words of Wisdom (the demo has no photos). */
+    private fun tep(): SourceDocs = SourceDocs(
+        mapOf(
+            "wisdom" to coll(
+                doc("demo-w1", "text" to "Wat je vandaag doet, mag goed genoeg zijn."),
+                doc("demo-w2", "text" to "Rust is ook een vorm van vooruitgang."),
+                doc("demo-w3", "text" to "Klein beginnen is ook beginnen."),
+                doc("demo-w4", "text" to "Je hoeft niet alles vandaag op te lossen. Alleen het volgende stapje."),
+            ),
+        ),
+    )
+
     /** Orbit's own example day (Ochtendroutine, Diepe focus, Tandarts with "Pasje meenemen", Lunch, Sporten …). */
     private fun orbit(now: LocalDateTime): SourceDocs {
         val today = now.toLocalDate()
@@ -122,6 +135,10 @@ object Demo {
             "allDay" to false, "notes" to "", "prep" to listOf<Any>(), "remindAtStart" to true, *f,
         )
         val all = listOf(0, 1, 2, 3, 4, 5, 6)
+        fun week(n: Long) = nl.constantdynamics.tep.domain.OrbitPlus.weekKey(today.plusWeeks(n))
+        fun goal(id: String, title: String, kind: String, target: Int, done: Int, points: Int, order: Int) = doc(
+            id, "week" to week(0), "title" to title, "kind" to kind, "target" to target, "done" to done, "points" to points, "order" to order,
+        )
         val plan = listOf(
             listOf("pi1", "task", "t3", "Belastingaangifte controleren", t0 + 75, 30),
             listOf("pi2", "task", "t1", "Offerte afronden voor Van Dijk", t0 + 185, 45),
@@ -168,6 +185,24 @@ object Demo {
                     moment("mo6", "routine", "Diepe focus", "cat-werk", "09:00", "11:00", "weekdays" to listOf(0, 1, 2, 3, 4), "from" to null, "until" to null),
                 ),
                 "dayPlans" to coll(doc(t, "date" to t, "status" to "accepted", "items" to plan)),
+                // Orbit 2.2: this week's goals, two closed weeks and a purchase (spaarpot 18), three rewards.
+                "goals" to coll(
+                    goal("g1", "3× sporten", "count", 3, 2, 30, 1),
+                    goal("g2", "Belastingaangifte insturen", "check", 1, 1, 20, 2),
+                    goal("g3", "Elke dag 20 min lezen", "count", 7, 4, 20, 3),
+                    goal("g4", "Zolder opruimen", "check", 1, 0, 15, 4),
+                    goal("g5", "2× vroeg naar bed", "count", 2, 2, 15, 5),
+                ),
+                "weeks" to coll(
+                    doc(week(-2), "week" to week(-2), "earned" to 40, "total" to 50, "percent" to 80, "tier" to "zilver", "minimum" to 60, "banked" to 40),
+                    doc(week(-1), "week" to week(-1), "earned" to 25, "total" to 50, "percent" to 50, "tier" to "geen", "minimum" to 60, "banked" to 0),
+                ),
+                "rewards" to coll(
+                    doc("r1", "title" to "Taartje bij de bakker", "cost" to 15, "icon" to "cake", "order" to 1),
+                    doc("r2", "title" to "Avondje bioscoop", "cost" to 30, "icon" to "film-slate", "order" to 2),
+                    doc("r3", "title" to "Nieuwe hardloopschoenen", "cost" to 120, "icon" to "sneaker-move", "order" to 3),
+                ),
+                "purchases" to coll(doc("p1", "rewardId" to "r1", "title" to "Taartje bij de bakker", "cost" to 22)),
                 "settings" to coll(
                     doc("settings", "theme" to mapOf("base" to "ruimte", "palette" to "aurora", "custom" to listOf("#4BE3B0", "#A78BFA"), "textScale" to 1),
                         "wake" to "07:00", "sleep" to "23:00", "winddown" to mapOf("enabled" to false, "remind" to false), "energy" to null,

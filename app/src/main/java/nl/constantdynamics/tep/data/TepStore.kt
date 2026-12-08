@@ -18,8 +18,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Orbit
+import nl.constantdynamics.tep.domain.OrbitPlus
+import nl.constantdynamics.tep.domain.RacerCheckIn
 import nl.constantdynamics.tep.domain.isLive
 import nl.constantdynamics.tep.domain.s
+import nl.constantdynamics.tep.space.TepSpace
 import nl.constantdynamics.tep.sync.DocCodec
 import nl.constantdynamics.tep.sync.DocTransform
 import nl.constantdynamics.tep.sync.FileStore
@@ -75,6 +78,7 @@ data class TepState(
 class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val scope: CoroutineScope) {
     private val files = FileStore(root)
     private val imageDir = File(root, "dhd").apply { mkdirs() }
+    private val photoDir = File(root, "photos").apply { mkdirs() }
     private val lock = Mutex()
     private val _state = MutableStateFlow(TepState())
     val state: StateFlow<TepState> = _state
@@ -83,9 +87,16 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     private val linkSer = MapSerializer(String.serializer(), Link.serializer())
 
     private val transform = DocTransform { source, coll, doc ->
-        if (source == SourceId.DHD && coll == "images") storeImage(doc) else doc
+        when {
+            source == SourceId.DHD && coll == "images" -> storeImage(imageDir, doc)
+            source == SourceId.TEP && coll == TepSpace.PHOTOS -> storeImage(photoDir, doc)
+            else -> doc
+        }
     }
     private val engines = SourceId.entries.associateWith { SourceSync(it, rpc, transform) }
+
+    /** The tablet's side of the space shared with Tep op zak. */
+    val host = TepHost(this, scope)
 
     fun load() {
         val settings = (files.read("settings.json", TepSettings.serializer()) ?: TepSettings()).withNewApps()
@@ -100,6 +111,12 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
 
     fun updateSettings(f: (TepSettings) -> TepSettings) {
         val next = f(_state.value.settings)
+        applySettings(next)
+        host.settingsChanged(next)
+    }
+
+    /** Sets the settings without sending them to Tep op zak (they came from there). */
+    fun applySettings(next: TepSettings) {
         _state.update { it.copy(settings = next) }
         scope.launch(Dispatchers.IO) { files.write("settings.json", TepSettings.serializer(), next) }
     }
@@ -107,20 +124,21 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     // ---- images --------------------------------------------------------------------------------
 
     fun imageFile(id: String): File? = File(imageDir, safe(id)).takeIf { it.exists() }
+    fun photoFile(id: String): File? = File(photoDir, safe(id)).takeIf { it.exists() }
 
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(120)
 
-    /** Writes the image of a DHD `images` doc to a file and keeps the doc without its data. */
-    private fun storeImage(doc: JsonObject): JsonObject {
+    /** Writes the picture of a DHD `images` or Tep `photos` doc to a file in [dir] and keeps the doc without its data. */
+    private fun storeImage(dir: File, doc: JsonObject): JsonObject {
         val id = doc.s("id") ?: return doc
-        val f = File(imageDir, safe(id))
+        val f = File(dir, safe(id))
         val data = doc.s("data")
         if (!doc.isLive() || data == null) {
             f.delete()
         } else {
             try {
                 val bytes = Base64.decode(data, Base64.DEFAULT)
-                val tmp = File(imageDir, safe(id) + ".tmp")
+                val tmp = File(dir, safe(id) + ".tmp")
                 tmp.writeBytes(bytes)
                 tmp.renameTo(f)
             } catch (e: Exception) {
@@ -160,6 +178,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             }
             setStatus(source) { SourceStatus(lastOk = System.currentTimeMillis()) }
             if (source == SourceId.HABITBATTLE) planBattleDay()
+            if (source == SourceId.TEP) host.afterSync()
             if (_state.value.docs[source]?.outbox?.isNotEmpty() == true) schedulePush()
         } catch (e: SyncException) {
             setStatus(source) { it.copy(syncing = false, error = e.message) }
@@ -256,6 +275,54 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         write(SourceId.ORBIT, Orbit.complete(docs, taskId, Instant.now(), ZoneId.systemDefault()))
     }
 
+    // ---- Orbit notes from the microphone --------------------------------------------------------------------------
+
+    private val tidy = OrbitTidy()
+
+    /** Orbit's "Opruimen" for [text] (needs a paired Orbit and the orbit-tidy function). */
+    suspend fun tidyOrbit(text: String): OrbitTidy.Result {
+        val link = _state.value.links[SourceId.ORBIT] ?: return OrbitTidy.Result.Failed("Opruimen kan alleen met een gekoppelde Orbit.")
+        val auth = SpaceKeys.derive(Protocol.ORBIT, link.master).auth
+        return tidy.tidy(link.space, auth, text, LocalDateTime.now())
+    }
+
+    /** Saves what was spoken as an Orbit note, task or appointment. False when Orbit is not paired or nothing to save. */
+    fun saveOrbit(kind: OrbitPlus.Kind, text: String, tidy: OrbitPlus.Tidy?): Boolean {
+        val docs = _state.value.docs[SourceId.ORBIT] ?: return false
+        if (!_state.value.paired(SourceId.ORBIT)) return false
+        val now = Instant.now()
+        val title = tidy?.title
+        val notes = if (text.trim() != title) text else ""
+        val date = tidy?.date
+        val time = tidy?.time
+        val write = when {
+            kind == OrbitPlus.Kind.APPOINTMENT && title != null && date != null && time != null ->
+                OrbitPlus.appointment(title, notes, date, time, tidy.endTime, now)?.let { "moments" to it }
+            kind == OrbitPlus.Kind.TASK && title != null -> OrbitPlus.task(docs, title, notes, date, time, now)?.let { "tasks" to it }
+            else -> OrbitPlus.note(text, now)?.let { "notes" to it }
+        } ?: return false
+        write(SourceId.ORBIT, listOf(write))
+        return true
+    }
+
+    // ---- HabitRacer check-ins (habitracer/docs/TEP-KOPPELING.md) ----------------------------------------------------
+
+    private fun racer(f: (SourceDocs) -> List<Pair<String, JsonObject>>) {
+        val docs = _state.value.docs[SourceId.HABITRACER] ?: return
+        write(SourceId.HABITRACER, f(docs))
+    }
+
+    /** Check in today; a value that does not count as done (0 for "more is better") undoes the check-in instead. */
+    fun racerCheckIn(item: RacerCheckIn.Item, value: Double?) = racer { docs ->
+        val today = LocalDateTime.now().toLocalDate()
+        if (value != null && !RacerCheckIn.completed(value, item.minimize)) RacerCheckIn.undo(docs, item, today, Instant.now())
+        else RacerCheckIn.checkIn(docs, item, today, value, Instant.now())
+    }
+
+    fun racerUndo(item: RacerCheckIn.Item) = racer { RacerCheckIn.undo(it, item, LocalDateTime.now().toLocalDate(), Instant.now()) }
+    fun racerStart(item: RacerCheckIn.Item) = racer { RacerCheckIn.start(it, item, Instant.now()) }
+    fun racerEnd(item: RacerCheckIn.Item) = racer { RacerCheckIn.end(it, item, Instant.now()) }
+
     fun answerBattle(minute: Int, answers: Map<String, String>) {
         val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return
         val doc = Battle.answer(docs, LocalDateTime.now().toLocalDate(), minute, answers, Instant.now()) ?: return
@@ -294,9 +361,10 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             persist(source)
         }
         if (source.viaServer) syncOne(source, forceFull = true)
+        if (source == SourceId.TEP) host.onPaired()
     }
 
-    // ---- Power Booster (home network, docs/PROTOCOL.md §8) ------------------------------------------
+    // ---- Power Booster (home network, docs/PROTOCOL.md §9) ------------------------------------------
 
     suspend fun pairLan(link: Scanned.LanLink) = withContext(Dispatchers.IO) {
         saveLink(SourceId.POWERBOOSTER, PbLan.keys(link.master).room, link.master)
@@ -353,6 +421,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
                 files.write("links.json", linkSer, _state.value.links.mapKeys { it.key.id })
                 files.delete(docsFile(source))
                 if (source == SourceId.DHD) imageDir.listFiles()?.forEach { it.delete() }
+                if (source == SourceId.TEP) photoDir.listFiles()?.forEach { it.delete() }
             }
         }
     }

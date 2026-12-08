@@ -1,7 +1,7 @@
 package nl.constantdynamics.tep.sync.lan
 
 /**
- * Tep's side of one request from Power Booster (docs/PROTOCOL.md §8): check the room and the sequence number,
+ * Tep's side of one request from Power Booster (docs/PROTOCOL.md §9): check the room and the sequence number,
  * open the request, and answer with what was tapped here and not yet confirmed by the phone.
  */
 object PbExchange {
