@@ -10,6 +10,37 @@ Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fo
 This Font Software is licensed under the SIL Open Font License, Version 1.1. The license is available with a FAQ
 at https://openfontlicense.org.
 
+## Inter (lettertype)
+
+`app/src/main/res/font/inter_*.ttf` (400, 500, 600, 700, 800), zoals Habit Battle v4 het gebruikt.
+
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+Licensed under the SIL Open Font License, Version 1.1; see `licenses/Inter-OFL-1.1.txt`.
+
+## Bebas Neue en Barlow Condensed (lettertypes)
+
+`app/src/main/res/font/bebas_neue_regular.ttf` en `barlow_condensed_{500,600,700}.ttf`, zoals HabitRacer 2.5 ze
+gebruikt.
+
+- Bebas Neue: Copyright 2010 Dharma Type. SIL Open Font License 1.1; see `licenses/BebasNeue-OFL.txt`.
+- Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). SIL Open Font
+  License 1.1; see `licenses/BarlowCondensed-OFL.txt`.
+
+## Material Symbols Rounded
+
+`app/src/main/res/drawable/hb_ic_*.xml` zijn 80 iconen uit Material Symbols Rounded, dezelfde als in Habit Battle
+v4.
+
+Copyright Google LLC. Licensed under the Apache License, Version 2.0; see `licenses/MaterialSymbols-Apache-2.0.txt`.
+
+## Code uit de eigen apps
+
+- `app/src/main/java/nl/constantdynamics/tep/racer/Circuit*.kt` komt uit HabitRacer 2.5 (zelfde eigenaar), zodat
+  Tep hetzelfde circuit tekent.
+- `app/src/main/java/nl/constantdynamics/tep/domain/BattleIcons.kt` komt uit Habit Battle v4
+  (`core/HabitIcons.kt`, zelfde eigenaar).
+
 ## Phosphor Icons
 
 `app/src/main/java/nl/constantdynamics/tep/ui/OrbitIcons.kt` bevat de paden van 210 iconen uit Phosphor

@@ -7,21 +7,25 @@ werkt op elke tablet vanaf Android 8.
 
 | | |
 |---|---|
-| ![Orbit: Taken met Vandaag](docs/screenshots/orbitTasks.png) | ![Orbit: Je dag](docs/screenshots/orbitPlan.png) |
-| ![Orbit: de week](docs/screenshots/orbitWeek.png) | ![HabitRacer](docs/screenshots/racer.png) |
-| ![Habit Battle](docs/screenshots/battleScore.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
+| ![Orbit: nu, de dagklok met Wat nu?](docs/screenshots/orbitNow.png) | ![Orbit: Taken](docs/screenshots/orbitTasks.png) |
+| ![Orbit: Je dag](docs/screenshots/orbitPlan.png) | ![Orbit: de week](docs/screenshots/orbitWeek.png) |
+| ![HabitRacer: het circuit van vandaag](docs/screenshots/racer.png) | ![HabitRacer: het circuit van de week](docs/screenshots/racerWeek.png) |
+| ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet
 
 - **Elk scherm is de app zelf**, nagebouwd vanaf de echte schermen: dezelfde kleuren, lettertypes, iconen en
   dezelfde berekeningen.
-  - **Orbit**: drie schermen zoals Orbit ze op een tablet toont. *Taken* met de lijstplaneten, *Je dag* met de
-    tijdlijn en *de week*. Rechts staat steeds de Vandaag-kolom met de ronde dagklok en "Wat nu?". Tep neemt het
-    palet en de achtergrond over die je in Orbit hebt gekozen.
-  - **HabitRacer**: je gewoontes met de race, de streak en de trofee, in de vaporwave-stijl van de app.
-  - **Habit Battle**: het overzicht van vandaag en de week, en een verrassingscheck die je op de tablet
-    beantwoordt.
+  - **Orbit**: vier rustige schermen voor een liggende tablet, elk met één ding en grote letters. *Nu* met de
+    ronde dagklok en "Wat nu?", *Taken* met de lijstplaneten, *Je dag* met de tijdlijn en *de week*. Tep neemt
+    het palet en de achtergrond over die je in Orbit hebt gekozen.
+  - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
+    tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
+    de week, met het klassement ernaast.
+  - **Habit Battle**: de stijl van Habit Battle v4. Vandaag met de dagring en je score, het weekduel tegen
+    vorige week en je gevechten, elk in zijn eigen kleur en met zijn eigen icoon. Een verrassingscheck
+    beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan.
   - **Daily Happy Drawing**: de tekening van een moment.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
@@ -31,7 +35,7 @@ werkt op elke tablet vanaf Android 8.
   te springen.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
-  - een afspraak in Orbit die over 10 minuten begint (dan komt *Je dag*, met "Zo meteen" in Wat nu?) of een taak
+  - een afspraak in Orbit die over 10 minuten begint (dan komt *Nu*, met "Zo meteen" in Wat nu?) of een taak
     met een tijd (dan komt *Taken*).
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
@@ -98,7 +102,9 @@ Wat Tep van elke app krijgt:
 - `sync/`: de codec, PostgREST-RPC, de last-writer-wins-sync per app, en het koppelen. Voor Orbit is dat CPace
   als responder B, gecontroleerd tegen Orbit's eigen known-answer-waarden.
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
-  Habit Battle-schema en -scores).
+  Habit Battle-schema, -scores en -iconen).
+- `racer/`: het circuit van HabitRacer 2.5 (geometrie, plaatsing, tekenen), overgenomen uit de app, plus
+  `RacerCircuit` dat de dag- en weekrace uit de gesynchroniseerde gegevens opbouwt.
 - `rotation/`: de gewogen rotatie met geschiedenis.
 - Protocol voor HabitRacer, Habit Battle en Daily Happy Drawing: [`docs/PROTOCOL.md`](docs/PROTOCOL.md), met de
   JS-referentieclient in `clients/js/` en de servermigratie in `supabase/migrations/`.
@@ -115,6 +121,10 @@ Wat Tep van elke app krijgt:
 
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) (SIL Open Font License 1.1), zoals in Orbit.
 - [Phosphor Icons](https://github.com/phosphor-icons/core) "regular" (MIT), dezelfde 210 iconen als Orbit.
+- [Inter](https://github.com/rsms/inter) (SIL Open Font License 1.1) en
+  [Material Symbols Rounded](https://github.com/google/material-design-icons) (Apache 2.0), zoals in Habit Battle.
+- [Bebas Neue](https://github.com/dharmatype/Bebas-Neue) en
+  [Barlow Condensed](https://github.com/jpt/barlow) (beide SIL Open Font License 1.1), zoals in HabitRacer 2.5.
 
 Zie [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 

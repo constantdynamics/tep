@@ -3,8 +3,9 @@ package nl.constantdynamics.tep.rotation
 import nl.constantdynamics.tep.sync.SourceId
 import kotlin.random.Random
 
-/** Every screen Tep can show. Orbit has three; the other apps one each. */
+/** Every screen Tep can show. Orbit has four, each showing one thing; the other apps one each. */
 enum class Screen(val source: SourceId, val label: String) {
+    ORBIT_NOW(SourceId.ORBIT, "Orbit · nu"),
     ORBIT_TASKS(SourceId.ORBIT, "Orbit · taken"),
     ORBIT_AGENDA(SourceId.ORBIT, "Orbit · week"),
     ORBIT_PLAN(SourceId.ORBIT, "Orbit · je dag"),

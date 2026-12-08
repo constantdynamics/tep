@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "pill" (gevuld, gewicht 500), Apache-2.0, Google. Gegenereerd. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="m666.5-342.48 110.13-110.89q32.22-32.48 49.59-74.18 17.37-41.71 17.37-87.48 0-95.48-66.59-162.02t-162-66.54q-45.7 0-87.42 17.37-41.71 17.37-74.21 49.59L342.48-666.5 666.5-342.48ZM345-116.41q45.7 0 87.42-17.37 41.71-17.37 74.21-49.83l110.89-110.13-323.78-323.78-110.13 110.89q-32.46 32.48-49.83 74.18-17.37 41.71-17.37 87.48 0 95.48 66.59 162.02t162 66.54Z" />
+    </group>
+</vector>

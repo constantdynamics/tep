@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "laptop_mac" (gevuld, gewicht 500), Apache-2.0, Google. Gegenereerd. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M59.63-151.15q-25.04 0-42.33-18.37Q0-187.88 0-214.02h143.15q-27.6 0-47.86-20.27-20.27-20.26-20.27-47.86v-495.7q0-27.7 20.27-48.03 20.26-20.34 47.86-20.34h673.7q27.7 0 48.03 20.34 20.34 20.33 20.34 48.03v495.7q0 27.6-20.34 47.86-20.33 20.27-48.03 20.27H960q0 26.19-18.3 44.53-18.29 18.34-44.33 18.34H59.63ZM504-192q10-10 10-24t-10-24q-10-10-24-10t-24 10q-10 10-10 24t10 24q10 10 24 10t24-10Z" />
+    </group>
+</vector>

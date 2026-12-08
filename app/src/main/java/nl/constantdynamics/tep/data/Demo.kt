@@ -9,6 +9,7 @@ import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.sync.SourceId
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.LocalTime
 
 /** Example data for the demo mode (only for apps that are not paired). Built for "today", so it always looks alive. */
@@ -52,7 +53,7 @@ object Demo {
 
     private fun build(s: SourceId, now: LocalDateTime): SourceDocs = when (s) {
         SourceId.ORBIT -> orbit(now)
-        SourceId.HABITRACER -> racer(now.toLocalDate())
+        SourceId.HABITRACER -> racer(now)
         SourceId.HABITBATTLE -> battle(now)
         SourceId.DHD -> dhd(now.toLocalDate())
     }
@@ -129,23 +130,71 @@ object Demo {
         )
     }
 
-    private fun racer(today: LocalDate): SourceDocs {
+    /**
+     * HabitRacer 2.5's circuit sample (CircuitSamples): six daily habits with 90 days of history around their usual
+     * time, a designed yesterday, last week and best day, and this morning's check-ins up to [now].
+     */
+    private fun racer(now: LocalDateTime): SourceDocs {
+        val today = now.toLocalDate()
+        val zone = ZoneId.systemDefault()
+        fun ts(date: LocalDate, minutes: Int) = date.atStartOfDay(zone).plusMinutes(minutes.toLong()).toInstant().toEpochMilli()
+        data class H(val id: String, val name: String, val icon: String, val usual: Int, val rate: Float, val km: Boolean = false)
+        val habits = listOf(
+            H("h1", "Mediteren", "lotus", 6 * 60 + 40, 0.8f),
+            H("h2", "Hardlopen", "hardlopen", 7 * 60 + 30, 0.55f, km = true),
+            H("h3", "Water drinken", "druppel", 10 * 60, 0.85f),
+            H("h4", "Wandelen", "wandelen", 12 * 60 + 30, 0.6f),
+            H("h5", "Lezen", "boek", 21 * 60 + 30, 0.7f),
+            H("h6", "Tanden poetsen", "tandenborstel", 22 * 60 + 30, 0.9f),
+        )
         val entries = mutableListOf<JsonObject>()
-        val runs = listOf(5.6, 4.2, 5.0, 4.8, 5.5, 3.9, 5.1, 6.0, 4.4, 5.2, 4.9, 5.8, 4.6)
-        runs.forEachIndexed { i, v ->
-            entries += doc("e-run-$i", "habitId" to "h-run", "date" to today.minusDays(i.toLong()).toString(), "completed" to true, "quantityValue" to v, "timestamp" to 100 - i)
+        fun entry(h: String, date: LocalDate, minutes: Int, value: Double? = null) {
+            val km = habits.first { it.id == h }.km
+            entries += doc(
+                "e-$h-$date", "habitId" to h, "date" to date.toString(), "completed" to true,
+                "quantityValue" to (value ?: if (km) 4.5 else null), "timestamp" to ts(date, minutes),
+            )
         }
-        val pushups = listOf(null, 32.0, 30.0, 35.0, 28.0, 30.0, 25.0, 27.0)
-        pushups.forEachIndexed { i, v ->
-            if (v != null) entries += doc("e-push-$i", "habitId" to "h-push", "date" to today.minusDays(i.toLong()).toString(), "completed" to true, "quantityValue" to v, "timestamp" to 100 - i)
+        val designed: Map<Long, List<Triple<String, Int, Double?>>> = mapOf(
+            1L to listOf(Triple("h1", 390, null), Triple("h2", 440, 4.8), Triple("h3", 540, null), Triple("h4", 720, null), Triple("h5", 1260, null)),
+            7L to listOf(Triple("h1", 420, null), Triple("h5", 1320, null)),
+            10L to listOf(
+                Triple("h1", 380, null), Triple("h2", 430, 5.1), Triple("h3", 510, null), Triple("h4", 705, null),
+                Triple("h5", 780, null), Triple("h6", 1200, null),
+            ),
+        )
+        val random = kotlin.random.Random(2611)
+        for (ago in 1L..90L) {
+            val date = today.minusDays(ago)
+            val day = designed[ago]
+            if (day != null) {
+                day.forEach { (h, m, v) -> entry(h, date, m, v) }
+                continue
+            }
+            habits.forEach { h ->
+                val roll = random.nextFloat()
+                val jitter = random.nextInt(-30, 61)
+                val value = 3.5 + random.nextInt(0, 26) / 10.0
+                if (roll <= h.rate) entry(h.id, date, h.usual + jitter, if (h.km) value else null)
+            }
         }
-        for (i in 0..15) entries += doc("e-read-$i", "habitId" to "h-read", "date" to today.minusDays(i.toLong()).toString(), "completed" to true, "quantityValue" to null, "timestamp" to i)
+        // This morning: an earliest-ever meditation (purple), a good run (green), water a little later than usual.
+        val nowMin = now.hour * 60 + now.minute
+        listOf(Triple("h1", 350, null), Triple("h2", 435, 5.4), Triple("h3", nowMin - 20, null))
+            .filter { it.second in 0..nowMin }
+            .forEach { (h, m, v) -> entry(h, today, m, v) }
+        val created = ts(today.minusDays(90), 8 * 60)
         return SourceDocs(
             mapOf(
                 "habits" to coll(
-                    doc("h-read", "name" to "Lezen", "icon" to "📖", "type" to "BOOLEAN", "metricType" to null, "direction" to null, "targetValue" to null, "unit" to null, "isArchived" to false, "frequency" to "DAILY", "createdAt" to 1),
-                    doc("h-push", "name" to "Push-ups", "icon" to "💪", "type" to "QUANTIFIABLE", "metricType" to "COUNT", "direction" to "MAXIMIZE", "targetValue" to 30.0, "unit" to "reps", "isArchived" to false, "frequency" to "DAILY", "createdAt" to 2),
-                    doc("h-run", "name" to "Hardlopen", "icon" to "🏃", "type" to "QUANTIFIABLE", "metricType" to "DISTANCE", "direction" to "MAXIMIZE", "targetValue" to 5.0, "unit" to "km", "isArchived" to false, "frequency" to "DAILY", "createdAt" to 3),
+                    *habits.mapIndexed { i, h ->
+                        doc(
+                            h.id, "name" to h.name, "icon" to h.icon, "type" to if (h.km) "QUANTIFIABLE" else "BOOLEAN",
+                            "metricType" to if (h.km) "DISTANCE" else null, "direction" to if (h.km) "MAXIMIZE" else null,
+                            "targetValue" to if (h.km) 3.0 else null, "unit" to if (h.km) "km" else null, "isArchived" to false,
+                            "frequency" to "DAILY", "createdAt" to created, "sortOrder" to i + 1,
+                        )
+                    }.toTypedArray(),
                 ),
                 "entries" to coll(*entries.toTypedArray()),
             ),
@@ -156,7 +205,7 @@ object Demo {
         val today = now.toLocalDate()
         val t = today.toString()
         val nowMin = now.hour * 60 + now.minute
-        val habits = listOf("hb-posture", "hb-water", "hb-phone")
+        val habits = listOf("hb-posture", "hb-water", "hb-phone", "hb-kind")
         // Today: two answered, one missed, one open right now and two still to come.
         val schedule = listOf(nowMin - 300, nowMin - 200, nowMin - 90, nowMin - 5, nowMin + 120, nowMin + 240).map { it.coerceIn(1, 1438) }
         val checks = mutableListOf<JsonObject>()
@@ -174,9 +223,10 @@ object Demo {
             mapOf(
                 "settings" to coll(doc("settings", "checksPerDay" to 6, "windowStart" to "08:30", "windowEnd" to "21:30", "graceMinutes" to 30)),
                 "habits" to coll(
-                    doc("hb-posture", "name" to "Goede houding", "question" to "Zit je nu rechtop?", "createdAt" to 1, "archived" to false),
-                    doc("hb-water", "name" to "Water drinken", "question" to "Heb je het afgelopen uur water gedronken?", "createdAt" to 2, "archived" to false),
-                    doc("hb-phone", "name" to "Telefoon weg", "question" to "Ligt je telefoon nu buiten handbereik?", "createdAt" to 3, "archived" to false),
+                    doc("hb-posture", "name" to "Goede houding", "question" to "Zit of sta je nu rechtop?", "icon" to "accessibility_new", "color" to "purple", "createdAt" to 1, "archived" to false),
+                    doc("hb-water", "name" to "Water drinken", "question" to "Heb je het afgelopen uur water gedronken?", "icon" to "water_drop", "color" to "cyan", "createdAt" to 2, "archived" to false),
+                    doc("hb-phone", "name" to "Telefoon weg", "question" to "Ligt je telefoon nu buiten handbereik?", "icon" to "mobile_off", "color" to "pink", "createdAt" to 3, "archived" to false),
+                    doc("hb-kind", "name" to "Aardig zijn voor jezelf", "question" to "Was je net vriendelijk voor jezelf?", "icon" to "favorite", "color" to "gold", "createdAt" to 4, "archived" to false),
                 ),
                 "days" to coll(doc(t, "schedule" to schedule)),
                 "checks" to coll(*checks.toTypedArray()),

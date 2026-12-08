@@ -1,5 +1,6 @@
 package nl.constantdynamics.tep.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,277 +25,229 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import nl.constantdynamics.tep.domain.Racer
+import androidx.compose.ui.unit.em
+import nl.constantdynamics.tep.R
+import nl.constantdynamics.tep.racer.CircuitCar
+import nl.constantdynamics.tep.racer.CircuitDayView
+import nl.constantdynamics.tep.racer.CircuitPalette
+import nl.constantdynamics.tep.racer.CircuitRelation
+import nl.constantdynamics.tep.racer.CircuitRenderer
+import nl.constantdynamics.tep.racer.CircuitStyle
+import nl.constantdynamics.tep.racer.CircuitTexts
+import nl.constantdynamics.tep.racer.CircuitTypefaces
+import nl.constantdynamics.tep.racer.CircuitView
+import nl.constantdynamics.tep.racer.CircuitWeekView
+import nl.constantdynamics.tep.racer.Fmt
+import nl.constantdynamics.tep.racer.GrandPrix
+import nl.constantdynamics.tep.racer.RacerCircuit
 import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.ui.LocalCss
 import nl.constantdynamics.tep.ui.fs
 import nl.constantdynamics.tep.ui.px
 import java.time.LocalDateTime
-import java.time.format.TextStyle
+import java.time.format.TextStyle as DateStyle
 import java.util.Locale
+import kotlin.math.min
 
-/** HabitRacer's own theme (ui/theme/Color.kt); its white is kept just off pure white. */
-private object HR {
-    val Purple = Color(0xFF4A1942)
-    val DarkPurple = Color(0xFF3A1432)
-    val LightPurple = Color(0xFF6A2962)
-    val NeonPink = Color(0xFFFF00FF)
-    val NeonCyan = Color(0xFF00FFFF)
-    val Gold = Color(0xFFFFD700)
-    val RaceRed = Color(0xFFFF4136)
-    val RaceYellow = Color(0xFFFFD700)
-    val RaceGreen = Color(0xFF2ECC40)
-    val Bronze = Color(0xFFCD7F32)
-    val Silver = Color(0xFFC0C0C0)
-    val Diamond = Color(0xFFB9F2FF)
-    val White = Color(0xFFF7F4F7)
-    val SurfaceVariant = Color(0xFF5A3952)
-    val OnSurfaceVariant = Color(0xFFE0E0E0)
-    val Background = Brush.verticalGradient(listOf(Purple, DarkPurple))
-    val CardGradient = Brush.verticalGradient(listOf(LightPurple, Purple))
-}
-
-/** The Material type scale of HabitRacer's Type.kt, scaled with the screen. */
-private object Type {
-    val displaySmall @Composable get() = Style(36.fs, 44.fs, FontWeight.Bold)
-    val headlineMedium @Composable get() = Style(28.fs, 36.fs, FontWeight.Bold)
-    val titleLarge @Composable get() = Style(22.fs, 28.fs, FontWeight.Bold)
-    val titleMedium @Composable get() = Style(16.fs, 24.fs, FontWeight.SemiBold, 0.15f)
-    val bodyMedium @Composable get() = Style(14.fs, 20.fs, FontWeight.Normal, 0.25f)
-    val bodySmall @Composable get() = Style(12.fs, 16.fs, FontWeight.Normal, 0.4f)
-}
-
-private data class Style(val size: TextUnit, val line: TextUnit, val weight: FontWeight, val spacing: Float = 0f)
-
-@Composable
-private fun T(text: String, style: Style, color: Color, modifier: Modifier = Modifier, weight: FontWeight? = null, maxLines: Int = 1) {
-    Text(
-        text, color = color, fontSize = style.size, lineHeight = style.line, fontWeight = weight ?: style.weight,
-        letterSpacing = (style.spacing * LocalCss.current).let { androidx.compose.ui.unit.TextUnit(it, androidx.compose.ui.unit.TextUnitType.Sp) },
-        maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
-    )
-}
+/** HabitRacer 2.5's Grand Prix type: Bebas Neue for display text and numbers, Barlow Condensed for the rest. */
+private val Bebas = FontFamily(Font(R.font.bebas_neue_regular, FontWeight.Normal))
+private val Barlow = FontFamily(
+    Font(R.font.barlow_condensed_500, FontWeight.Medium),
+    Font(R.font.barlow_condensed_600, FontWeight.SemiBold),
+    Font(R.font.barlow_condensed_700, FontWeight.Bold),
+)
+private val NL = Locale.forLanguageTag("nl-NL")
 
 /**
- * HabitRacer as on the phone: its top bar, the dashboard cards on the left and, on the right, the detail of one
- * habit (a different one each time the screen comes by): streak card with trophy, race or recent history.
+ * HabitRacer 2.5, its Circuit tab laid out for the tablet: the circuit large on the left, your position and the
+ * standings ("Klassement") on the right, in the Grand Prix look (racing green, cream cards, gold, no glow).
+ * Turns alternate between the day lap ("Vandaag") and the week of seven laps ("Week").
  */
 @Composable
 fun RacerScreen(docs: SourceDocs, now: LocalDateTime, turn: Int) {
-    val habits = remember(docs, now.toLocalDate()) { Racer.habits(docs, now.toLocalDate()) }
-    // Habits with a race are the more interesting detail; still every habit gets its turn.
-    val focus = habits.getOrNull(Math.floorMod(turn, maxOf(1, habits.size)))
-    Column(Modifier.fillMaxSize().background(HR.Background)) {
-        CompositionLocalProvider(LocalCss provides 1.3f) {
-            Row(Modifier.fillMaxWidth().height(64.px).background(HR.Purple).padding(start = 16.px), verticalAlignment = Alignment.CenterVertically) {
-                T("HabitRacer", Type.titleLarge, HR.NeonPink)
-            }
-        }
-        if (habits.isEmpty() || focus == null) {
-            CompositionLocalProvider(LocalCss provides 1.3f) { EmptyState() }
-            return@Column
-        }
-        BoxWithConstraints(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 22.dp, bottom = 44.dp)) {
-            // Cards are about 120 dp high on the phone (156 with today's value); scale the list so all fit.
-            val need = habits.sumOf { h -> if (h.doneToday) 158f.toDouble() else 112.0 }.toFloat() + (habits.size - 1) * 12f
-            val listScale = minOf(1.35f, maxHeight.value / need)
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                CompositionLocalProvider(LocalCss provides listScale) {
-                    Column(Modifier.weight(0.44f), verticalArrangement = Arrangement.spacedBy(12.px)) {
-                        habits.forEach { HabitCard(it) }
-                    }
-                }
-                CompositionLocalProvider(LocalCss provides 1.3f) {
-                    Detail(focus, Modifier.weight(0.56f).fillMaxHeight())
-                }
-            }
-        }
+    val week = Math.floorMod(turn, 2) == 1
+    val view: CircuitView = remember(docs, now, week) {
+        val day = RacerCircuit.day(docs, now)
+        if (week || day.isEmpty) RacerCircuit.week(docs, now) else day
     }
-}
-
-/** DashboardScreen.HabitCard */
-@Composable
-private fun HabitCard(h: Racer.Habit) {
-    val shape = RoundedCornerShape(16.px)
-    Column(
-        Modifier.fillMaxWidth().shadow(4.px, shape).background(HR.Purple, shape).padding(16.px),
-        verticalArrangement = Arrangement.spacedBy(12.px),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
-                T(h.icon, Type.headlineMedium, HR.White)
-                Column {
-                    T(h.name, Type.titleLarge, HR.White)
-                    if (h.quantified) T(h.unit ?: "", Type.bodySmall, HR.OnSurfaceVariant)
-                }
-            }
-            Box(Modifier.size(12.px).clip(CircleShape).background(if (h.doneToday) HR.NeonCyan else HR.OnSurfaceVariant.copy(alpha = 0.3f)))
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (h.currentStreak > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.px), verticalAlignment = Alignment.CenterVertically) {
-                    T("🔥", Type.bodyMedium, HR.White)
-                    T("${h.currentStreak} days", Type.bodyMedium, HR.White, weight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            val race = h.race
-            if (h.quantified && race != null && race.total > 1) MiniRace(race.position, race.total)
-        }
-        if (h.doneToday) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(HR.SurfaceVariant))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                T("Today", Type.bodySmall, HR.OnSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                T(if (h.quantified) "${value(h.todayValue)} ${h.unit ?: ""}" else "✓ Done", Type.bodyMedium, HR.NeonCyan, weight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-/** MiniRaceVisualization: five blocks (positions 1..5, capped at the field size) and "..." for a bigger field. */
-@Composable
-private fun MiniRace(current: Int, total: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.px), verticalAlignment = Alignment.CenterVertically) {
-        listOf(1, 2, 3, 4, 5).map { it.coerceAtMost(total) }.forEach { p ->
-            Box(Modifier.size(24.px).clip(RoundedCornerShape(2.px)).background(raceColor(p, current)))
-        }
-        if (total > 5) T("...", Type.bodySmall, HR.White)
-    }
-}
-
-private fun raceColor(position: Int, current: Int) = when {
-    position == current -> HR.RaceYellow
-    position < current -> HR.RaceRed
-    else -> HR.RaceGreen
-}
-
-/** HabitDetailScreen: the title of its top bar, StreakDisplay, then the race card or the recent history. */
-@Composable
-private fun Detail(h: Racer.Habit, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.px)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-            T(h.icon, Type.titleLarge, HR.White)
-            T(h.name, Type.titleLarge, HR.White)
-        }
-        StreakDisplay(h.currentStreak)
-        val race = h.race
-        if (h.quantified && race != null) RaceCard(h, race) else History(h)
-    }
-}
-
-/** StreakDisplay + TrophyBadge (only for an active streak). */
-@Composable
-private fun StreakDisplay(streak: Int) {
-    if (streak <= 0) return
-    val trophy = Racer.Trophy.of(streak)
-    Column(
-        Modifier.clip(RoundedCornerShape(12.px)).background(HR.CardGradient).padding(16.px),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.px),
-    ) {
-        T("🔥", Type.displaySmall, HR.White)
-        T("$streak Day Streak", Type.titleLarge, HR.White)
-        if (trophy != null) {
-            val bg = when (trophy) {
-                Racer.Trophy.BRONZE -> HR.Bronze
-                Racer.Trophy.SILVER -> HR.Silver
-                Racer.Trophy.GOLD -> HR.Gold
-                Racer.Trophy.DIAMOND -> HR.Diamond
-            }
+    BoxWithConstraints(Modifier.fillMaxSize().background(GrandPrix.RacingGreen)) {
+        // The app's phone sizes, scaled up for a tablet at arm's length.
+        val s = min(maxWidth.value / 900f, maxHeight.value / 540f)
+        CompositionLocalProvider(LocalCss provides s) {
             Row(
-                Modifier.clip(RoundedCornerShape(20.px)).background(bg).padding(horizontal = 12.px, vertical = 6.px),
-                horizontalArrangement = Arrangement.spacedBy(4.px), verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxSize().padding(start = 40.px, end = 40.px, top = 30.px, bottom = 40.px),
+                horizontalArrangement = Arrangement.spacedBy(36.px),
             ) {
-                T(trophy.emoji, Type.bodyMedium, HR.White)
-                T("${trophy.days} Day Streak", Type.bodyMedium, HR.White, weight = FontWeight.Bold)
-            }
-        }
-        Racer.Trophy.next(streak)?.let { next ->
-            T("${next.days - streak} days to ${next.days} Day Streak", Type.bodySmall, HR.OnSurfaceVariant)
-        }
-    }
-}
-
-/** The "Race Position" card: RaceVisualization, next target with its progress bar and the estimate. */
-@Composable
-private fun RaceCard(h: Racer.Habit, race: Racer.Race) {
-    val shape = RoundedCornerShape(16.px)
-    Column(Modifier.fillMaxWidth().background(HR.Purple, shape).padding(16.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
-        T("Race Position", Type.titleLarge, HR.White)
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.px)) {
-            T("Position ${race.position} of ${race.total}", Type.titleMedium, if (race.personalBest) HR.Gold else HR.White)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-                race.field.take(10).forEachIndexed { i, _ ->
-                    RaceBlock(i + 1, race.position, race.records.getOrElse(i) { false })
+                Column(Modifier.weight(1.25f).fillMaxHeight()) {
+                    val date = now.toLocalDate()
+                    val overline = "${date.dayOfWeek.getDisplayName(DateStyle.FULL, NL)} ${date.dayOfMonth} ${date.month.getDisplayName(DateStyle.FULL, NL)}"
+                    P(overline.uppercase(NL), 14, GrandPrix.Gold, Barlow, FontWeight.SemiBold, ls = 0.1f)
+                    P(CircuitTexts.TITLE.uppercase(NL), 60, GrandPrix.Cream, Bebas, lh = 0.9f, ls = 0.02f)
+                    Spacer(Modifier.height(8.px))
+                    Circuit(view, Modifier.fillMaxWidth().weight(1f))
                 }
-                if (race.position > race.field.size) RaceBlock(race.position, race.position, false)
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    Header(view)
+                    Spacer(Modifier.height(22.px))
+                    SectionHeader("Klassement")
+                    Spacer(Modifier.height(12.px))
+                    Standings(view)
+                }
             }
-        }
-        val next = race.nextTarget
-        if (race.distanceToNext != null && next != null) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(HR.SurfaceVariant))
-            Row(Modifier.fillMaxWidth()) {
-                T("Next target:", Type.bodyMedium, HR.OnSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                T("${value(next)} ${h.unit ?: ""}", Type.bodyMedium, HR.NeonCyan, weight = FontWeight.Bold)
-            }
-            val progress = ((h.todayValue ?: 0.0) / next).toFloat().coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(8.px).clip(RoundedCornerShape(4.px)).background(HR.SurfaceVariant)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(HR.NeonCyan))
-            }
-            race.estDays?.let { T("Est. $it days to next position", Type.bodySmall, HR.OnSurfaceVariant) }
         }
     }
 }
 
 @Composable
-private fun RaceBlock(position: Int, current: Int, record: Boolean) {
-    val shape = RoundedCornerShape(4.px)
+private fun P(
+    text: String,
+    size: Number,
+    color: Color,
+    family: FontFamily,
+    weight: FontWeight = FontWeight.Normal,
+    modifier: Modifier = Modifier,
+    lh: Float = 1.15f,
+    ls: Float = 0f,
+    align: TextAlign = TextAlign.Unspecified,
+) = Text(
+    text, modifier, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    style = TextStyle(
+        color = color, fontFamily = family, fontWeight = weight, fontSize = size.fs, lineHeight = (size.toFloat() * lh).fs,
+        letterSpacing = ls.em, textAlign = align,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    ),
+)
+
+/** The circuit picture, drawn by HabitRacer's own renderer on the racing-green ground. */
+@Composable
+private fun Circuit(view: CircuitView, modifier: Modifier) {
+    val context = LocalContext.current
+    val palette = remember(context) { CircuitPalette.dark(CircuitTypefaces.load(context), background = 0) }
+    val scale = LocalCss.current
     Box(
-        Modifier.size(40.px).scale(if (position == current) 1.1f else 1f).clip(shape).background(raceColor(position, current))
-            .then(if (record) Modifier.border(2.px, HR.Gold, shape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        T("$position", Type.bodyMedium, HR.White, weight = FontWeight.Bold)
+        modifier.drawWithCache {
+            // The renderer sizes track, cars and labels in dp; a larger density draws them larger for the desk.
+            val d = density * scale
+            val frame = CircuitRenderer.frame(
+                view = view, width = size.width, height = size.height, density = d, palette = palette,
+                style = CircuitStyle.forSize(size.width / d, size.height / d),
+            )
+            onDrawBehind { drawIntoCanvas { CircuitRenderer.draw(it.nativeCanvas, frame, palette) } }
+        },
+    )
+}
+
+/** "P3 / 5" in big poster figures; beside it "3 VAN 6" with "gedaan", or "RONDE 4 VAN 7" with the laps driven. */
+@Composable
+private fun Header(view: CircuitView) {
+    val rest = view is CircuitDayView && view.isEmpty
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        P(if (rest) CircuitTexts.REST_DAY.uppercase(NL) else CircuitTexts.position(view), 80, GrandPrix.Cream, Bebas, lh = 0.9f, modifier = Modifier.weight(1f))
+        if (!rest) {
+            Column(horizontalAlignment = Alignment.End) {
+                val progress = when (view) {
+                    is CircuitDayView -> CircuitTexts.done(view)
+                    is CircuitWeekView -> CircuitTexts.lap(view)
+                }
+                val note = when (view) {
+                    is CircuitDayView -> "gedaan"
+                    is CircuitWeekView -> "${CircuitTexts.laps(view.you.progress)} gereden"
+                }
+                P(progress.uppercase(NL), 36, GrandPrix.Gold, Bebas, ls = 0.03f)
+                P(note, 16, GrandPrix.Sage, Barlow, FontWeight.Medium)
+            }
+        }
     }
 }
 
-/** The "Recent History" card. */
+/** A section header next to the gold double stripe: "KLASSEMENT ═══". */
 @Composable
-private fun History(h: Racer.Habit) {
-    if (h.history.isEmpty()) return
-    val shape = RoundedCornerShape(16.px)
-    Column(Modifier.fillMaxWidth().background(HR.Purple, shape).padding(16.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
-        T("Recent History", Type.titleLarge, HR.White)
-        h.history.take(5).forEach { e ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                T("${e.date.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${e.date.dayOfMonth}", Type.bodyMedium, HR.White)
-                Spacer(Modifier.weight(1f))
-                T(if (e.value != null) "${value(e.value)} ${h.unit ?: ""}" else "✓", Type.bodyMedium, if (e.record) HR.Gold else HR.NeonCyan, weight = FontWeight.Bold)
+private fun SectionHeader(title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
+        P(title.uppercase(NL), 24, GrandPrix.Cream, Bebas, ls = 0.04f)
+        Canvas(Modifier.weight(1f).height(8.px)) {
+            val u = size.height / 8f
+            drawRect(GrandPrix.Gold, size = Size(size.width, 4f * u))
+            drawRect(GrandPrix.Cream, topLeft = Offset(0f, 6f * u), size = Size(size.width, 2f * u))
+        }
+    }
+}
+
+/** The standings on a cream card with the hard green shadow: roundel, race-colour marker, label, progress, gap. */
+@Composable
+private fun Standings(view: CircuitView) {
+    val shape = RoundedCornerShape(8.px)
+    val shadow = GrandPrix.DeepGreen
+    val radius = 8.px
+    val drop = 3.px
+    Column(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRoundRect(shadow, topLeft = Offset(0f, drop.toPx()), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx()))
+            }
+            .background(GrandPrix.Cream, shape)
+            .padding(horizontal = 10.px, vertical = 8.px),
+    ) {
+        val cars = view.cars
+        cars.forEachIndexed { i, car ->
+            StandingRow(car, view)
+            val next = cars.getOrNull(i + 1)
+            if (next != null && !car.isYou && !next.isYou) {
+                Box(Modifier.padding(horizontal = 6.px).fillMaxWidth().height(1.px).background(GrandPrix.TrackLine))
             }
         }
     }
 }
 
 @Composable
-private fun EmptyState() {
-    Box(Modifier.fillMaxSize().padding(32.px), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.px)) {
-            T("🏁", Style(57.fs, 64.fs, FontWeight.Bold), HR.White)
-            T("No habits yet", Type.headlineMedium, HR.White)
+private fun StandingRow(car: CircuitCar, view: CircuitView) {
+    val you = car.isYou
+    val shape = RoundedCornerShape(5.px)
+    val text = GrandPrix.Ink
+    val muted = if (you) GrandPrix.Ink else GrandPrix.MutedInk
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (you) Modifier.background(GrandPrix.Gold, shape).border(1.px, GrandPrix.Ink, shape) else Modifier)
+            .heightIn(min = 54.px)
+            .padding(horizontal = 8.px, vertical = 6.px),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(34.px).background(if (you) GrandPrix.Gold else GrandPrix.RoundelWhite, CircleShape).border(2.px, GrandPrix.Ink, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { P(Fmt.position(car.position), 17, GrandPrix.Ink, Bebas, lh = 1f, ls = 0.02f) }
+        Spacer(Modifier.width(10.px))
+        val marker = when (car.relation) {
+            CircuitRelation.AHEAD -> GrandPrix.RaceRed
+            CircuitRelation.BEHIND -> GrandPrix.RaceGreen
+            CircuitRelation.YOU -> Color.Transparent
+        }
+        Box(Modifier.size(5.px, 30.px).background(marker, RoundedCornerShape(3.px)))
+        Spacer(Modifier.width(10.px))
+        Column(Modifier.weight(1f)) {
+            P(CircuitTexts.label(car.kind), 17, text, Barlow, FontWeight.SemiBold)
+            P(CircuitTexts.progress(car, view), 14, muted, Barlow, FontWeight.Medium)
+        }
+        CircuitTexts.gap(car, view)?.let { gap ->
+            Spacer(Modifier.width(8.px))
+            P(gap, 15, text, Barlow, FontWeight.SemiBold)
         }
     }
 }
-
-/** Values print like the app's Float: "5.6", "30.0". */
-private fun value(v: Double?) = v?.toFloat()?.toString() ?: ""

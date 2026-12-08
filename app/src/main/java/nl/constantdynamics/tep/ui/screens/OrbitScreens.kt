@@ -311,13 +311,17 @@ private fun OCard(
     )
 }
 
+private const val CALM_W = 900f
+private const val CALM_H = 540f
+
 /** Each Orbit screen: Orbit's ground with its stars, sized so Orbit's tablet layout fills the panel. */
 @Composable
 private fun OrbitFrame(docs: SourceDocs, content: @Composable (Look) -> Unit) {
     val prefs = remember(docs) { OrbitDay.prefs(docs) }
     val look = remember(prefs) { look(prefs) }
     BoxWithConstraints(Modifier.fillMaxSize().background(look.bg)) {
-        val css = min(maxWidth.value / 1160f, maxHeight.value / 700f)
+        // Calm for a desk tablet at arm's length: Orbit's sizes on a 900 x 540 frame, about 30 % larger than its laptop layout.
+        val css = min(maxWidth.value / CALM_W, maxHeight.value / CALM_H)
         CompositionLocalProvider(LocalCss provides css, LocalLook provides look) {
             Box(Modifier.fillMaxSize().starry(look, css).padding(start = 44.px, end = 44.px, top = 50.px, bottom = 46.px)) {
                 content(look)
@@ -337,13 +341,13 @@ private val PHONE_DIAL = DialSize(272f, 118f, 14f, 4.2f, 88f, 74f, 102f, 4f, 5f,
 private val LAPTOP_DIAL = DialSize(184f, 80f, 11f, 4.5f, 0f, 0f, 66f, 3.5f, 3.5f, 6.5f, 5.5f, 9f, 1.8f)
 
 @Composable
-private fun DayClock(dial: OrbitDay.Dial, nowMin: Int, free: String?, phone: Boolean, modifier: Modifier = Modifier) {
+private fun DayClock(dial: OrbitDay.Dial, nowMin: Int, free: String?, phone: Boolean, modifier: Modifier = Modifier, scale: Float = 1f) {
     val look = LocalLook.current
     val g = if (phone) PHONE_DIAL else LAPTOP_DIAL
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = look.text3, fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 10.fs)
-    Box(modifier.size(g.box.px), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(g.box.px)) {
+    val labelStyle = TextStyle(color = look.text3, fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = (10 * scale).fs)
+    Box(modifier.size((g.box * scale).px), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size((g.box * scale).px)) {
             val u = size.width / g.box
             val c = g.box / 2f
             // Degrees clockwise from 12 o'clock, 06:00 → 24:00 on a 300° ring that starts at 210°.
@@ -404,51 +408,42 @@ private fun DayClock(dial: OrbitDay.Dial, nowMin: Int, free: String?, phone: Boo
             drawCircle(look.bg, g.sat * u, sp, style = Stroke(2f * u))
             drawCircle(SOFT_WHITE, g.core * u, sp)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.px)) {
-            if (phone) T("Nu", 13, look.text2, FontWeight.Medium, lh = 1.2f)
-            T(OrbitDay.hm(nowMin), if (phone) 48 else 36, look.text, FontWeight.SemiBold, lh = 1f, ls = -0.02f, tnum = true)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((2 * scale).px)) {
+            if (phone) T("Nu", 13 * scale, look.text2, FontWeight.Medium, lh = 1.2f)
+            T(OrbitDay.hm(nowMin), (if (phone) 48 else 36) * scale, look.text, FontWeight.SemiBold, lh = 1f, ls = -0.02f, tnum = true)
             if (free != null) {
                 Row(
-                    Modifier.padding(top = 2.px).widthIn(max = (if (phone) 152 else 120).px),
+                    Modifier.padding(top = (2 * scale).px).widthIn(max = ((if (phone) 152 else 120) * scale).px),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((if (phone) 6 else 5).px),
+                    horizontalArrangement = Arrangement.spacedBy(((if (phone) 6 else 5) * scale).px),
                 ) {
-                    Planet(look.accent2, if (phone) 8 else 6)
-                    T(free, if (phone) 15 else 13, look.text2, FontWeight.Medium, lh = 1.25f, maxLines = 2)
+                    Planet(look.accent2, (if (phone) 8 else 6) * scale)
+                    T(free, (if (phone) 15 else 13) * scale, look.text2, FontWeight.Medium, lh = 1.25f, maxLines = 2)
                 }
             }
         }
     }
 }
 
-// ---- Vandaag column: date, greeting, situation, day clock, Wat nu? ----------------------------------
+// ---- Nu: the day clock and "Wat nu?", alone and large ----------------------------------------------
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VandaagColumn(day: OrbitDay.Day, next: OrbitDay.Next, nextKey: String?, now: LocalDateTime, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
-    val dial = remember(day, nextKey) { OrbitDay.dial(day.items, day.prefs.sleep, day.prefs.wake, nextKey) }
-    BoxWithConstraints(modifier) {
-        val css = LocalCss.current
-        val phone = maxHeight.value / css >= 560f
-        Column(Modifier.fillMaxWidth()) {
-            T(OrbitDay.eyebrow(day.today), 15, look.text2, FontWeight.Medium, lh = 1.4f)
-            Spacer(Modifier.height(4.px))
-            T(OrbitDay.greeting(now.hour), 30, look.text, FontWeight.SemiBold, lh = 1.1f, ls = -0.01f)
-            Spacer(Modifier.height(16.px))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
-                Chip {
-                    OIcon("clock", 18, look.text)
-                    T(next.situation, 14, look.text, FontWeight.Medium, tnum = true)
-                }
-                Chip {
-                    OIcon("lightning", 18, look.text)
-                    T(OrbitDay.ENERGY_LABEL[next.energy] ?: "", 14, look.text, FontWeight.Medium)
-                }
+fun OrbitNowScreen(docs: SourceDocs, now: LocalDateTime) {
+    OrbitFrame(docs) { look ->
+        val day = remember(docs, now) { OrbitDay.day(docs, now) }
+        val next = remember(docs, now, day) { OrbitDay.next(docs, now, day) }
+        val nextKey = remember(day, next) { OrbitDay.nextItemKey(day.items, next.top) }
+        val dial = remember(day, nextKey) { OrbitDay.dial(day.items, day.prefs.sleep, day.prefs.wake, nextKey) }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.px)) {
+            DayClock(dial, day.nowMin, next.situation, phone = true, scale = 1.5f)
+            Column(Modifier.weight(1f)) {
+                T(OrbitDay.eyebrow(day.today), 17, look.text2, FontWeight.Medium, lh = 1.4f)
+                Spacer(Modifier.height(4.px))
+                T(OrbitDay.greeting(now.hour), 36, look.text, FontWeight.SemiBold, lh = 1.1f, ls = -0.01f)
+                Spacer(Modifier.height(28.px))
+                WatNuCard(next.top)
             }
-            Spacer(Modifier.height(20.px))
-            DayClock(dial, day.nowMin, next.situation, phone, Modifier.align(Alignment.CenterHorizontally))
-            WatNuCard(next.top, Modifier.offset(y = (-24).px))
         }
     }
 }
@@ -457,25 +452,28 @@ private fun VandaagColumn(day: OrbitDay.Day, next: OrbitDay.Next, nextKey: Strin
 private fun WatNuCard(step: OrbitDay.Step?, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     OCard(
-        modifier.fillMaxWidth(), starry = true, gap = 14,
-        padding = Modifier.padding(start = 20.px, end = 20.px, top = 22.px, bottom = 20.px),
+        modifier.fillMaxWidth(), starry = true, gap = 16,
+        padding = Modifier.padding(start = 26.px, end = 26.px, top = 26.px, bottom = 26.px),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
-            OIcon("sparkle", 20, look.accent)
-            T("Wat nu?", 15, look.text, FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+            OIcon("sparkle", 24, look.accent)
+            T("Wat nu?", 18, look.text, FontWeight.SemiBold)
         }
-        if (step == null) return@OCard
-        Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
-            T(step.title, 23, look.text, FontWeight.SemiBold, lh = 1.2f, maxLines = 2)
+        if (step == null) {
+            T("Niets dat nu moet. Geniet ervan.", 26, look.text, FontWeight.SemiBold, lh = 1.2f)
+            return@OCard
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
+            T(step.title, 34, look.text, FontWeight.SemiBold, lh = 1.15f, maxLines = 2)
             val meta = listOfNotNull(step.minutes?.let { OrbitDay.durationLabel(it) }, step.listName).joinToString(" · ")
             if (meta.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                    Planet(step.color?.let { Color(it) } ?: look.accent, 12)
-                    T(meta, 14, look.text2, FontWeight.Medium, tnum = true)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+                    Planet(step.color?.let { Color(it) } ?: look.accent, 14)
+                    T(meta, 17, look.text2, FontWeight.Medium, tnum = true)
                 }
             }
         }
-        if (step.reason.isNotEmpty()) T(step.reason, 14, look.text2, FontWeight.Normal, lh = 1.5f, family = FontFamily.Default, maxLines = 2)
+        if (step.reason.isNotEmpty()) T(step.reason, 16, look.text2, FontWeight.Normal, lh = 1.5f, family = FontFamily.Default, maxLines = 3)
     }
 }
 
@@ -551,7 +549,7 @@ private fun TakenPage(docs: SourceDocs, now: LocalDateTime, ticked: List<String>
         T("Taken", 30, look.text, FontWeight.SemiBold, lh = 1.1f, ls = -0.01f)
         Spacer(Modifier.height(18.px))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
-            planets.forEach { PlanetChip(it, pressed = it.id == "vandaag") }
+            planets.take(4).forEach { PlanetChip(it, pressed = it.id == "vandaag") }
         }
         Spacer(Modifier.height(18.px))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -625,12 +623,14 @@ private fun TaskRow(t: Orbit.Task, done: Boolean, onTick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.px)) {
             T(t.title, 16, if (done) look.text3 else look.text, FontWeight.Medium, maxLines = 1, strike = done)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
+                // Calm: the list and the one fact that matters most (late, a time, or the length).
                 if (t.listName != null) MetaItem(t.listName, dot = t.listColor?.let { Color(it) } ?: look.accent)
-                OrbitDay.overdueLabel(t.overdueDays)?.let { MetaItem(it, icon = "warning-circle", tone = look.danger) }
-                t.dueTime?.let { MetaItem(it, icon = "clock") }
-                t.estimateMin?.takeIf { it > 0 }?.let { MetaItem(OrbitDay.durationLabel(it), icon = "hourglass-medium") }
-                if (t.recurring) MetaItem("Herhaalt", icon = "repeat")
-                if (t.checklistTotal > 0) MetaItem("${t.checklistDone}/${t.checklistTotal}", icon = "list-checks")
+                val late = OrbitDay.overdueLabel(t.overdueDays)
+                when {
+                    late != null -> MetaItem(late, icon = "warning-circle", tone = look.danger)
+                    t.dueTime != null -> MetaItem(t.dueTime, icon = "clock")
+                    (t.estimateMin ?: 0) > 0 -> MetaItem(OrbitDay.durationLabel(t.estimateMin!!), icon = "hourglass-medium")
+                }
             }
         }
         if (t.priority == 1 && !done) OIcon("flag", 18, look.warning)
@@ -650,18 +650,12 @@ private fun MetaItem(text: String, icon: String? = null, dot: Color? = null, ton
 fun OrbitTasksScreen(docs: SourceDocs, now: LocalDateTime, onComplete: (String) -> Unit) {
     val ticked = remember { mutableStateListOf<String>() }
     OrbitFrame(docs) {
-        val day = remember(docs, now) { OrbitDay.day(docs, now) }
-        val next = remember(docs, now, day) { OrbitDay.next(docs, now, day) }
-        val nextKey = remember(day, next) { OrbitDay.nextItemKey(day.items, next.top) }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.px)) {
-            TakenPage(docs, now, ticked, { id ->
-                if (id !in ticked) {
-                    ticked += id
-                    onComplete(id)
-                }
-            }, Modifier.weight(1f).fillMaxHeight())
-            VandaagColumn(day, next, nextKey, now, Modifier.width(400.px).fillMaxHeight())
-        }
+        TakenPage(docs, now, ticked, { id ->
+            if (id !in ticked) {
+                ticked += id
+                onComplete(id)
+            }
+        }, Modifier.fillMaxSize())
     }
 }
 
@@ -678,7 +672,7 @@ fun OrbitPlanScreen(docs: SourceDocs, now: LocalDateTime) {
         val day = remember(docs, now) { OrbitDay.day(docs, now) }
         val next = remember(docs, now, day) { OrbitDay.next(docs, now, day) }
         val nextKey = remember(day, next) { OrbitDay.nextItemKey(day.items, next.top) }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(48.px)) {
+        Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
                     T("Je dag", 30, look.text, FontWeight.SemiBold, lh = 1.1f, ls = -0.01f)
@@ -687,7 +681,7 @@ fun OrbitPlanScreen(docs: SourceDocs, now: LocalDateTime) {
                 if (day.allDay.isNotEmpty()) {
                     Spacer(Modifier.height(14.px))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                        day.allDay.take(3).forEach { o ->
+                        day.allDay.take(2).forEach { o ->
                             Chip {
                                 if (o.icon != null) OIcon(o.icon, 16, Color(o.color)) else Planet(Color(o.color), 10)
                                 T(o.title, 14, look.text, FontWeight.Medium, maxLines = 1)
@@ -706,7 +700,6 @@ fun OrbitPlanScreen(docs: SourceDocs, now: LocalDateTime) {
                     Timeline(day, nextKey, next.situation, now, maxHeight.value / css)
                 }
             }
-            VandaagColumn(day, next, nextKey, now, Modifier.width(400.px).fillMaxHeight())
         }
     }
 }
@@ -739,12 +732,11 @@ private fun Timeline(day: OrbitDay.Day, nextKey: String?, nowMeta: String, now: 
         if (nowIndex == -1) add(Line.Now)
     }
     val fullRow = 59f + 14f
-    val compactRow = 40f + 12f
-    val capFull = floor((height + 14f) / fullRow).toInt().coerceAtLeast(1)
-    val compact = lines.size > capFull * 2
-    val cap = if (compact) floor((height + 12f) / compactRow).toInt().coerceAtLeast(1) else capFull
+    // Calm: full rows only, at most four per column, from just before "Nu".
+    val compact = false
+    val cap = floor((height + 14f) / fullRow).toInt().coerceIn(1, 4)
     val nowAt = lines.indexOf(Line.Now)
-    val start = max(0, min(nowAt - 2, lines.size - cap * 2))
+    val start = max(0, min(nowAt - 1, lines.size - cap * 2))
     val shown = lines.drop(start).take(cap * 2)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.px)) {
         shown.chunked(cap).let { if (it.size == 1) it + listOf(emptyList<Line>()) else it }.forEach { col ->
@@ -754,7 +746,7 @@ private fun Timeline(day: OrbitDay.Day, nextKey: String?, nowMeta: String, now: 
                     val look = LocalLook.current
                     Box(
                         Modifier.padding(start = 17.px, top = 18.px).width(2.px)
-                            .height((col.size * (if (compact) compactRow else fullRow) - (if (compact) 12f else 14f) - 36f).px)
+                            .height((col.size * fullRow - 14f - 36f).px)
                             .drawBehind {
                                 drawLine(
                                     look.accentLine, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), strokeWidth = size.width,
@@ -883,7 +875,7 @@ fun OrbitAgendaScreen(docs: SourceDocs, now: LocalDateTime) {
                     T("${OrbitDay.shortDate(week.days.first())} – ${OrbitDay.shortDate(week.days.last())}", 15, look.text2, FontWeight.Normal, lh = 1.4f)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
-                    week.chips.forEach { c ->
+                    week.chips.take(3).forEach { c ->
                         WeekTag {
                             Planet(c.color?.let { Color(it) } ?: look.accent, 12)
                             T(c.label, 14, look.text, FontWeight.Medium, tnum = true)

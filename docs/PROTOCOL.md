@@ -105,17 +105,19 @@ Alle tijden in epoch-milliseconden tenzij anders vermeld; datums als lokale `YYY
 
 | coll | id | velden (naast id/updatedAt/deletedAt) |
 |---|---|---|
-| `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"` |
+| `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"`; optioneel `sortOrder: number`, `days: [1..7]` (ISO-weekdagen bij `SPECIFIC_DAYS`) |
 | `entries` | uuid | `habitId (uuid van de gewoonte), date: "YYYY-MM-DD", completed, quantityValue: number\|null, notes: string\|null, timestamp` |
 
 Streaks en race-positie rekent elk toestel zelf uit de entries (zelfde regels als `HabitRepository`).
+Het circuit van HabitRacer 2.5 gebruikt `timestamp` (epoch-ms van het afvinken) voor het moment van de dag; een
+entry zonder `timestamp` op de eigen datum telt als 23:59.
 
 ### 6.2 `habitbattle` (volledige sync; Tep beantwoordt checks)
 
 | coll | id | velden |
 |---|---|---|
 | `settings` | `"settings"` | `checksPerDay, windowStart: "HH:MM", windowEnd: "HH:MM", graceMinutes` (alleen het ritme; meldingen/trillen/geluid blijven per toestel) |
-| `habits` | habit-id | `name, question, createdAt, archived` |
+| `habits` | habit-id | `name, question, createdAt, archived`; optioneel `icon` (naam uit Material Symbols, zoals `water_drop`) en `color` (`purple`, `cyan`, `mint`, `lime`, `gold`, `amber`, `pink`, `blue`), zoals in v4. Zonder `icon` kiest Tep er een bij de naam; zonder `color` is hij paars (de standaard van v4) |
 | `days` | `"YYYY-MM-DD"` | `schedule: [minuut-van-de-dag, ...]` (de geheime checkmomenten van die dag) |
 | `checks` | `"YYYY-MM-DD@<minuut>"` | `date, time (minuut), answers: {habitId: "yes"\|"no"\|"skip"}, answeredAt, via: "app"\|"tep"` |
 | `extras` | willekeurig | `date, time, answers, answeredAt` (zelf gestarte extra check) |

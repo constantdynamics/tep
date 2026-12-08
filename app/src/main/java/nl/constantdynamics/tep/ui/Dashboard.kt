@@ -51,6 +51,7 @@ import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.screens.BattleScreen
 import nl.constantdynamics.tep.ui.screens.DhdScreen
 import nl.constantdynamics.tep.ui.screens.OrbitAgendaScreen
+import nl.constantdynamics.tep.ui.screens.OrbitNowScreen
 import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
 import nl.constantdynamics.tep.ui.screens.OrbitTasksScreen
 import nl.constantdynamics.tep.ui.screens.RacerScreen
@@ -63,6 +64,7 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
     val docs = state.docsFor(s.source) ?: return false
     val today = now.toLocalDate()
     return when (s) {
+        Screen.ORBIT_NOW -> true
         Screen.ORBIT_TASKS -> Orbit.todayTasks(docs, today).isNotEmpty()
         Screen.ORBIT_AGENDA -> OrbitDay.week(docs, today).blocks.isNotEmpty()
         Screen.ORBIT_PLAN -> OrbitDay.day(docs, now).items.isNotEmpty()
@@ -135,9 +137,10 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
             if (st.settings.momentsFor(SourceId.ORBIT) && st.settings.weight(SourceId.ORBIT) > 0) {
                 st.docsFor(SourceId.ORBIT)?.let { docs ->
                     when (val soon = Orbit.startingSoon(docs, t)) {
-                        // Je dag shows the appointment ringed, with "Zo meteen" in Wat nu?; the week grid is the fallback.
+                        // Nu shows "Zo meteen" in Wat nu?, Je dag rings it; the week grid is the fallback.
                         is Orbit.Soon.Moment -> if (seen.add("occ@${soon.occ.key}")) {
                             when {
+                                st.settings.screenOn(Screen.ORBIT_NOW) -> go(rotation.jump(Screen.ORBIT_NOW))
                                 st.settings.screenOn(Screen.ORBIT_PLAN) -> go(rotation.jump(Screen.ORBIT_PLAN))
                                 st.settings.screenOn(Screen.ORBIT_AGENDA) -> go(rotation.jump(Screen.ORBIT_AGENDA))
                             }
@@ -207,6 +210,7 @@ private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: Loca
     if (screen == null || docs == null) return Welcome(state)
     val demo = !state.paired(screen.source)
     when (screen) {
+        Screen.ORBIT_NOW -> OrbitNowScreen(docs, now)
         Screen.ORBIT_TASKS -> OrbitTasksScreen(docs, now) { if (!demo) actions.completeTask(it) }
         Screen.ORBIT_AGENDA -> OrbitAgendaScreen(docs, now)
         Screen.ORBIT_PLAN -> OrbitPlanScreen(docs, now)
