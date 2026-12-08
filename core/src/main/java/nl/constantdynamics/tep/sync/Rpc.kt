@@ -79,6 +79,19 @@ open class Rpc(
         }
     }
 
+    // ---- spaces (appsync; only an app makes one, Tep op zak for Tep's own space) ----
+
+    /** Makes a space for [app] with the auth derived from a fresh master key; returns its id. */
+    suspend fun createSpace(auth: String, app: String): String {
+        val res = call("appsync_create_space", args("p_auth" to auth, "p_app" to app)).jsonObject
+        return res.str("space") ?: throw SyncException(SyncException.Kind.SERVER, "Serverfout (geen ruimte)")
+    }
+
+    /** Wipes the cloud copy of a space (everything in it, for every device). */
+    suspend fun deleteSpace(space: String, auth: String) {
+        call("appsync_delete_space", args("p_space" to space, "p_auth" to auth))
+    }
+
     // ---- documents (both protocols) ----
 
     suspend fun check(p: Protocol, space: String, auth: String): JsonObject =

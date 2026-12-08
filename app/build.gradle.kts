@@ -78,6 +78,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.16.0")
@@ -93,8 +94,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // QR scanning (camera) for pairing.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-    // ristretto255 for Orbit's CPace code pairing.
-    implementation("cafe.cryptography:curve25519-elisabeth:0.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

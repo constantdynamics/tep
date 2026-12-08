@@ -56,7 +56,20 @@ object Demo {
         SourceId.HABITRACER -> racer(now)
         SourceId.HABITBATTLE -> battle(now)
         SourceId.DHD -> dhd(now.toLocalDate())
+        SourceId.TEP -> tep()
     }
+
+    /** A few texts for Words of Wisdom (the demo has no photos). */
+    private fun tep(): SourceDocs = SourceDocs(
+        mapOf(
+            "wisdom" to coll(
+                doc("demo-w1", "text" to "Wat je vandaag doet, mag goed genoeg zijn."),
+                doc("demo-w2", "text" to "Rust is ook een vorm van vooruitgang."),
+                doc("demo-w3", "text" to "Klein beginnen is ook beginnen."),
+                doc("demo-w4", "text" to "Je hoeft niet alles vandaag op te lossen. Alleen het volgende stapje."),
+            ),
+        ),
+    )
 
     /** Orbit's own example day (Ochtendroutine, Diepe focus, Tandarts with "Pasje meenemen", Lunch, Sporten …). */
     private fun orbit(now: LocalDateTime): SourceDocs {

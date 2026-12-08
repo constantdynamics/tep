@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import kotlinx.coroutines.delay
+import nl.constantdynamics.tep.ui.TepFonts
 import nl.constantdynamics.tep.R
 import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.sync.SourceDocs
@@ -90,13 +91,7 @@ private object HB {
 }
 
 /** Inter, as Habit Battle v4 bundles it (400 to 800). */
-private val Inter = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
-    Font(R.font.inter_extrabold, FontWeight.ExtraBold),
-)
+private val Inter = TepFonts.Inter
 
 private val NL = Locale.forLanguageTag("nl-NL")
 

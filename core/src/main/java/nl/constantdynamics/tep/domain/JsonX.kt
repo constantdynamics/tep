@@ -27,6 +27,14 @@ fun parseDate(s: String?): LocalDate? = try {
     null
 }
 
+
+private val ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+/** Orbit-style id: prefix + 12 random base-36 characters. */
+fun newId(prefix: String): String {
+    val r = java.security.SecureRandom()
+    return prefix + "-" + (1..12).map { ID_ALPHABET[r.nextInt(36)] }.joinToString("")
+}
 /** "HH:MM" → minutes of the day, null when malformed. */
 fun parseHm(s: String?): Int? {
     val m = Regex("""^(\d{1,2}):(\d{2})$""").find(s ?: return null) ?: return null
@@ -36,11 +44,3 @@ fun parseHm(s: String?): Int? {
 }
 
 fun hm(min: Int): String = "%02d:%02d".format((min / 60) % 24, min % 60)
-
-private val ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"
-
-/** Orbit-style id: prefix + 12 random base-36 characters. */
-fun newId(prefix: String): String {
-    val r = java.security.SecureRandom()
-    return prefix + "-" + (1..12).map { ID_ALPHABET[r.nextInt(36)] }.joinToString("")
-}

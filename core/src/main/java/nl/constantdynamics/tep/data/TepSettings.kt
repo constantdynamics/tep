@@ -12,8 +12,8 @@ import java.time.LocalDateTime
 data class TepSettings(
     /** Seconds per screen. */
     val intervalSec: Int = 180,
-    /** How often each app comes by, 0 (never) … 5 (often), keyed by [SourceId.id]. */
-    val appWeight: Map<String, Int> = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2),
+    /** How often each app comes by, 0 (never) … 5 (often), keyed by [Screen.weightKey]; a missing key uses [DEFAULT_WEIGHTS]. */
+    val appWeight: Map<String, Int> = DEFAULT_WEIGHTS,
     /** Screens switched off ([Screen.name]). */
     val screensOff: Set<String> = emptySet(),
     /** Apps whose important moments may jump to the front ([SourceId.id]). */
@@ -46,11 +46,13 @@ data class TepSettings(
     val pinHash: String? = null,
     val demo: Boolean = false,
 ) {
-    fun weight(s: SourceId) = (appWeight[s.id] ?: 0).coerceIn(0, 5)
+    fun weight(s: SourceId) = weight(s.id)
+    fun weight(key: String) = (appWeight[key] ?: DEFAULT_WEIGHTS[key] ?: 0).coerceIn(0, 5)
     fun screenOn(s: Screen) = s.name !in screensOff
     fun momentsFor(s: SourceId) = s.id in momentsOn
 
-    fun withWeight(s: SourceId, w: Int) = copy(appWeight = appWeight + (s.id to w.coerceIn(0, 5)))
+    fun withWeight(s: SourceId, w: Int) = withWeight(s.id, w)
+    fun withWeight(key: String, w: Int) = copy(appWeight = appWeight + (key to w.coerceIn(0, 5)))
     fun withScreen(s: Screen, on: Boolean) = copy(screensOff = if (on) screensOff - s.name else screensOff + s.name)
     fun withMoments(s: SourceId, on: Boolean) = copy(momentsOn = if (on) momentsOn + s.id else momentsOn - s.id)
 
@@ -85,6 +87,8 @@ data class TepSettings(
     }
 
     companion object {
+        val DEFAULT_WEIGHTS = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2)
+
         fun hashPin(pin: String): String =
             MessageDigest.getInstance("SHA-256").digest("tep-pin:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
     }

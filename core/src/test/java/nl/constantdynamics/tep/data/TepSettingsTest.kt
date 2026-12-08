@@ -1,6 +1,5 @@
 package nl.constantdynamics.tep.data
 
-import nl.constantdynamics.tep.system.Updates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,12 +44,8 @@ class TepSettingsTest {
     }
 
     @Test
-    fun `pin hash and version compare`() {
+    fun `pin hash`() {
         assertEquals(TepSettings.hashPin("1234"), TepSettings.hashPin("1234"))
         assertTrue(TepSettings.hashPin("1234") != TepSettings.hashPin("1235"))
-        assertTrue(Updates.newer("1.0.1", "1.0.0"))
-        assertTrue(Updates.newer("1.10.0", "1.9.3"))
-        assertFalse(Updates.newer("1.0.0", "1.0.0"))
-        assertFalse(Updates.newer("0.9", "1.0.0"))
     }
 }

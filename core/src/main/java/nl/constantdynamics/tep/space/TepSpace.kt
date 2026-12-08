@@ -1,0 +1,269 @@
+package nl.constantdynamics.tep.space
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import nl.constantdynamics.tep.data.TepSettings
+import nl.constantdynamics.tep.domain.b
+import nl.constantdynamics.tep.domain.isLive
+import nl.constantdynamics.tep.domain.l
+import nl.constantdynamics.tep.domain.o
+import nl.constantdynamics.tep.domain.s
+import nl.constantdynamics.tep.feedback.Routine
+import nl.constantdynamics.tep.rotation.Screen
+import nl.constantdynamics.tep.sync.DocCodec
+import nl.constantdynamics.tep.sync.SourceDocs
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Tep's own appsync space (app `tep`, PROTOCOL.md §6.5), shared by the tablet and the phone app Tep op zak.
+ * Both sides read and write these documents through the same end-to-end encrypted sync as the other apps.
+ */
+object TepSpace {
+    const val SETTINGS = "settings"
+    const val WISDOM = "wisdom"
+    const val PHOTOS = "photos"
+    const val COMMANDS = "commands"
+    const val SHOTS = "shots"
+    const val STATUS = "status"
+    const val CLAUDE = "claude"
+
+    const val TABLET = "tablet"
+    const val ROUTINE = "routine"
+
+    const val MAX_WISDOM_CHARS = 500
+    const val MAX_PHOTOS = 60
+    /** A command older than this is ignored (for example one sent while the tablet was off for a week). */
+    const val COMMAND_TTL_MS = 10 * 60_000L
+
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    /** Settings that stay on the tablet: its PIN and demo mode. */
+    private val LOCAL_ONLY = setOf("pinHash", "demo")
+
+    fun newId(): String = UUID.randomUUID().toString()
+
+    private fun base(id: String, prev: JsonObject?, now: Instant) = buildJsonObject {
+        put("id", id)
+        put("updatedAt", DocCodec.stamp(prev?.s("updatedAt"), now))
+        put("deletedAt", JsonNull)
+    }
+
+    private fun JsonObject.plus(extra: JsonObject) = JsonObject(this + extra)
+
+    /** A grave for [prev]: only id and times, so nothing of the content stays on the server. */
+    fun tombstone(prev: JsonObject, now: Instant = Instant.now()): JsonObject {
+        val t = DocCodec.stamp(prev.s("updatedAt"), now)
+        return buildJsonObject {
+            put("id", prev.s("id") ?: "")
+            put("updatedAt", t)
+            put("deletedAt", t)
+        }
+    }
+
+    // ---- settings (both directions) -------------------------------------------------------------
+
+    fun settingsDoc(s: TepSettings, prev: JsonObject?, now: Instant = Instant.now()): JsonObject {
+        val o = json.encodeToJsonElement(TepSettings.serializer(), s).jsonObject
+        return base(TABLET, prev, now).plus(buildJsonObject { put("settings", JsonObject(o - LOCAL_ONLY)) })
+    }
+
+    /** The settings in [docs] laid over [local] (fields it does not know keep their local value), or null when none. */
+    fun settings(docs: SourceDocs, local: TepSettings): TepSettings? {
+        val doc = docs.coll(SETTINGS)[TABLET]?.takeIf { it.isLive() } ?: return null
+        val remote = doc.o("settings") ?: return null
+        val mine = json.encodeToJsonElement(TepSettings.serializer(), local).jsonObject
+        val merged = JsonObject(mine + (remote - LOCAL_ONLY))
+        return try {
+            json.decodeFromJsonElement(TepSettings.serializer(), merged)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // ---- words of wisdom (phone → tablet) ---------------------------------------------------------
+
+    data class Wisdom(val id: String, val text: String, val createdAt: Long)
+
+    fun wisdomDoc(text: String, prev: JsonObject? = null, id: String = prev?.s("id") ?: newId(), now: Instant = Instant.now()): JsonObject =
+        base(id, prev, now).plus(buildJsonObject {
+            put("text", clean(text))
+            put("createdAt", prev?.l("createdAt") ?: now.toEpochMilli())
+        })
+
+    /** One text: trimmed, inner whitespace kept (line breaks are allowed), at most [MAX_WISDOM_CHARS]. */
+    fun clean(text: String): String = text.trim().replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").take(MAX_WISDOM_CHARS)
+
+    /** A pasted list: one text per line; empty lines and list markers ("- ", "• ", "1. ") dropped. */
+    fun splitList(pasted: String): List<String> = pasted.lines()
+        .map { it.trim().replace(Regex("^([-–•*]|\\d{1,3}[.)])\\s+"), "").trim().trim('"', '“', '”', '„') }
+        .filter { it.length >= 2 }
+        .map(::clean)
+        .distinct()
+
+    fun wisdom(docs: SourceDocs): List<Wisdom> = docs.coll(WISDOM).values.filter { it.isLive() }.mapNotNull { d ->
+        val text = d.s("text")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        Wisdom(d.s("id")!!, text, d.l("createdAt") ?: 0)
+    }.sortedByDescending { it.createdAt }
+
+    /**
+     * The text for the [turn]-th time the screen comes by: every text once, in a shuffled order, before any comes
+     * back. The order is fixed per set of texts, so adding one only reshuffles once.
+     */
+    fun pickWisdom(all: List<Wisdom>, turn: Int): Wisdom? {
+        if (all.isEmpty()) return null
+        val seed = all.map { it.id }.sorted().joinToString("|").hashCode()
+        val order = all.sortedBy { (it.id + seed).hashCode() }
+        return order[Math.floorMod(turn, order.size)]
+    }
+
+    // ---- photos (phone → tablet) ------------------------------------------------------------------
+
+    data class Photo(val id: String, val mime: String, val w: Int, val h: Int, val createdAt: Long)
+
+    fun photoDoc(img: ImageCodec.Encoded, id: String = newId(), now: Instant = Instant.now()): JsonObject =
+        base(id, null, now).plus(buildJsonObject {
+            put("mime", img.mime)
+            put("w", img.w)
+            put("h", img.h)
+            put("data", img.base64)
+            put("createdAt", now.toEpochMilli())
+        })
+
+    /** Photos (their data already moved to files on receipt). */
+    fun photos(docs: SourceDocs): List<Photo> = docs.coll(PHOTOS).values.filter { it.isLive() }.mapNotNull { d ->
+        Photo(d.s("id") ?: return@mapNotNull null, d.s("mime") ?: "image/jpeg", d.l("w")?.toInt() ?: 0, d.l("h")?.toInt() ?: 0, d.l("createdAt") ?: 0)
+    }.sortedByDescending { it.createdAt }
+
+    // ---- commands (phone → tablet, done once, then the tablet buries them) ----------------------------
+
+    enum class Kind(val id: String) {
+        /** Show [Command.screen] now. */
+        SHOW("show"),
+        /** Take a picture of the current screen and put it in `shots` under the command's id. */
+        SHOT("shot"),
+        /** Pair an app: [Command.text] is what the phone scanned (a `tep://koppel` link or an Orbit code). */
+        PAIR("pair"),
+        /** Unpair the app [Command.app]. */
+        UNPAIR("unpair"),
+        /** Sync every app now. */
+        SYNC("sync");
+
+        companion object {
+            fun of(id: String?) = entries.firstOrNull { it.id == id }
+        }
+    }
+
+    data class Command(val id: String, val kind: Kind, val at: Long, val screen: Screen?, val app: String?, val text: String?)
+
+    fun commandDoc(kind: Kind, screen: Screen? = null, app: String? = null, text: String? = null, id: String = newId(), now: Instant = Instant.now()): JsonObject =
+        base(id, null, now).plus(buildJsonObject {
+            put("kind", kind.id)
+            put("at", now.toEpochMilli())
+            screen?.let { put("screen", it.name) }
+            app?.let { put("app", it) }
+            text?.let { put("text", it.take(2000)) }
+        })
+
+    /** Commands still to do, oldest first: live, known kind, not older than [COMMAND_TTL_MS] (nor from the future). */
+    fun pendingCommands(docs: SourceDocs, nowMs: Long): List<Command> = docs.coll(COMMANDS).values.filter { it.isLive() }.mapNotNull { d ->
+        val kind = Kind.of(d.s("kind")) ?: return@mapNotNull null
+        val at = d.l("at") ?: return@mapNotNull null
+        if (at < nowMs - COMMAND_TTL_MS || at > nowMs + COMMAND_TTL_MS) return@mapNotNull null
+        Command(d.s("id") ?: return@mapNotNull null, kind, at, d.s("screen")?.let { n -> Screen.entries.firstOrNull { it.name == n } }, d.s("app"), d.s("text"))
+    }.sortedBy { it.at }
+
+    /** Commands that are done, too old or unknown: the tablet buries these. */
+    fun staleCommands(docs: SourceDocs, nowMs: Long): List<JsonObject> {
+        val pending = pendingCommands(docs, nowMs).map { it.id }.toSet()
+        return docs.coll(COMMANDS).values.filter { it.isLive() && it.s("id") !in pending }
+    }
+
+    // ---- screenshots (tablet → phone, for circling on the phone) -----------------------------------------
+
+    data class Shot(val id: String, val screen: Screen?, val at: Long, val w: Int, val h: Int)
+
+    fun shotDoc(commandId: String, img: ImageCodec.Encoded, screen: Screen?, now: Instant = Instant.now()): JsonObject =
+        base(commandId, null, now).plus(buildJsonObject {
+            put("mime", img.mime)
+            put("w", img.w)
+            put("h", img.h)
+            put("data", img.base64)
+            screen?.let { put("screen", it.name) }
+            put("at", now.toEpochMilli())
+        })
+
+    fun shots(docs: SourceDocs): List<Shot> = docs.coll(SHOTS).values.filter { it.isLive() }.mapNotNull { d ->
+        Shot(d.s("id") ?: return@mapNotNull null, d.s("screen")?.let { n -> Screen.entries.firstOrNull { it.name == n } }, d.l("at") ?: 0, d.l("w")?.toInt() ?: 0, d.l("h")?.toInt() ?: 0)
+    }.sortedByDescending { it.at }
+
+    // ---- tablet status (tablet → phone) ----------------------------------------------------------------
+
+    data class AppStatus(val id: String, val paired: Boolean, val lastOk: Long, val error: String?)
+    data class Status(
+        val version: String,
+        val screen: Screen?,
+        val awake: Boolean,
+        val battery: Int?,
+        val charging: Boolean,
+        val apps: List<AppStatus>,
+        val at: Long,
+    )
+
+    fun statusDoc(s: Status, prev: JsonObject?, now: Instant = Instant.now()): JsonObject = base(TABLET, prev, now).plus(buildJsonObject {
+        put("version", s.version)
+        s.screen?.let { put("screen", it.name) }
+        put("awake", s.awake)
+        s.battery?.let { put("battery", it) }
+        put("charging", s.charging)
+        put("apps", buildJsonArray {
+            s.apps.forEach { a ->
+                add(buildJsonObject {
+                    put("id", a.id)
+                    put("paired", a.paired)
+                    put("lastOk", a.lastOk)
+                    a.error?.let { put("error", it) }
+                })
+            }
+        })
+        put("at", s.at)
+    })
+
+    fun status(docs: SourceDocs): Status? {
+        val d = docs.coll(STATUS)[TABLET]?.takeIf { it.isLive() } ?: return null
+        val apps = (d["apps"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            AppStatus(o.s("id") ?: return@mapNotNull null, o.b("paired") ?: false, o.l("lastOk") ?: 0, o.s("error"))
+        } ?: emptyList()
+        return Status(
+            d.s("version") ?: "?", d.s("screen")?.let { n -> Screen.entries.firstOrNull { it.name == n } }, d.b("awake") ?: false,
+            d.l("battery")?.toInt(), d.b("charging") ?: false, apps, d.l("at") ?: 0,
+        )
+    }
+
+    /** Whether two statuses differ in anything but their time (so the tablet only writes when something changed). */
+    fun sameStatus(a: Status?, b: Status): Boolean = a != null && a.copy(at = 0, apps = a.apps.map { it.copy(lastOk = 0) }) ==
+        b.copy(at = 0, apps = b.apps.map { it.copy(lastOk = 0) }) && b.at - a.at < 30 * 60_000L
+
+    // ---- the Claude routine (both directions) --------------------------------------------------------
+
+    fun routineDoc(r: Routine, prev: JsonObject?, now: Instant = Instant.now()): JsonObject = base(ROUTINE, prev, now).plus(buildJsonObject {
+        put("url", r.url.trim())
+        put("token", r.token.trim())
+    })
+
+    fun routine(docs: SourceDocs): Routine? {
+        val d = docs.coll(CLAUDE)[ROUTINE]?.takeIf { it.isLive() } ?: return null
+        return Routine(d.s("url") ?: return null, d.s("token") ?: return null).takeIf { it.valid }
+    }
+
+    /** True when [doc] has the same payload as [prev] (ignoring the times), so a write can be skipped. */
+    fun samePayload(doc: JsonObject, prev: JsonObject?): Boolean =
+        prev != null && prev.isLive() && JsonObject(doc - "updatedAt") == JsonObject(prev - "updatedAt")
+}

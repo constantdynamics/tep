@@ -3,18 +3,6 @@ package nl.constantdynamics.tep.rotation
 import nl.constantdynamics.tep.sync.SourceId
 import kotlin.random.Random
 
-/** Every screen Tep can show. Orbit has four, each showing one thing; the other apps one each. */
-enum class Screen(val source: SourceId, val label: String) {
-    ORBIT_NOW(SourceId.ORBIT, "Orbit · nu"),
-    ORBIT_TASKS(SourceId.ORBIT, "Orbit · taken"),
-    ORBIT_AGENDA(SourceId.ORBIT, "Orbit · week"),
-    ORBIT_PLAN(SourceId.ORBIT, "Orbit · je dag"),
-    RACER(SourceId.HABITRACER, "HabitRacer · circuit"),
-    RACER_STOPWATCH(SourceId.HABITRACER, "HabitRacer · stopwatch"),
-    BATTLE(SourceId.HABITBATTLE, "Habit Battle"),
-    DHD(SourceId.DHD, "Daily Happy Drawing"),
-}
-
 /**
  * The flow of screens: a weighted random order (an app's weight is split over its enabled screens),
  * never the same screen twice in a row and, when there is a choice, not the same app twice in a row.
@@ -88,10 +76,10 @@ class Rotation(private val random: Random = Random.Default, private val maxHisto
          * Screen weights from the settings: each app's slider value (0 = off) is shared out over its enabled
          * screens that have something to show.
          */
-        fun weights(appWeight: Map<SourceId, Int>, enabled: (Screen) -> Boolean, hasContent: (Screen) -> Boolean): Map<Screen, Double> {
+        fun weights(weight: (String) -> Int, enabled: (Screen) -> Boolean, hasContent: (Screen) -> Boolean): Map<Screen, Double> {
             val out = LinkedHashMap<Screen, Double>()
-            for ((source, screens) in Screen.entries.groupBy { it.source }) {
-                val w = appWeight[source] ?: 0
+            for ((key, screens) in Screen.entries.groupBy { it.weightKey }) {
+                val w = weight(key)
                 if (w <= 0) continue
                 val live = screens.filter { enabled(it) && hasContent(it) }
                 for (s in live) out[s] = w.toDouble() / live.size

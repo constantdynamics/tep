@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import nl.constantdynamics.tep.ui.TepFonts
 import nl.constantdynamics.tep.R
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitDay
@@ -187,12 +188,7 @@ private fun look(p: OrbitDay.Prefs): Look {
     )
 }
 
-private val Outfit = FontFamily(
-    Font(R.font.outfit_regular, FontWeight.Normal),
-    Font(R.font.outfit_medium, FontWeight.Medium),
-    Font(R.font.outfit_semibold, FontWeight.SemiBold),
-    Font(R.font.outfit_bold, FontWeight.Bold),
-)
+private val Outfit = TepFonts.Outfit
 
 // ---- kit ----------------------------------------------------------------------------------------
 

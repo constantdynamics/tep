@@ -236,6 +236,29 @@ blobs ≤ 65 536 tekens). Koppelen gaat met Orbit's eigen code (`XXXX-XXXX`, CPa
 daarbij de *responder* (B). Tep schrijft in Orbit alleen `tasks` (afvinken; een herhalende taak krijgt
 net als in Orbit meteen zijn volgende exemplaar).
 
+### 6.5 `tep` (Tep ↔ Tep op zak, beide kanten op)
+
+Tep's eigen ruimte, gedeeld met de telefoon-app **Tep op zak**. Tep op zak maakt de ruimte en toont de QR-code
+(`app=tep`); de tablet scant hem zoals bij de andere apps. Daarna synchroniseren beide toestellen volledig (push,
+pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
+
+| coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
+|---|---|---|---|
+| `settings` | `"tablet"` | `settings`: de instellingen van Tep als JSON (`TepSettings`), zonder `pinHash` en `demo` (die blijven op de tablet). Velden die een toestel niet kent, houden hun eigen waarde | beide |
+| `wisdom` | uuid | `text` (1–500 tekens, regeleinden mogen), `createdAt` | telefoon |
+| `photos` | uuid | `mime: "image/webp"\|"image/jpeg", w, h, data` (base64; langste zijde ≤ 1600 px, ≤ 140 kB, zodat de blob onder 262 144 tekens blijft), `createdAt`. Hoogstens 60 | telefoon, alleen via wifi |
+| `commands` | uuid | `kind: "show"\|"shot"\|"pair"\|"unpair"\|"sync", at` (epoch-ms), en per soort `screen` (naam uit `Screen`, bij `show`), `text` (wat de telefoon scande, bij `pair`: een `tep://koppel`-link of Orbit-code), `app` (bij `unpair`) | telefoon |
+| `shots` | id van het `shot`-commando | `mime, w, h, data` (zoals `photos`), `screen, at`: wat de tablet op dat moment toonde | tablet |
+| `status` | `"tablet"` | `version, screen, awake, battery, charging, apps: [{id, paired, lastOk, error}], at` | tablet |
+| `claude` | `"routine"` | `url` (de fire-URL van de Claude-taak, of alleen `trig_…`), `token` | beide (in de praktijk de telefoon) |
+
+- **Commando's** voert de tablet één keer uit als `at` niet ouder is dan 10 minuten, en daarna begraaft hij ze
+  (grafsteen, zodat bijvoorbeeld de koppelcode van `pair` niet op de server blijft staan). Ouder of onbekend:
+  meteen begraven.
+- **Schermafbeeldingen** (`shots`) begraaft de tablet na een uur; de telefoon gebruikt ze om op te omcirkelen.
+- De **status** schrijft de tablet alleen als er iets veranderd is, en anders hoogstens elk half uur.
+- **Foto's en wijsheden** wissen gebeurt met een grafsteen; de tablet ruimt dan het bestand op.
+
 ## 7. Testwaarden
 
 ```
@@ -249,3 +272,29 @@ link     = tep://koppel?v=1&app=habitracer&s=0f1e2d3c-4b5a-4987-a6b5-c4d3e2f1012
 ```
 
 (`P` is precies `{"c":"habits","d":<doc hierboven>}` met de velden in deze volgorde.)
+
+## 8. Feedback aan Claude (omcirkelen)
+
+Op de tablet (pen-icoon, verschijnt bij aanraken) of in Tep op zak (op een verse schermafbeelding, `shot`) omcirkel
+je dingen in vier kleuren: rood, geel, groen en blauw, met per cirkel een getypte of ingesproken notitie (het
+toestel maakt van spraak tekst; alleen de tekst gaat mee). Daarna tik je op **Stuur naar Claude**.
+
+1. Het toestel tekent de cirkels met hun nummer op de afbeelding (JPEG, langste zijde ≤ 1600 px) en zet die met
+   de cirkels als JSON in de **feedback-inbox**: `tep_feedback_submit(p_space, p_auth, p_read_hash, p_source,
+   p_screen, p_mime, p_image, p_marks)` → `{id}` (migratie `supabase/migrations/20261208150000_tep_feedback.sql`).
+   Alleen een toestel van een `tep`-ruimte mag dat (met de `auth` van die ruimte). Dit deel is bewust **niet**
+   end-to-end versleuteld, zodat Claude het kan lezen; het staat apart van appsync, niemand kan de inbox
+   opvragen, en alles wordt na 7 dagen gewist.
+2. `p_read_hash` = hex(sha256(utf8(token))), met `token` = 32 willekeurige bytes als base64url. Met dat token (en
+   alleen daarmee) haalt Claude dit ene item op: `tep_feedback_fetch(p_id, p_token)` →
+   `{id, createdAt, source, screen, mime, image, marks}`.
+3. Het toestel wekt de Claude-taak (een geplande taak met API-trigger, uit `claude/routine`):
+   `POST <url>` met `Authorization: Bearer <token van de taak>`, `anthropic-version: 2023-06-01`,
+   `anthropic-beta: experimental-cc-routine-2026-04-01` en `{"text": …}`. De tekst noemt de bron, het scherm, per
+   nummer de kleur en de notitie, en hoe het item op te halen is (`Marks.fireText`).
+4. Claude haalt het item op, bekijkt de afbeelding en vraagt per kleur wat er bedoeld wordt, en stelt iets voor.
+
+`marks` = `{v: 1, w, h, screen, marks: [{n, color: "rood"|"geel"|"groen"|"blauw", note, via: "tekst"|"spraak"|"geen",
+box: [x0, y0, x1, y1], points: [[x, y], …]}]}` met coördinaten 0..1 van de afbeelding (hoogstens 12 cirkels,
+60 punten per cirkel, 600 tekens per notitie).
+

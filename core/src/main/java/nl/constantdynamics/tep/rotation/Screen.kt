@@ -1,0 +1,20 @@
+package nl.constantdynamics.tep.rotation
+
+import nl.constantdynamics.tep.sync.SourceId
+
+/**
+ * Every screen Tep can show. Orbit has four, each showing one thing; the other apps one each. Screens with the same
+ * [weightKey] share one "how often" slider; Words of Wisdom and the photo frame each have their own.
+ */
+enum class Screen(val source: SourceId, val label: String, val weightKey: String = source.id) {
+    ORBIT_NOW(SourceId.ORBIT, "Orbit · nu"),
+    ORBIT_TASKS(SourceId.ORBIT, "Orbit · taken"),
+    ORBIT_AGENDA(SourceId.ORBIT, "Orbit · week"),
+    ORBIT_PLAN(SourceId.ORBIT, "Orbit · je dag"),
+    RACER(SourceId.HABITRACER, "HabitRacer · circuit"),
+    RACER_STOPWATCH(SourceId.HABITRACER, "HabitRacer · stopwatch"),
+    BATTLE(SourceId.HABITBATTLE, "Habit Battle"),
+    DHD(SourceId.DHD, "Daily Happy Drawing"),
+    WISDOM(SourceId.TEP, "Words of Wisdom", "wisdom"),
+    PHOTOS(SourceId.TEP, "Fotolijst", "photos"),
+}

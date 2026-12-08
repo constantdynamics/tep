@@ -15,7 +15,10 @@ enum class SourceId(val id: String, val label: String, val protocol: Protocol) {
     ORBIT("orbit", "Orbit", Protocol.ORBIT),
     HABITRACER("habitracer", "HabitRacer", Protocol.APPSYNC),
     HABITBATTLE("habitbattle", "Habit Battle", Protocol.APPSYNC),
-    DHD("dailyhappydrawing", "Daily Happy Drawing", Protocol.APPSYNC);
+    DHD("dailyhappydrawing", "Daily Happy Drawing", Protocol.APPSYNC),
+
+    /** Tep's own space, shared with the phone app Tep op zak (PROTOCOL.md §6.5): settings, texts, photos, commands. */
+    TEP("tep", "Tep op zak", Protocol.APPSYNC);
 
     companion object {
         fun byId(id: String) = entries.firstOrNull { it.id == id }

@@ -292,6 +292,7 @@ class MainActivity : ComponentActivity() {
                     completeTask = { store.completeOrbitTask(it) },
                     answerBattle = { m, a -> store.answerBattle(m, a) },
                     imageFile = { store.imageFile(it) },
+                    photoFile = { store.photoFile(it) },
                     openSettings = { if (s.pinHash != null) askPin = true else showSettings = true },
                     openUpdate = { openUpdate() },
                 ),

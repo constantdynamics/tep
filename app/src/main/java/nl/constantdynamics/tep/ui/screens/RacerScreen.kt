@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
+import nl.constantdynamics.tep.ui.TepFonts
 import nl.constantdynamics.tep.R
 import nl.constantdynamics.tep.racer.CircuitCar
 import nl.constantdynamics.tep.racer.CircuitDayView
@@ -72,12 +73,8 @@ import java.util.Locale
 import kotlin.math.min
 
 /** HabitRacer 2.5's Grand Prix type: Bebas Neue for display text and numbers, Barlow Condensed for the rest. */
-private val Bebas = FontFamily(Font(R.font.bebas_neue_regular, FontWeight.Normal))
-private val Barlow = FontFamily(
-    Font(R.font.barlow_condensed_500, FontWeight.Medium),
-    Font(R.font.barlow_condensed_600, FontWeight.SemiBold),
-    Font(R.font.barlow_condensed_700, FontWeight.Bold),
-)
+private val Bebas = TepFonts.Bebas
+private val Barlow = TepFonts.Barlow
 private val NL = Locale.forLanguageTag("nl-NL")
 
 /**

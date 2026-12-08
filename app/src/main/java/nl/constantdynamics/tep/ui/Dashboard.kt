@@ -51,6 +51,9 @@ import nl.constantdynamics.tep.system.BatteryState
 import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.screens.BattleScreen
 import nl.constantdynamics.tep.ui.screens.DhdScreen
+import nl.constantdynamics.tep.ui.screens.PhotoScreen
+import nl.constantdynamics.tep.ui.screens.WisdomScreen
+import nl.constantdynamics.tep.space.TepSpace
 import nl.constantdynamics.tep.ui.screens.OrbitAgendaScreen
 import nl.constantdynamics.tep.ui.screens.OrbitNowScreen
 import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
@@ -74,6 +77,8 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.RACER_STOPWATCH -> RacerStopwatch.running(docs).isNotEmpty()
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
+        Screen.WISDOM -> TepSpace.wisdom(docs).isNotEmpty()
+        Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).isNotEmpty()
     }
 }
 
@@ -81,6 +86,7 @@ class DashboardActions(
     val completeTask: (String) -> Unit,
     val answerBattle: (Int, Map<String, String>) -> Unit,
     val imageFile: (String) -> File?,
+    val photoFile: (String) -> File?,
     val openSettings: () -> Unit,
     val openUpdate: () -> Unit,
 )
@@ -98,9 +104,9 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     // Weights only change when data or settings do; checked once a minute via `now`.
     val weights = remember(state.docs, state.settings, state.links, state.imagesRev, now.toLocalDate(), now.hour, now.minute / 10) {
         val enabled = { s: Screen -> settings.screenOn(s) }
-        val w = Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { hasContent(state, it, now, actions.imageFile) }
+        val w = Rotation.weights(settings::weight, enabled) { hasContent(state, it, now, actions.imageFile) }
         // Nothing has content: still show the enabled screens of paired apps (with their quiet empty state).
-        w.ifEmpty { Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { state.docsFor(it.source) != null } }
+        w.ifEmpty { Rotation.weights(settings::weight, enabled) { state.docsFor(it.source) != null } }
     }
     val latestWeights by rememberUpdatedState(weights)
 
@@ -221,6 +227,8 @@ private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: Loca
         Screen.RACER_STOPWATCH -> RacerStopwatchScreen(docs, now)
         Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
         Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)
+        Screen.WISDOM -> WisdomScreen(docs, turn)
+        Screen.PHOTOS -> PhotoScreen(docs, turn, state.imagesRev, actions.photoFile)
     }
 }
 
