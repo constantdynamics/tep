@@ -57,6 +57,7 @@ object TabletChoices {
         Weight(SourceId.HABITRACER.id, SourceId.HABITRACER.label, SourceId.HABITRACER),
         Weight(SourceId.HABITBATTLE.id, SourceId.HABITBATTLE.label, SourceId.HABITBATTLE),
         Weight(SourceId.DHD.id, SourceId.DHD.label, SourceId.DHD),
+        Weight(SourceId.POWERBOOSTER.id, SourceId.POWERBOOSTER.label, SourceId.POWERBOOSTER),
         Weight(Screen.WISDOM.weightKey, Screen.WISDOM.label, SourceId.TEP, Screen.WISDOM),
         Weight(Screen.PHOTOS.weightKey, Screen.PHOTOS.label, SourceId.TEP, Screen.PHOTOS),
         Weight(Screen.TIJDLIJN.weightKey, Screen.TIJDLIJN.label, SourceId.TEP, Screen.TIJDLIJN),
@@ -101,9 +102,13 @@ fun TabletSettingsScreen(s: TepSettings, shared: Boolean, onBack: () -> Unit, up
                     if (screens.size > 1) screens.forEach { sc ->
                         Toggle(sc.label.substringAfter("· "), null, s.screenOn(sc)) { v -> update { it.withScreen(sc, v) } }
                     }
-                    if (w.source == SourceId.ORBIT || w.source == SourceId.HABITBATTLE) {
+                    if (w.source == SourceId.ORBIT || w.source == SourceId.HABITBATTLE || w.source == SourceId.POWERBOOSTER) {
                         Toggle(
-                            if (w.source == SourceId.ORBIT) "Afspraak of taak over 10 min naar voren" else "Verrassingscheck naar voren",
+                            when (w.source) {
+                                SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
+                                SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
+                                else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
+                            },
                             null, s.momentsFor(w.source),
                         ) { v -> update { it.withMoments(w.source, v) } }
                     }

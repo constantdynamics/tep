@@ -48,6 +48,11 @@ object Styles {
     /** Daily Happy Drawing: night purple with magenta and cyan. */
     val Dhd = AppStyle(bg = Color(0xFF0A0513), card = Color(0xFF170A2C), accent = Color(0xFFC94BB0), accent2 = Color(0xFF5DBFC6))
 
+    /** Power Booster: the warm "Gloed" style of the app (amber on dark brown), dimmed for a screen that is on all day. */
+    val PowerBooster = AppStyle(
+        bg = Color(0xFF0E0A08), card = Color(0xFF1C1511), accent = Color(0xFFE09A3A), accent2 = Color(0xFFD96A3C),
+        text = Color(0xFFE6DACD), dim = Color(0xFFA39484), good = Color(0xFF78BB89),
+    )
     /** Tep's own screens (Words of Wisdom, the photo frame): night blue with a warm gold, like a sunrise. */
     val Sunrise = AppStyle(bg = Color(0xFF07070C), card = Color(0xFF17121F), accent = Color(0xFFE8B25F), accent2 = Color(0xFFF3E9D7))
 
@@ -62,6 +67,7 @@ object Styles {
         SourceId.HABITRACER -> Racer
         SourceId.HABITBATTLE -> Battle
         SourceId.DHD -> Dhd
+        SourceId.POWERBOOSTER -> PowerBooster
         SourceId.TEP -> Sunrise
     }
 }

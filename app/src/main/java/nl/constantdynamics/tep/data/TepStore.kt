@@ -38,6 +38,13 @@ import nl.constantdynamics.tep.sync.SourceId
 import nl.constantdynamics.tep.sync.SourceSync
 import nl.constantdynamics.tep.sync.SpaceKeys
 import nl.constantdynamics.tep.sync.SyncException
+import nl.constantdynamics.tep.sync.lan.PbExchange
+import nl.constantdynamics.tep.sync.lan.PbLan
+import nl.constantdynamics.tep.sync.lan.TabletAction
+import nl.constantdynamics.tep.domain.PowerBooster
+import nl.constantdynamics.tep.BuildConfig
+import kotlinx.coroutines.runBlocking
+import java.util.UUID
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.time.Instant
@@ -92,7 +99,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     val host = TepHost(this, scope)
 
     fun load() {
-        val settings = files.read("settings.json", TepSettings.serializer()) ?: TepSettings()
+        val settings = (files.read("settings.json", TepSettings.serializer()) ?: TepSettings()).withNewApps()
         val links = (files.read("links.json", linkSer) ?: emptyMap()).mapNotNull { (k, v) -> SourceId.byId(k)?.let { it to v } }.toMap()
         val docs = links.keys.associateWith { files.read(docsFile(it), SourceDocs.serializer()) ?: SourceDocs() }
         _state.value = TepState(settings, links, docs, emptyMap())
@@ -146,10 +153,12 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
 
     /** Sync every paired app (push own writes, pull news). Errors are kept per app, never thrown. */
     suspend fun syncAll(forceFull: Boolean = false) {
-        for (s in _state.value.links.keys) syncOne(s, forceFull)
+        for (s in _state.value.links.keys) if (s.viaServer) syncOne(s, forceFull)
     }
 
     suspend fun syncOne(source: SourceId, forceFull: Boolean = false): Unit = withContext(Dispatchers.IO) {
+        // Power Booster is never pulled: the phone comes to Tep (handleLan).
+        if (!source.viaServer) return@withContext
         val link = _state.value.links[source] ?: return@withContext
         setStatus(source) { it.copy(syncing = true) }
         try {
@@ -340,6 +349,11 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
      */
     suspend fun restoreLink(l: TepSpace.SavedLink) = withContext(Dispatchers.IO) {
         if (_state.value.paired(l.source)) return@withContext
+        if (!l.source.viaServer) {
+            // Power Booster: no server to ask; the room must belong to the key.
+            if (runCatching { PbLan.keys(l.master).room }.getOrNull() != l.space) throw PairException("deze koppeling klopt niet; koppel opnieuw met een QR-code")
+            return@withContext saveLink(l.source, l.space, l.master)
+        }
         val keys = SpaceKeys.derive(l.source.protocol, l.master)
         val res = try {
             rpc.check(l.source.protocol, l.space, keys.auth)
@@ -370,9 +384,59 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             persist(source)
         }
         if (source != SourceId.TEP) host.linkSaved(TepSpace.SavedLink(source, space, master))
-        syncOne(source, forceFull = true)
+        if (source.viaServer) syncOne(source, forceFull = true)
         if (source == SourceId.TEP) host.onPaired()
     }
+
+    // ---- Power Booster (home network, docs/PROTOCOL.md §9) ------------------------------------------
+
+    suspend fun pairLan(link: Scanned.LanLink) = withContext(Dispatchers.IO) {
+        saveLink(SourceId.POWERBOOSTER, PbLan.keys(link.master).room, link.master)
+    }
+
+    /** One request from Power Booster on the phone (called on the server's own thread). */
+    fun handleLan(path: String, body: String): Pair<Int, String> {
+        if (path != PbLan.PATH) return 404 to """{"error":"not-found"}"""
+        return runBlocking {
+            lock.withLock {
+                val st = _state.value
+                val link = st.links[SourceId.POWERBOOSTER]
+                val docs = st.docs[SourceId.POWERBOOSTER] ?: SourceDocs()
+                val r = PbExchange.handle(body, link?.master, link?.cursor ?: 0, PowerBooster.actions(docs), BuildConfig.VERSION_NAME)
+                val u = r.update
+                if (u != null && link != null) {
+                    val now = System.currentTimeMillis()
+                    _state.update { cur ->
+                        val d = cur.docs[SourceId.POWERBOOSTER] ?: SourceDocs()
+                        val colls = d.docs.toMutableMap()
+                        u.day?.let { colls[PowerBooster.DAY] = mapOf("today" to PowerBooster.dayDoc(it, now)) }
+                        colls[PowerBooster.ACTIONS] = d.coll(PowerBooster.ACTIONS) - u.acked.toSet()
+                        val outbox = d.outbox - u.acked.map { "${PowerBooster.ACTIONS}/$it" }.toSet()
+                        cur.copy(
+                            links = cur.links + (SourceId.POWERBOOSTER to link.copy(cursor = u.seq)),
+                            docs = cur.docs + (SourceId.POWERBOOSTER to SourceDocs(colls, outbox)),
+                            status = cur.status + (SourceId.POWERBOOSTER to SourceStatus(lastOk = now)),
+                        )
+                    }
+                    persist(SourceId.POWERBOOSTER)
+                }
+                r.code to r.body
+            }
+        }
+    }
+
+    /** A tap on the Power Booster screen: shown at once, sent to the phone when it next comes by. */
+    fun pbAction(type: String, momentId: String, minutes: Int = 0, choiceId: String? = null) {
+        val day = _state.value.docs[SourceId.POWERBOOSTER]?.let { PowerBooster.day(it) } ?: return
+        val a = TabletAction(UUID.randomUUID().toString(), type, momentId, day.date, minutes, choiceId, System.currentTimeMillis())
+        write(SourceId.POWERBOOSTER, listOf(PowerBooster.ACTIONS to PowerBooster.actionDoc(a)))
+    }
+
+    /**
+     * Undo a tick. Always sent as its own step (never by dropping the tick): the phone may already have the tick,
+     * and applying both in order gives the right result either way.
+     */
+    fun pbUndo(momentId: String) = pbAction("undo", momentId)
 
     fun unpair(source: SourceId) {
         // Unpaired on purpose: the space no longer keeps this app for a new tablet either.
