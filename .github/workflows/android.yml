@@ -24,34 +24,15 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon :core:testDebugUnitTest :app:testDebugUnitTest :zak:testDebugUnitTest
 
-      - name: Release key (from repository secrets, when set)
-        env:
-          KEYSTORE_B64: ${{ secrets.TEP_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tep-release.jks"
-            echo "TEP_KEYSTORE_FILE=$RUNNER_TEMP/tep-release.jks" >> "$GITHUB_ENV"
-            echo "TEP_SIGNED=own" >> "$GITHUB_ENV"
-          else
-            echo "TEP_SIGNED=temporary" >> "$GITHUB_ENV"
-            echo "::warning::No TEP_KEYSTORE_B64 secret: this APK is signed with a temporary key (see README, 'Ondertekenen')."
-          fi
-
-      - name: Build APKs (the tablet and Tep op zak)
-        env:
-          TEP_KEYSTORE_PASSWORD: ${{ secrets.TEP_KEYSTORE_PASSWORD }}
-          TEP_KEY_ALIAS: ${{ secrets.TEP_KEY_ALIAS || 'tep' }}
-          TEP_KEY_PASSWORD: ${{ secrets.TEP_KEY_PASSWORD || secrets.TEP_KEYSTORE_PASSWORD }}
+      # Branches and pull requests never see the signing key: this build is signed with a temporary key, to test.
+      - name: Build APKs (the tablet and Tep op zak, temporary key)
         run: |
           ./gradlew --no-daemon :app:assembleRelease :zak:assembleRelease
           VERSION=$(sed -n 's/^val tepVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
           ZAK=$(sed -n 's/^val zakVersionName = "\(.*\)"/\1/p' zak/build.gradle.kts)
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION.apk"
-          cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK.apk"
-          echo "$VERSION" > out/version.txt
-          echo "$ZAK" > out/zak-version.txt
-          echo "$TEP_SIGNED" > out/signed.txt
+          cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION-test.apk"
+          cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK-test.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -59,37 +40,96 @@ jobs:
           path: out/
           retention-days: 7
 
-  # A new version on the default branch becomes a GitHub release with the APK (own key only); Tep's update icon looks there.
+  # A new version on the default branch becomes a GitHub release with the APKs, signed with the own key; Tep's update
+  # icon looks there. The key lives only in the environment "release", which only the default branch may use
+  # (Settings -> Environments), so no other branch, pull request or changed workflow can read it.
   # Tep op zak (the phone app) rides along in the same release, uploaded after the tablet's APK: Tep 1.3 and older
   # take the first APK of the latest release. A new Tep op zak version goes out with the next Tep version.
   release:
     needs: build
-    if: (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) || github.event_name == 'workflow_dispatch'
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # SHA-256 of Tep's own signing certificate. A release signed with anything else could not be installed over Tep.
+      TEP_CERT_SHA256: 190cd2fe9675eeea9fd94d1572cbee2ce0607ac9c3dd0691812a3acb94aeee3e
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: tep-apk
-          path: out
+      - uses: actions/checkout@v4
 
-      - name: Publish release (once per version)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: New version?
+        id: version
         run: |
-          VERSION=$(cat out/version.txt)
-          ZAK=$(cat out/zak-version.txt)
-          # Only a build signed with the own key becomes a release: a temporary key cannot be updated over.
-          if [ "$(cat out/signed.txt)" = "temporary" ]; then
-            echo "::warning::No release of v$VERSION: no TEP_KEYSTORE_B64 secret. Set the secrets (README, 'Ondertekenen') and run this workflow again."
-            exit 0
-          fi
+          VERSION=$(sed -n 's/^val tepVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          ZAK=$(sed -n 's/^val zakVersionName = "\(.*\)"/\1/p' zak/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "zak=$ZAK" >> "$GITHUB_OUTPUT"
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "Release v$VERSION already exists; nothing to do."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release key (from the environment "release")
+        id: key
+        if: steps.version.outputs.new == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.TEP_KEYSTORE_B64 }}
+          TEP_KEYSTORE_PASSWORD: ${{ secrets.TEP_KEYSTORE_PASSWORD }}
+        run: |
+          # Only the own key makes a release: a temporary key cannot be updated over.
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$TEP_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::No release of v${{ steps.version.outputs.version }}: TEP_KEYSTORE_B64 and TEP_KEYSTORE_PASSWORD are not set in the environment \"release\" (README, 'Ondertekenen'). Set them and run this workflow again."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tep-release.jks"
+          echo "TEP_KEYSTORE_FILE=$RUNNER_TEMP/tep-release.jks" >> "$GITHUB_ENV"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.key.outputs.ok == 'true'
+
+      - name: Build signed APKs
+        if: steps.key.outputs.ok == 'true'
+        env:
+          TEP_KEYSTORE_PASSWORD: ${{ secrets.TEP_KEYSTORE_PASSWORD }}
+          TEP_KEY_ALIAS: ${{ secrets.TEP_KEY_ALIAS || 'tep' }}
+          TEP_KEY_PASSWORD: ${{ secrets.TEP_KEY_PASSWORD || secrets.TEP_KEYSTORE_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZAK: ${{ steps.version.outputs.zak }}
+        run: |
+          ./gradlew --no-daemon :app:assembleRelease :zak:assembleRelease
+          rm -f "$TEP_KEYSTORE_FILE"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION.apk"
+          cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK.apk"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          for apk in out/*.apk; do
+            CERT=$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            if [ "$CERT" != "$TEP_CERT_SHA256" ]; then
+              echo "::error::$apk is signed with $CERT, not with Tep's own key. No release."
+              exit 1
+            fi
+          done
+          echo "Both APKs are signed with Tep's own key."
+
+      - name: Publish release
+        if: steps.key.outputs.ok == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ZAK: ${{ steps.version.outputs.zak }}
+        run: |
           NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk."
           gh release create "v$VERSION" "out/tep-$VERSION.apk" --target "$GITHUB_SHA" --title "Tep $VERSION" --notes "$NOTES"
           gh release upload "v$VERSION" "out/tep-op-zak-$ZAK.apk"

@@ -188,10 +188,13 @@ Zie [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 Android installeert een update alleen over de vorige heen als beide met dezelfde sleutel zijn ondertekend. Tep en
 Tep op zak gebruiken dezelfde sleutel.
 
-- Elke push wordt in GitHub Actions getest en gebouwd. Komt er op de hoofdbranch een nieuwe `tepVersionName`
-  (in `app/build.gradle.kts`), dan wordt dat vanzelf een release met beide APK's, **maar alleen met de eigen
-  sleutel**. Zonder sleutel bouwt hij wel (met een tijdelijke sleutel, om te testen), maar komt er geen release.
-  Zet dan de secrets hieronder en start de workflow opnieuw: Actions → Android → *Run workflow*.
+- Elke push wordt in GitHub Actions getest en gebouwd, met een tijdelijke sleutel (om te testen). Komt er op de
+  hoofdbranch een nieuwe `tepVersionName` (in `app/build.gradle.kts`), dan bouwt een aparte stap beide APK's
+  opnieuw **met de eigen sleutel**, controleert dat ze echt met die sleutel zijn ondertekend, en zet ze in een
+  release. Zonder sleutel komt er geen release: zet dan de secrets hieronder en start de workflow opnieuw: Actions
+  → Android → *Run workflow*.
+- De sleutel staat alleen in de beschermde omgeving `release`, en die mag alleen de hoofdbranch gebruiken. Een
+  andere branch, een pull request of een aangepaste workflow op een andere branch kan er dus niet bij.
 - De sleutel maak je één keer op je eigen computer, met `keytool` (zit bij Java en bij Android Studio):
 
   ```
@@ -200,12 +203,17 @@ Tep op zak gebruiken dezelfde sleutel.
 
   Het vraagt twee keer een wachtwoord. Bewaar `tep-release.jks` en dat wachtwoord goed (bijvoorbeeld in je
   wachtwoordkluis): zonder kan er nooit meer een update over Tep heen.
-- Zet daarna eenmalig twee repository-secrets (Settings → Secrets and variables → Actions → *New repository
-  secret*):
-  - `TEP_KEYSTORE_B64`: de keystore in base64. Op een Mac kopieert `base64 -i tep-release.jks | pbcopy` hem naar
-    het klembord; op Windows (PowerShell)
-    `[Convert]::ToBase64String([IO.File]::ReadAllBytes("tep-release.jks")) | Set-Clipboard`;
-  - `TEP_KEYSTORE_PASSWORD`: het wachtwoord;
-  - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD` (standaard hetzelfde wachtwoord).
+- Zet daarna eenmalig de omgeving en twee secrets klaar:
+  1. Settings → Environments → **release** (bestaat hij nog niet, dan *New environment* met die naam).
+  2. Bij *Deployment branches and tags*: kies *Selected branches and tags* → *Add deployment branch or tag rule*
+     → de naam van de hoofdbranch (`claude/vibrant-allen-1k3noa`).
+  3. Bij *Environment secrets* → *Add environment secret*:
+     - `TEP_KEYSTORE_B64`: de keystore in base64. Op een Mac kopieert `base64 -i tep-release.jks | pbcopy` hem
+       naar het klembord; op Windows (PowerShell)
+       `[Convert]::ToBase64String([IO.File]::ReadAllBytes("tep-release.jks")) | Set-Clipboard`;
+     - `TEP_KEYSTORE_PASSWORD`: het wachtwoord;
+     - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD` (standaard hetzelfde wachtwoord).
+  4. Staan dezelfde secrets nog als *repository secret* (Settings → Secrets and variables → Actions)? Verwijder
+     ze daar, anders kan elke branch er nog bij.
 - Tep 1.3.0 en ouder zijn met een tijdelijke sleutel ondertekend. Van daar naar 1.4.0 verwijder je Tep eerst en
   koppel je daarna opnieuw; dat is eenmalig.
