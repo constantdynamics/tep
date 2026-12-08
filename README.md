@@ -83,7 +83,7 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | App | Op de telefoon | Op de tablet |
 |---|---|---|
 | Orbit (vanaf 2.1) | Meer → *Apparaten koppelen* → *Toon mijn QR-code* | Tandwiel → *Koppelen met QR-code*, of typ de code van 8 tekens |
-| HabitRacer | Dashboard → tablet-icoon → *Zet in de cloud* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| HabitRacer (vanaf 2.6) | Instellingen → blok *Tep* → *Koppel met Tep* → *Zet in de cloud* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Habit Battle | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
