@@ -134,24 +134,65 @@ Wat Tep daarmee doet in het circuit:
 
 ### 6.2 `habitbattle` (volledige sync; Tep beantwoordt checks)
 
-| coll | id | velden |
-|---|---|---|
-| `settings` | `"settings"` | `checksPerDay, windowStart: "HH:MM", windowEnd: "HH:MM", graceMinutes` (alleen het ritme; meldingen/trillen/geluid blijven per toestel) |
-| `habits` | habit-id | `name, question, createdAt, archived`; optioneel `icon` (naam uit Material Symbols, zoals `water_drop`) en `color` (`purple`, `cyan`, `mint`, `lime`, `gold`, `amber`, `pink`, `blue`), zoals in v4. Zonder `icon` kiest Tep er een bij de naam; zonder `color` is hij paars (de standaard van v4) |
-| `days` | `"YYYY-MM-DD"` | `schedule: [minuut-van-de-dag, ...]` (de geheime checkmomenten van die dag) |
-| `checks` | `"YYYY-MM-DD@<minuut>"` | `date, time (minuut), answers: {habitId: "yes"\|"no"\|"skip"}, answeredAt, via: "app"\|"tep"` |
-| `extras` | willekeurig | `date, time, answers, answeredAt` (zelf gestarte extra check) |
-| `legacy` | `"legacy"` | `legacy: {...}` (gemigreerde v2-geschiedenis, ongewijzigd) |
+Habit Battle spreekt dit vanaf v4.4.0. De koppeling staat in de app standaard uit en gaat aan via
+*Instellingen → Tep-dashboard → Koppelen met Tep → Toon QR-code*; de app synct alleen via wifi.
+De volledige beschrijving aan de kant van de app staat in `docs/TEP-KOPPELING.md` van
+`constantdynamics/habitbattle`.
+
+| coll | id | richting | velden |
+|---|---|---|---|
+| `settings` | `"settings"` | beide | `checksPerDay, windowStart: "HH:MM", windowEnd: "HH:MM", graceMinutes` (alleen het ritme; meldingen/trillen/geluid blijven per toestel) |
+| `habits` | habit-id | beide | `name, question, createdAt, archived`; optioneel `icon` (naam uit Material Symbols, zoals `water_drop`), `color` (`purple`, `cyan`, `mint`, `lime`, `gold`, `amber`, `pink`, `blue`), `days` en `frequency` (zie hieronder). Zonder `icon` kiest Tep er een bij de naam; zonder `color` is hij paars (de standaard van v4) |
+| `days` | `"YYYY-MM-DD"` | beide | `schedule: [minuut-van-de-dag, ...]` (de geheime checkmomenten van die dag); optioneel `asks: {"<minuut>": [habit-id, ...]}` |
+| `checks` | `"YYYY-MM-DD@<minuut>"` | beide | `date, time (minuut), answers: {habitId: "yes"\|"no"\|"skip"}, answeredAt, via: "app"\|"tep"` |
+| `extras` | willekeurig | beide | `date, time, answers, answeredAt` (zelf gestarte extra check) |
+| `pauses` | uuid | beide | `startDate: "YYYY-MM-DD", endDate: "YYYY-MM-DD"\|null` |
+| `legacy` | `"legacy"` | app → Tep | `legacy: {...}` (gemigreerde v2-geschiedenis, ongewijzigd) |
+| `records` | sleutel | app → Tep | `title, text, value, brokenOn, habitId` |
+| `moments` | `ingehaald`, `besteweek` of `record` | app → Tep | `title, date` |
+
+Optionele velden (v4.4):
+
+- **`habits.days`**: de weekdagen waarop de gewoonte meedoet, `[1..7]` met 1 = maandag (ISO). Ontbreekt het
+  veld, dan verandert er niets; een nieuwe gewoonte doet alle dagen mee. Op een dag die er niet in staat, doet
+  de gewoonte niet mee: geen vraag, geen score.
+- **`habits.frequency`**: `100`, `75`, `50` of `25` (procent van de checks van een dag waarin de gewoonte
+  gevraagd wordt). Ontbreekt het of is het iets anders, dan geldt `100`.
+- **`days.asks`**: per checkmoment de gewoontes die dan gevraagd worden, in de volgorde van de gewoontes.
+  Ontbreekt `asks` (of een minuut erin), dan worden alle gewoontes van die dag gevraagd. Wie het schema maakt,
+  kiest `asks` zoals `DayPlanner`: eerst de tijden met `generateTimes`, dan per gewoonte
+  `checksForFrequency(n, frequency)` willekeurige tijden (`n` als `frequency ≥ 100`, anders
+  `max(1, round(n × frequency / 100))`, hooguit `n`; halven naar boven), en tijden zonder gewoonte vallen weg.
+- **`pauses`**: een pauze geldt van `startDate` tot en met `endDate`; `endDate: null` is "tot je hervat".
+  Op een pauzedag zijn er geen checks en blijft de streak staan. Een grafsteen betekent: de pauze is weg.
+- **`records`** (sleutels `best_day`, `best_week`, `streak_overall`, `checks_in_row` en
+  `streak_habit:<habit-id>`) en **`moments`** (`ingehaald`, `besteweek`, `record`) zijn alleen ter
+  informatie; de app is de bron en negeert wat Tep erin zou schrijven. Tep toont ze (nog) niet.
 
 Regels:
 
-- Een gepland moment is **gedaan** als er een `checks`-document voor `datum@minuut` is, **gemist** als dat
-  er niet is en `nu > minuut + graceMinutes` (of de dag voorbij is), anders **open**.
+- Een gepland moment is **gedaan** als er een levend `checks`-document voor `datum@minuut` is, **gemist** als
+  dat er niet is en `nu > minuut + graceMinutes` (of de dag voorbij is), anders **open**. Een grafsteen op een
+  check zet het moment dus terug op open of gemist.
 - Dagscores en streaks tellen *alle* `checks` en `extras` van een datum, ook als een check bij een
-  schema hoort dat later door een ander toestel is vervangen.
-- Wie een dag als eerste nodig heeft (app of Tep) en na een pull nog geen `days`-document vindt, maakt het
-  schema aan met het algoritme van `scheduler.js` (`generateTimes`, gestratificeerd; halverwege de dag
-  alleen het resterende deel naar rato) en duwt het.
+  schema hoort dat later door een ander toestel is vervangen; antwoorden van een verwijderde gewoonte
+  tellen niet meer mee.
+- Per ronde eerst trekken, dan duwen.
+- **`days`**: de app duwt zijn eigen plan. Staat er al een plan van Tep op de server en heeft de app voor die
+  dag nog niets gestuurd, dan neemt de app dat over; een nieuwer plan van Tep neemt hij ook over.
+  Beantwoorde checks blijven altijd staan. Er komt alleen een `days`-document voor een datum met checks: wie
+  een dag als eerste nodig heeft (app of Tep) en na een pull nog geen document vindt, plant de dag zoals
+  hierboven (halverwege de dag alleen het resterende deel, naar rato) en duwt het, behalve op een pauzedag of
+  als er die dag geen gewoontes meedoen.
+- `days` en `settings` krijgen nooit een grafsteen; een binnenkomende grafsteen wordt genegeerd.
+- `checks`: alleen afgeronde checks gaan over de lijn, met `via: "app"` of `via: "tep"`. Een check
+  `via: "tep"` rondt in de app de check af en haalt de melding op de telefoon stil weg. Tep beantwoordt
+  alleen de gewoontes uit `asks`.
+- `habits`: een grafsteen betekent definitief verwijderen, met de hele geschiedenis.
+- `settings` van Tep neemt de app over zonder vandaag opnieuw te plannen.
+- `legacy`, `records` en `moments` gaan alleen van de app naar Tep. Onbekende velden van Tep negeert de app.
+- **Wanneer**: de app synct bij elke wijziging (1,5 s uitgesteld), elke 15 minuten, en elke minuut zolang
+  er een check open staat. Tep synct op zijn eigen ritme en daarbij elke minuut zolang er een check open staat.
 
 ### 6.3 `dailyhappydrawing` (alleen van de app naar Tep; nooit tekst of audio)
 

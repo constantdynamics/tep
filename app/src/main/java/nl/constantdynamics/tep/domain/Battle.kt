@@ -17,7 +17,12 @@ import kotlin.random.Random
 /**
  * Read model of Habit Battle (PROTOCOL.md §6.2), with the rules of its scheduler.js and stats.js:
  * a planned moment is done when a `checks/<date>@<minute>` doc exists, missed after minute + grace, else open.
- * Tallies count every check and extra of a date, plus the migrated legacy history.
+ * Tallies count every check and extra of a date, plus the migrated legacy history, for the habits that still exist.
+ *
+ * Habit Battle v4.4 adds (all optional): a habit's `days` (ISO weekdays it takes part on) and `frequency` (the share
+ * of the checks it is asked in, 100/75/50/25), `days.asks` (per planned minute the habits that check asks, in order)
+ * and `pauses` (no checks from `startDate` up to and including `endDate`, or until resumed). Its `DayPlanner` decides
+ * who is asked; Tep follows `asks` and, planning a day itself, assigns them the same way.
  */
 object Battle {
     data class Settings(val checksPerDay: Int, val windowStart: Int, val windowEnd: Int, val graceMinutes: Int)
@@ -56,16 +61,26 @@ object Battle {
         "gold" to 0xFFFFD60A, "amber" to 0xFFFFB020, "pink" to 0xFFFF3D7F, "blue" to 0xFF5B8CFF,
     )
 
+    /** v4.4 `pauses`: no checks from [start] up to and including [end] (null: until resumed). */
+    data class Pause(val start: LocalDate, val end: LocalDate?) {
+        fun covers(date: LocalDate): Boolean = !date.isBefore(start) && (end == null || !date.isAfter(end))
+    }
+
     data class Today(
         val date: LocalDate,
         val nowMinute: Int,
         val settings: Settings,
+        /** The habits that take part today (not archived, today one of their `days`), oldest first. */
         val habits: List<HabitStat>,
         val slots: List<Slot>,
         /** The planned minute whose check is open right now (answerable), if any. */
         val dueMinute: Int?,
         val hasSchedule: Boolean,
         val duel: Duel = Duel(null, null),
+        /** The habits the open check asks, in its order (`days.asks`, else every habit of today). */
+        val asked: List<HabitStat> = emptyList(),
+        /** The pause that covers today, if any: then there are no checks. */
+        val pause: Pause? = null,
     ) {
         /** Day score: the share of "yes" over every answer today, as a whole percentage (null without answers). */
         val score: Int? get() {
@@ -89,6 +104,36 @@ object Battle {
 
     fun activeHabits(docs: SourceDocs): List<JsonObject> =
         docs.coll("habits").values.filter { it.isLive() && it.b("archived") != true }.sortedBy { it.l("createdAt") ?: 0 }
+
+    /** The active habits that take part on [date]: without `days` every day (v4.4 `Habit.isActiveOn`). */
+    fun activeHabitsOn(docs: SourceDocs, date: LocalDate): List<JsonObject> =
+        activeHabits(docs).filter { h -> weekdays(h)?.contains(date.dayOfWeek.value) != false }
+
+    private fun weekdays(h: JsonObject): Set<Int>? =
+        h.a("days")?.mapNotNull { (it as? JsonPrimitive)?.content?.toIntOrNull()?.takeIf { d -> d in 1..7 } }?.toSet()
+
+    /** v4.4 `frequency`: the share of the checks a habit is asked in; 100 when missing or not one of 100/75/50/25. */
+    fun frequency(h: JsonObject): Int = (h.l("frequency") ?: 100).toInt().takeIf { it in listOf(100, 75, 50, 25) } ?: 100
+
+    fun pauses(docs: SourceDocs): List<Pause> = docs.coll("pauses").values.filter { it.isLive() }.mapNotNull { p ->
+        val start = parseDate(p.s("startDate")) ?: return@mapNotNull null
+        Pause(start, parseDate(p.s("endDate")))
+    }
+
+    /** The pause that covers [date], if any (the one that runs longest when several do). */
+    fun pauseOn(docs: SourceDocs, date: LocalDate): Pause? =
+        pauses(docs).filter { it.covers(date) }.maxByOrNull { it.end ?: LocalDate.MAX }
+
+    /**
+     * The habit ids the check at [minute] on [date] asks, in order: its `days.asks` entry (only habits that still
+     * take part), else every habit of that day.
+     */
+    fun asks(docs: SourceDocs, date: LocalDate, minute: Int): List<String> {
+        val active = activeHabitsOn(docs, date).mapNotNull { it.s("id") }
+        val listed = (docs.coll("days")[date.toString()]?.takeIf { it.isLive() }?.o("asks")?.get(minute.toString()) as? JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.content }?.filter { it in active }?.distinct()
+        return listed?.takeIf { it.isNotEmpty() } ?: active
+    }
 
     fun schedule(docs: SourceDocs, date: LocalDate): List<Int>? =
         docs.coll("days")[date.toString()]?.takeIf { it.isLive() }?.a("schedule")
@@ -142,8 +187,10 @@ object Battle {
         val date = now.toLocalDate()
         val nowMin = now.hour * 60 + now.minute
         val st = settings(docs)
-        val tallies = tallies(docs)
-        val habits = activeHabits(docs).map { h ->
+        // Answers of a habit that was deleted (a tombstone) went with its history, as in the app.
+        val known = docs.coll("habits").values.filter { it.isLive() }.mapNotNull { it.s("id") }.toSet()
+        val tallies = tallies(docs).filterKeys { it in known }
+        val habits = activeHabitsOn(docs, date).map { h ->
             val id = h.s("id")!!
             val byDate = tallies[id] ?: emptyMap()
             val (y, n) = byDate[date] ?: (0 to 0)
@@ -159,7 +206,8 @@ object Battle {
                 totalNo = byDate.values.sumOf { it.second },
             )
         }
-        val sched = schedule(docs, date)
+        val pause = pauseOn(docs, date)
+        val sched = schedule(docs, date)?.takeIf { pause == null }
         val answered = docs.coll("checks").values.filter { it.isLive() && it.s("date") == date.toString() }
             .mapNotNull { c -> c.l("time")?.toInt()?.let { it to c } }.toMap()
         var due: Int? = null
@@ -170,12 +218,13 @@ object Battle {
                 m <= nowMin -> SlotState.OPEN.also { if (due == null) due = m }
                 else -> SlotState.UPCOMING
             }
-            val ratio = answered[m]?.o("answers")?.values?.mapNotNull { (it as? JsonPrimitive)?.content }
+            val ratio = answered[m]?.o("answers")?.filterKeys { it in known }?.values?.mapNotNull { (it as? JsonPrimitive)?.content }
                 ?.let { a -> a.count { it == "yes" } to a.count { it == "no" } }
                 ?.takeIf { it.first + it.second > 0 }?.let { it.first.toDouble() / (it.first + it.second) }
             Slot(m, state, ratio)
         }
-        return Today(date, nowMin, st, habits, slots, due, sched != null, duel(tallies, date))
+        val asked = due?.let { m -> asks(docs, date, m).mapNotNull { id -> habits.firstOrNull { it.id == id } } }.orEmpty()
+        return Today(date, nowMin, st, habits, slots, due, sched != null, duel(tallies, date), asked, pause)
     }
 
     /** Percentage of "yes" over the dates in [from]..[to], over all habits (null without answers). */
@@ -280,14 +329,42 @@ object Battle {
         return (0 until count).map { i -> (startMin + i * slot + pad + random.nextDouble() * (slot - 2 * pad)).roundToInt() }
     }
 
+    /** v4.4 `DayPlanner.checksForFrequency`: how many of [n] checks a habit with [percent] gets (at least one). */
+    fun checksForFrequency(n: Int, percent: Int): Int {
+        if (n <= 0) return 0
+        if (percent >= 100) return n
+        return maxOf(1, kotlin.math.floor(n * percent / 100.0 + 0.5).toInt()).coerceAtMost(n)
+    }
+
+    /**
+     * v4.4 `DayPlanner.assignHabits`: every habit (id, frequency), in order, gets [checksForFrequency] random moments
+     * of [times]; per moment the habits keep that order, and moments without habits are dropped.
+     */
+    fun assign(times: List<Int>, habits: List<Pair<String, Int>>, random: Random = Random.Default): Map<Int, List<String>> {
+        val n = times.size
+        val perCheck = List(n) { ArrayList<String>() }
+        for ((id, percent) in habits) {
+            val k = checksForFrequency(n, percent)
+            val indices = if (k >= n) (0 until n).toList() else (0 until n).shuffled(random).take(k)
+            for (i in indices) perCheck[i] += id
+        }
+        val out = LinkedHashMap<Int, List<String>>()
+        times.forEachIndexed { i, t -> if (perCheck[i].isNotEmpty()) out[t] = perCheck[i].toList() }
+        return out
+    }
+
     /**
      * scheduler.js ensureDay for a day nobody has planned yet: when it starts halfway through the window only the
-     * rest is planned, pro rata. Returns null when the day already has a schedule or the window has passed.
+     * rest is planned, pro rata. Habit Battle v4.4: no plan on a paused day, only the habits of that weekday, and
+     * `asks` says which habits each check asks (by their frequency). Returns null when the day already has a
+     * schedule, is paused, has no habits or the window has passed.
      */
     fun planDay(docs: SourceDocs, now: LocalDateTime, instant: Instant, random: Random = Random.Default): Pair<String, JsonObject>? {
         val date = now.toLocalDate()
         if (schedule(docs, date) != null) return null
-        if (activeHabits(docs).isEmpty()) return null
+        if (pauseOn(docs, date) != null) return null
+        val active = activeHabitsOn(docs, date)
+        if (active.isEmpty()) return null
         val st = settings(docs)
         val nowMin = now.hour * 60 + now.minute
         var from = st.windowStart
@@ -300,11 +377,14 @@ object Battle {
         }
         if (from >= st.windowEnd || count <= 0) return null
         val times = generateTimes(count, from, st.windowEnd, random)
+        val asks = assign(times, active.map { (it.s("id") ?: "") to frequency(it) }, random)
+        if (asks.isEmpty()) return null
         val doc = buildJsonObject {
             put("id", JsonPrimitive(date.toString()))
             put("updatedAt", JsonPrimitive(DocCodec.stamp(docs.coll("days")[date.toString()]?.s("updatedAt"), instant)))
             put("deletedAt", JsonNull)
-            put("schedule", JsonArray(times.map { JsonPrimitive(it) }))
+            put("schedule", JsonArray(asks.keys.map { JsonPrimitive(it) }))
+            put("asks", JsonObject(asks.entries.associate { (m, ids) -> m.toString() to JsonArray(ids.map { JsonPrimitive(it) }) }))
         }
         return "days" to doc
     }

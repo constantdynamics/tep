@@ -28,7 +28,8 @@ werkt op elke tablet vanaf Android 8.
     volloopt naar je doel of je volgende mijlpaal.
   - **Habit Battle**: de stijl van Habit Battle v4. Vandaag met de dagring en je score, het weekduel tegen
     vorige week en je gevechten, elk in zijn eigen kleur en met zijn eigen icoon. Een verrassingscheck
-    beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan.
+    beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan. Tijdens
+    een pauze staat dat er rustig bij, en je streak blijft gewoon staan.
   - **Daily Happy Drawing**: de tekening van een moment.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
@@ -87,14 +88,16 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 |---|---|---|
 | Orbit (vanaf 2.1) | Meer → *Apparaten koppelen* → *Toon mijn QR-code* | Tandwiel → *Koppelen met QR-code*, of typ de code van 8 tekens |
 | HabitRacer (vanaf 2.6) | Instellingen → blok *Tep* → *Koppel met Tep* → *Zet in de cloud* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
-| Habit Battle | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Habit Battle (vanaf 4.4, alleen via wifi) | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
 Wat Tep van elke app krijgt:
 
 - **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft alleen het afvinken van taken terug.
 - **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft alleen antwoorden op
-  Habit Battle-checks terug (`via: "tep"`).
+  Habit Battle-checks terug (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
+  Tep volgt de weekdagen en de frequentie per gewoonte, vraagt per check alleen de gewoontes die dan aan de beurt
+  zijn en laat op een pauzedag de checks weg. Staat er een check open, dan synct Tep elke minuut.
 - **Daily Happy Drawing**: alleen de titel en de tekening van elk moment. Nooit het gesprek, de samenvatting of
   audio.
 

@@ -39,6 +39,7 @@ import nl.constantdynamics.tep.data.TepStore
 import nl.constantdynamics.tep.sync.PairException
 import nl.constantdynamics.tep.sync.Rpc
 import nl.constantdynamics.tep.sync.Scanned
+import nl.constantdynamics.tep.sync.SourceId
 import nl.constantdynamics.tep.sync.SyncException
 import nl.constantdynamics.tep.system.TepAdmin
 import nl.constantdynamics.tep.system.Update
@@ -106,7 +107,12 @@ class MainActivity : ComponentActivity() {
                 while (true) {
                     store.syncAll()
                     if (System.currentTimeMillis() - lastUpdateCheck > UPDATE_EVERY_MS) checkUpdate()
-                    delay(SYNC_EVERY_MS)
+                    // Between the full rounds: every minute while a Habit Battle check is open.
+                    val next = System.currentTimeMillis() + SYNC_EVERY_MS
+                    while (System.currentTimeMillis() < next) {
+                        delay(60_000)
+                        if (store.battleCheckOpen()) store.syncOne(SourceId.HABITBATTLE)
+                    }
                 }
             }
         }

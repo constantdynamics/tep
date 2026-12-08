@@ -113,7 +113,7 @@ fun BattleScreen(docs: SourceDocs, now: LocalDateTime, onAnswer: (minute: Int, a
     val due = today.dueMinute
     var answeredMinute by remember { mutableStateOf<Int?>(null) }
     var result by remember { mutableStateOf<Result?>(null) }
-    val asking = due != null && answeredMinute != due && today.habits.isNotEmpty()
+    val asking = due != null && answeredMinute != due && today.asked.isNotEmpty()
     DisposableEffect(asking, result != null) {
         onBusy(asking || result != null)
         onDispose { onBusy(false) }
@@ -315,7 +315,10 @@ private fun StatusCard(t: Battle.Today) {
     val done = t.slots.count { it.state == Battle.SlotState.DONE }
     val missed = t.slots.count { it.state == Battle.SlotState.MISSED }
     val upcoming = t.slots.count { it.state == Battle.SlotState.UPCOMING }
+    val pause = t.pause
     val (status, sub) = when {
+        // Habit Battle v4.4's pause banner ("Pauze actief", "T/m dinsdag 15 december — ...").
+        pause != null -> "Pauze actief" to (pause.end?.let { "T/m ${longDate(it)} — je streak blijft gewoon staan." } ?: "Tot je hervat — je streak blijft gewoon staan.")
         t.habits.isEmpty() -> "Vandaag geen checks" to "Geen van je gevechten is vandaag actief."
         upcoming > 0 -> (if (upcoming == 1) "Vandaag komt nog 1 verrassingscheck" else "Vandaag komen nog $upcoming verrassingschecks") to
             (if (done + missed > 0) "$done beantwoord · $missed gemist" else "Wanneer? Dat blijft een verrassing.")
@@ -404,6 +407,10 @@ private fun HabitCard(h: Battle.HabitStat) {
     }
 }
 
+/** "dinsdag 15 december", as Habit Battle's `DutchDates.long`. */
+private fun longDate(d: java.time.LocalDate): String =
+    "${d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, NL)} ${d.dayOfMonth} ${d.month.getDisplayName(java.time.format.TextStyle.FULL, NL)}"
+
 // ------------------------------------------------------------------ check
 
 /** The surprise check, one question at a time: progress, "Open tot", the habit and its question, Ja left, Nee right. */
@@ -411,12 +418,14 @@ private fun HabitCard(h: Battle.HabitStat) {
 private fun CheckFlow(today: Battle.Today, minute: Int, onDone: (Map<String, String>) -> Unit) {
     val answers = remember(minute) { mutableStateMapOf<String, String>() }
     var index by remember(minute) { mutableIntStateOf(0) }
-    val habit = today.habits.getOrNull(index) ?: return
+    // Only the habits this check asks (Habit Battle v4.4 `days.asks`), in its order.
+    val asked = today.asked
+    val habit = asked.getOrNull(index) ?: return
     fun pick(v: String) {
         answers[habit.id] = v
-        if (index + 1 >= today.habits.size) onDone(answers.toMap()) else index++
+        if (index + 1 >= asked.size) onDone(answers.toMap()) else index++
     }
-    val n = today.habits.size
+    val n = asked.size
     Column(Modifier.fillMaxSize().padding(start = 36.px, end = 36.px, top = 30.px, bottom = 40.px)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             T("Verrassingscheck", 20, HB.Text, FontWeight.Bold, Modifier.weight(1f))
@@ -525,7 +534,7 @@ private fun ResultView(r: Result, onClose: () -> Unit) {
             T("JOUW ANTWOORDEN", 12, HB.AccentSoft, FontWeight.Bold, ls = 0.08f)
             Spacer(Modifier.height(10.px))
             Column(verticalArrangement = Arrangement.spacedBy(10.px)) {
-                r.today.habits.forEach { h ->
+                r.today.asked.forEach { h ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconTile(h, 36, radius = 10)
                         Spacer(Modifier.width(12.px))

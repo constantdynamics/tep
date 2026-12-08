@@ -173,6 +173,17 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         st.docs[s]?.let { files.write(docsFile(s), SourceDocs.serializer(), it) }
     }
 
+    /**
+     * Whether a Habit Battle check is open right now. Habit Battle syncs every minute while one is; Tep then pulls
+     * every minute too, so an answer on the phone takes the check away here within a minute (and the other way round).
+     */
+    fun battleCheckOpen(now: LocalDateTime = LocalDateTime.now()): Boolean {
+        val st = _state.value
+        if (!st.paired(SourceId.HABITBATTLE)) return false
+        val docs = st.docs[SourceId.HABITBATTLE] ?: return false
+        return Battle.today(docs, now).dueMinute != null
+    }
+
     /** Habit Battle: plan today when nobody has yet (PROTOCOL.md §6.2), only right after a successful pull. */
     private fun planBattleDay() {
         val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return
