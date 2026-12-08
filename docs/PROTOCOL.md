@@ -79,6 +79,28 @@ Een binnenkomend document wint alleen als het nieuwer is dan wat het toestel ken
 lokale wijziging die nog in de wachtrij staat. `stale` betekent: de server heeft iets nieuwers, dat komt
 bij de volgende pull binnen. `clock`: de klok van het toestel loopt meer dan 5 minuten voor.
 
+### 4.4 Live seintje
+
+Na elke push die een ruimte verandert, stuurt de server via Supabase Realtime een klein bericht
+`{"rev": <nieuwe rev>}` (event `changed`) op een openbaar kanaal. De naam van dat kanaal kan alleen een
+gekoppeld toestel uitrekenen:
+
+```
+topic = "as-" + eerste 32 hex-tekens van sha256( sha256(utf8(auth)) || utf8("tep-live") )
+```
+
+De server rekent hetzelfde uit met de opgeslagen `secret_hash = sha256(auth)` (migratie
+`supabase/migrations/20261208120000_appsync_live.sql`). Er gaat geen inhoud mee, alleen het nieuwe
+revisienummer; de gegevens blijven end-to-end versleuteld.
+
+Luisteren: websocket `wss://wmdopfocqufsquzvemka.supabase.co/realtime/v1/websocket?apikey=<anon>&vsn=1.0.0`,
+per ruimte `phx_join` op `realtime:<topic>` met
+`{"config":{"broadcast":{"ack":false,"self":false},"presence":{"key":""},"private":false},"access_token":<anon>}`,
+en elke 25 seconden een `heartbeat` op topic `phoenix`. Komt er een `broadcast` met event `changed` en een `rev`
+groter dan je cursor, trek dan meteen (een paar honderd milliseconden samenvoegen). Het seintje is een
+gemak: wie het mist, krijgt de wijziging bij de volgende gewone pull. Valt de verbinding weg, trek dan
+vaker tot hij terug is (Tep: elke 30 seconden).
+
 ## 5. Koppelen met een QR-code
 
 1. De app maakt (eenmalig) een ruimte: nieuwe `M`, `auth` afleiden, `appsync_create_space(auth, app)`.

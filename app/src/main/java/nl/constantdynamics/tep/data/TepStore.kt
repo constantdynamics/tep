@@ -24,6 +24,7 @@ import nl.constantdynamics.tep.sync.DocCodec
 import nl.constantdynamics.tep.sync.DocTransform
 import nl.constantdynamics.tep.sync.FileStore
 import nl.constantdynamics.tep.sync.Link
+import nl.constantdynamics.tep.sync.LiveSignal
 import nl.constantdynamics.tep.sync.OrbitResponder
 import nl.constantdynamics.tep.sync.PairException
 import nl.constantdynamics.tep.sync.Protocol
@@ -35,6 +36,7 @@ import nl.constantdynamics.tep.sync.SourceSync
 import nl.constantdynamics.tep.sync.SpaceKeys
 import nl.constantdynamics.tep.sync.SyncException
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -171,6 +173,27 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         val st = _state.value
         files.write("links.json", linkSer, st.links.mapKeys { it.key.id })
         st.docs[s]?.let { files.write(docsFile(s), SourceDocs.serializer(), it) }
+    }
+
+    // ---- live signal (PROTOCOL.md §4.4) ------------------------------------------------------------
+
+    private val liveJobs = ConcurrentHashMap<SourceId, Job>()
+
+    /** The Realtime topic of every paired appsync space, with its source. */
+    fun liveTopics(): Map<String, SourceId> = _state.value.links
+        .filterKeys { it.protocol == Protocol.APPSYNC }
+        .mapNotNull { (s, l) -> runCatching { LiveSignal.topic(SpaceKeys.derive(Protocol.APPSYNC, l.master).auth) to s }.getOrNull() }
+        .toMap()
+
+    /** A space changed on the server: pull it now, unless Tep already has that revision. Bursts collapse into one pull. */
+    fun onLive(source: SourceId, rev: Long) {
+        val link = _state.value.links[source] ?: return
+        if (rev <= link.cursor) return
+        liveJobs.remove(source)?.cancel()
+        liveJobs[source] = scope.launch {
+            delay(300)
+            syncOne(source)
+        }
     }
 
     /**

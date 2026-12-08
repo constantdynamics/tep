@@ -33,9 +33,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.constantdynamics.tep.data.TepSettings
 import nl.constantdynamics.tep.data.TepStore
+import nl.constantdynamics.tep.sync.LiveSignal
 import nl.constantdynamics.tep.sync.PairException
 import nl.constantdynamics.tep.sync.Rpc
 import nl.constantdynamics.tep.sync.Scanned
@@ -104,15 +108,31 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    store.syncAll()
-                    if (System.currentTimeMillis() - lastUpdateCheck > UPDATE_EVERY_MS) checkUpdate()
-                    // Between the full rounds: every minute while a Habit Battle check is open.
-                    val next = System.currentTimeMillis() + SYNC_EVERY_MS
-                    while (System.currentTimeMillis() < next) {
-                        delay(60_000)
-                        if (store.battleCheckOpen()) store.syncOne(SourceId.HABITBATTLE)
+                // Live signal: a change on the phone reaches Tep within seconds (PROTOCOL.md §4.4).
+                val live = LiveSignal(this, store::liveTopics, store::onLive)
+                live.start()
+                launch {
+                    store.state.map { it.links.keys }.distinctUntilChanged().drop(1).collect { live.refresh() }
+                }
+                try {
+                    while (true) {
+                        store.syncAll()
+                        if (System.currentTimeMillis() - lastUpdateCheck > UPDATE_EVERY_MS) checkUpdate()
+                        // Between the full rounds: every half minute while the live signal is down, and every
+                        // minute while a Habit Battle check is open (a safety net next to the signal).
+                        val next = System.currentTimeMillis() + SYNC_EVERY_MS
+                        var tick = 0
+                        while (System.currentTimeMillis() < next) {
+                            delay(30_000)
+                            tick++
+                            when {
+                                !live.connected.value -> store.syncAll()
+                                tick % 2 == 0 && store.battleCheckOpen() -> store.syncOne(SourceId.HABITBATTLE)
+                            }
+                        }
                     }
+                } finally {
+                    live.stop()
                 }
             }
         }
