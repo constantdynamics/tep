@@ -279,6 +279,20 @@ class ZakStore(
         return doc.s("id")
     }
 
+    // ---- pairing the apps again on a new tablet (only after the user's fingerprint, face or screen lock) ----------
+
+    /** The answer to the tablet's request [id] to pair the apps again. */
+    fun answerRestore(id: String, yes: Boolean) {
+        val prev = _state.value.docs.coll(TepSpace.RESTORE)[id]?.takeIf { it.isLive() } ?: return
+        write(TepSpace.RESTORE, TepSpace.decideRestore(prev, yes), urgent = true)
+    }
+
+    /** Asks the tablet to pair [apps] again with the links it kept; confirmed already (the phone asked for the user's lock). */
+    fun requestRestore(apps: Collection<SourceId>) {
+        if (_state.value.link == null || apps.isEmpty()) return
+        write(TepSpace.RESTORE, TepSpace.restoreDoc(apps, fromPhone = true), urgent = true)
+    }
+
     // ---- words of wisdom ------------------------------------------------------------------------
 
     fun addWisdom(texts: List<String>) {

@@ -150,7 +150,9 @@ class MainActivity : ComponentActivity() {
         val link = st.link ?: return
 
         when (val r = stack.last()) {
-            Route.Home -> HomeScreen(st, now, BuildConfig.VERSION_NAME, go) { lifecycleScope.launch { store.sync() } }
+            Route.Home -> HomeScreen(
+                st, now, BuildConfig.VERSION_NAME, go, onRefresh = { lifecycleScope.launch { store.sync() } }, onRestoreAnswer = store::answerRestore,
+            )
             Route.Wisdom -> WisdomScreen(st.docs, back, go)
             is Route.WisdomEdit -> WisdomEditScreen(
                 st.docs, r.id, back,
@@ -168,6 +170,8 @@ class MainActivity : ComponentActivity() {
                 onPair = { store.command(TepSpace.Kind.PAIR, text = it) },
                 onUnpair = { store.command(TepSpace.Kind.UNPAIR, app = it.id) },
                 onSyncAll = { store.command(TepSpace.Kind.SYNC) },
+                onRestore = { store.requestRestore(it) },
+                onRestoreAnswer = store::answerRestore,
             )
             Route.Claude -> ClaudeScreen(st.docs, back, store::saveRoutine) { routine, text -> FeedbackClient(app.rpc).fire(routine, text) }
             Route.Circle -> {

@@ -56,6 +56,25 @@ telefoon (Je tablet → Toon de QR-code), of plak de koppellink.
   Wisdom en foto's) en meldt dat de koppeling niet meer werkt. Ontkoppel hem daar ook (tandwiel → Apps → Ontkoppelen) om
   ze ook van de tablet te wissen.
 
+## Nieuwe tablet of Tep opnieuw geïnstalleerd: alles in één keer terugkoppelen
+
+Vanaf Tep 1.5.0 bewaart de tablet de koppeling van elke app die je koppelt (Orbit, HabitRacer, Habit Battle,
+Daily Happy Drawing) versleuteld in de plek van Tep op zak. Moet je Tep ooit opnieuw installeren, of krijg je een
+nieuwe tablet, dan hoef je niet elke app los te koppelen:
+
+1. Koppel de tablet met Tep op zak (Je tablet → Toon de QR-code, en scan die op de tablet).
+2. De tablet vraagt meteen: **"3 apps terugkoppelen?"**. Vink aan welke terug moeten en tik op **Terugkoppelen**.
+   De tablet zegt dan: *Open Tep op zak om te bevestigen*.
+3. In Tep op zak staat de vraag bovenaan het beginscherm. Tik op **Bevestig** en bevestig met je vingerafdruk,
+   gezicht of schermvergrendeling. Binnen een paar seconden zijn de apps weer gekoppeld; Tep op zak laat zien hoe
+   het ging. Een vraag zonder antwoord vervalt na 10 minuten.
+
+Het kan ook andersom: **Koppelingen → Koppel alles opnieuw** op de telefoon, apps aanvinken, bevestigen met je
+vingerafdruk. Weggeklikt op de tablet? Tandwiel → Apps → **Terugkoppelen** opent de vraag opnieuw.
+
+Je instellingen, Words of Wisdom, foto's en de Claude-koppeling komen al vanzelf terug zodra de tablet met Tep op zak
+gekoppeld is. Ontkoppel je op de tablet een app, dan vergeet de bewaarde koppeling hem ook.
+
 ## Foto's alleen via wifi
 
 Foto's gaan alleen naar de tablet als de telefoon op wifi zit (of een ander netwerk zonder datalimiet). Zit je
@@ -87,7 +106,7 @@ dan later op **Opnieuw**; het plaatje wordt niet nog een keer verstuurd.
 ## Privacy
 
 - Alles in de plek van Tep op zak is **end-to-end versleuteld**: je teksten, foto's, de instellingen, de
-  schermafbeeldingen van de tablet, de koppelcodes van je apps en de Claude-token. De server ziet alleen
+  schermafbeeldingen van de tablet, de koppelcodes en bewaarde koppelingen van je apps en de Claude-token. De server ziet alleen
   versleutelde blokjes. De sleutel staat alleen op je telefoon en je tablet, en gaat via de QR-code van de een
   naar de ander.
 - Tekst uit een foto lezen gebeurt **op de telefoon**. De foto gaat nergens heen.
@@ -96,6 +115,9 @@ dan later op **Opnieuw**; het plaatje wordt niet nog een keer verstuurd.
   gegevens; niemand kan die inbox doorzoeken, een item is alleen op te halen met de code uit het bericht aan
   Claude, en alles wordt **na 7 dagen gewist**. Je teksten, foto's en sleutels gaan niet mee.
 - Tep op zak maakt geen back-up van zichzelf in je Google-account, zodat de sleutel niet in een back-up belandt.
+- Omdat de tablet de koppelingen van je apps in deze plek bewaart, kan wie Tep op zak (of de QR-code ervan) heeft,
+  ook bij die apps. Terugkoppelen vraagt daarom altijd om je vingerafdruk, gezicht of schermvergrendeling. Houd je
+  telefoon dus op slot, en laat de QR-code van Tep op zak alleen je eigen tablet scannen.
 
 Voor ontwikkelaars: de gegevens en commando's staan in [PROTOCOL.md](PROTOCOL.md) §6.5 (`tep`) en §8
 (feedback aan Claude); de code in de module `zak/`.

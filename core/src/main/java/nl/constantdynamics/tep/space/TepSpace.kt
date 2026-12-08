@@ -16,8 +16,10 @@ import nl.constantdynamics.tep.domain.o
 import nl.constantdynamics.tep.domain.s
 import nl.constantdynamics.tep.feedback.Routine
 import nl.constantdynamics.tep.rotation.Screen
+import nl.constantdynamics.tep.sync.B64u
 import nl.constantdynamics.tep.sync.DocCodec
 import nl.constantdynamics.tep.sync.SourceDocs
+import nl.constantdynamics.tep.sync.SourceId
 import java.time.Instant
 import java.util.UUID
 
@@ -33,6 +35,8 @@ object TepSpace {
     const val SHOTS = "shots"
     const val STATUS = "status"
     const val CLAUDE = "claude"
+    const val LINKS = "links"
+    const val RESTORE = "restore"
 
     const val TABLET = "tablet"
     const val ROUTINE = "routine"
@@ -41,6 +45,10 @@ object TepSpace {
     const val MAX_PHOTOS = 60
     /** A command older than this is ignored (for example one sent while the tablet was off for a week). */
     const val COMMAND_TTL_MS = 10 * 60_000L
+    /** How long a request to pair the apps again waits for the phone's yes, and how long that yes stays valid. */
+    const val RESTORE_TTL_MS = 10 * 60_000L
+
+    private val SPACE_RE = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -264,6 +272,134 @@ object TepSpace {
     fun routine(docs: SourceDocs): Routine? {
         val d = docs.coll(CLAUDE)[ROUTINE]?.takeIf { it.isLive() } ?: return null
         return Routine(d.s("url") ?: return null, d.s("token") ?: return null).takeIf { it.valid }
+    }
+
+    // ---- links (tablet → space): the other apps' pairings, so a new tablet gets them all back at once ----------
+
+    /** A pairing the tablet keeps in the space: the app's own space and master key. */
+    data class SavedLink(val source: SourceId, val space: String, val master: String)
+
+    fun linkDoc(l: SavedLink, prev: JsonObject?, now: Instant = Instant.now()): JsonObject = base(l.source.id, prev, now).plus(buildJsonObject {
+        put("space", l.space)
+        put("master", l.master)
+    })
+
+    /** The kept pairings of the apps (never Tep's own), only those that look right. */
+    fun links(docs: SourceDocs): Map<SourceId, SavedLink> = docs.coll(LINKS).values.filter { it.isLive() }.mapNotNull { d ->
+        val source = SourceId.byId(d.s("id") ?: "")?.takeIf { it != SourceId.TEP } ?: return@mapNotNull null
+        val space = d.s("space")?.takeIf { SPACE_RE.matches(it) } ?: return@mapNotNull null
+        val master = d.s("master")?.takeIf { B64u.decode(it, 32) != null } ?: return@mapNotNull null
+        source to SavedLink(source, space, master)
+    }.toMap()
+
+    /** What the tablet writes so the space keeps the pairings it has: new or changed ones only (none are removed here). */
+    fun linkWrites(docs: SourceDocs, paired: Collection<SavedLink>, now: Instant = Instant.now()): List<JsonObject> {
+        val saved = links(docs)
+        return paired.filter { it.source != SourceId.TEP && saved[it.source] != it }.map { linkDoc(it, docs.coll(LINKS)[it.source.id], now) }
+    }
+
+    // ---- restore: pair the kept apps again, only after a yes on the phone -----------------------------------
+
+    enum class RestoreState(val id: String) {
+        /** The tablet asks; the phone has to confirm. */
+        ASKED("asked"),
+        /** Confirmed on the phone (fingerprint, face or screen lock): the tablet may pair them. */
+        OK("ok"),
+        /** Turned down on the phone. */
+        NO("no"),
+        /** Carried out by the tablet; [Restore.result] says how it went. */
+        DONE("done");
+
+        companion object {
+            fun of(id: String?) = entries.firstOrNull { it.id == id }
+        }
+    }
+
+    data class Restore(
+        val id: String,
+        val apps: List<SourceId>,
+        val at: Long,
+        val fromPhone: Boolean,
+        val state: RestoreState,
+        val decidedAt: Long? = null,
+        val result: String? = null,
+        val doneAt: Long? = null,
+    ) {
+        /** Asked and still waiting for the phone. */
+        fun waiting(nowMs: Long) = state == RestoreState.ASKED && fresh(at, nowMs)
+
+        /** Confirmed, recently enough to carry out. */
+        fun approved(nowMs: Long) = state == RestoreState.OK && fresh(decidedAt ?: at, nowMs)
+
+        /** Carried out a short while ago: the phone still shows how it went. */
+        fun done(nowMs: Long) = state == RestoreState.DONE && fresh(doneAt ?: 0, nowMs)
+
+        private fun fresh(t: Long, nowMs: Long) = t >= nowMs - RESTORE_TTL_MS && t <= nowMs + RESTORE_TTL_MS
+    }
+
+    /** A new request: from the tablet it waits for the phone ([RestoreState.ASKED]); from the phone it is confirmed already. */
+    fun restoreDoc(apps: Collection<SourceId>, fromPhone: Boolean, id: String = newId(), now: Instant = Instant.now()): JsonObject =
+        base(id, null, now).plus(buildJsonObject {
+            put("apps", buildJsonArray { apps.filter { it != SourceId.TEP }.distinct().forEach { add(JsonPrimitive(it.id)) } })
+            put("at", now.toEpochMilli())
+            put("from", if (fromPhone) "phone" else "tablet")
+            put("state", (if (fromPhone) RestoreState.OK else RestoreState.ASKED).id)
+            if (fromPhone) put("decidedAt", now.toEpochMilli())
+        })
+
+    /** The phone's answer to an asked request. */
+    fun decideRestore(prev: JsonObject, yes: Boolean, now: Instant = Instant.now()): JsonObject =
+        JsonObject(prev + buildJsonObject {
+            put("updatedAt", DocCodec.stamp(prev.s("updatedAt"), now))
+            put("state", (if (yes) RestoreState.OK else RestoreState.NO).id)
+            put("decidedAt", now.toEpochMilli())
+        })
+
+    /** The tablet carried out the request: how it went, in one line. */
+    fun doneRestore(prev: JsonObject, result: String, now: Instant = Instant.now()): JsonObject =
+        JsonObject(prev + buildJsonObject {
+            put("updatedAt", DocCodec.stamp(prev.s("updatedAt"), now))
+            put("state", RestoreState.DONE.id)
+            put("result", result.take(500))
+            put("doneAt", now.toEpochMilli())
+        })
+
+    fun restores(docs: SourceDocs): List<Restore> = docs.coll(RESTORE).values.filter { it.isLive() }.mapNotNull { d ->
+        val apps = (d["apps"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { e ->
+            (e as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { SourceId.byId(it) }?.takeIf { it != SourceId.TEP }
+        }?.distinct() ?: return@mapNotNull null
+        Restore(
+            d.s("id") ?: return@mapNotNull null, apps, d.l("at") ?: return@mapNotNull null, d.s("from") == "phone",
+            RestoreState.of(d.s("state")) ?: return@mapNotNull null, d.l("decidedAt"), d.s("result"), d.l("doneAt"),
+        )
+    }.sortedBy { it.at }
+
+    /** The newest request the phone should ask about, or null. */
+    fun askedRestore(docs: SourceDocs, nowMs: Long): Restore? = restores(docs).lastOrNull { it.waiting(nowMs) && it.apps.isNotEmpty() }
+
+    /** The newest request that is waiting, confirmed or just carried out (what the phone shows), or null. */
+    fun currentRestore(docs: SourceDocs, nowMs: Long): Restore? =
+        restores(docs).lastOrNull { (it.waiting(nowMs) || it.approved(nowMs) || it.done(nowMs)) && it.apps.isNotEmpty() }
+
+    /** Requests that are done with: turned down, expired, shown long enough or unreadable. The tablet buries these. */
+    fun staleRestores(docs: SourceDocs, nowMs: Long): List<JsonObject> {
+        val open = restores(docs).filter { it.waiting(nowMs) || it.approved(nowMs) || it.done(nowMs) }.map { it.id }.toSet()
+        return docs.coll(RESTORE).values.filter { it.isLive() && it.s("id") !in open }
+    }
+
+    /** One line about how pairing again went ("Orbit en HabitRacer zijn weer gekoppeld. Niet gelukt: …"), for tablet and phone. */
+    fun restoreSummary(ok: List<SourceId>, failed: List<Pair<SourceId, String>>): String {
+        val parts = ArrayList<String>()
+        if (ok.isNotEmpty()) parts += names(ok) + (if (ok.size == 1) " is" else " zijn") + " weer gekoppeld."
+        if (failed.isNotEmpty()) parts += "Niet gelukt: " + failed.joinToString("; ") { (s, why) -> "${s.label} (${why.trim().trimEnd('.').replaceFirstChar { it.lowercase() }})" } + "."
+        return parts.joinToString(" ").ifEmpty { "Er was niets om terug te koppelen." }
+    }
+
+    /** "Orbit", "Orbit en HabitRacer", "Orbit, HabitRacer en Habit Battle". */
+    fun names(apps: List<SourceId>): String = when (apps.size) {
+        0 -> ""
+        1 -> apps[0].label
+        else -> apps.dropLast(1).joinToString(", ") { it.label } + " en " + apps.last().label
     }
 
     /** True when [doc] has the same payload as [prev] (ignoring the times), so a write can be skipped. */

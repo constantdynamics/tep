@@ -265,4 +265,60 @@ class ZakStoreTest {
         assertFalse(s.sync())
         assertTrue(s.state.value.linkBroken)
     }
+
+    /** Puts [doc] in the space as another device (the tablet) would. */
+    private suspend fun pushAsTablet(link: Link, coll: String, doc: kotlinx.serialization.json.JsonObject) {
+        val keys = SpaceKeys.derive(Protocol.APPSYNC, link.master)
+        server.call("appsync_push", kotlinx.serialization.json.buildJsonObject {
+            put("p_space", kotlinx.serialization.json.JsonPrimitive(link.space))
+            put("p_auth", kotlinx.serialization.json.JsonPrimitive(keys.auth))
+            put("p_docs", kotlinx.serialization.json.JsonArray(listOf(nl.constantdynamics.tep.sync.DocCodec.seal(keys, coll, doc)).map { w ->
+                kotlinx.serialization.json.buildJsonObject {
+                    put("k", kotlinx.serialization.json.JsonPrimitive(w.k)); put("updated_at", kotlinx.serialization.json.JsonPrimitive(w.updatedAt))
+                    put("blob", kotlinx.serialization.json.JsonPrimitive(w.blob))
+                }
+            }))
+        })
+    }
+
+    @Test
+    fun `the tablet's question is answered here and the yes reaches the tablet`() = runTest {
+        val s = store()
+        val link = s.createSpace()
+        advanceUntilIdle()
+        val asked = TepSpace.restoreDoc(listOf(SourceId.ORBIT, SourceId.HABITRACER), fromPhone = false)
+        pushAsTablet(link, TepSpace.RESTORE, asked)
+        s.onLive(server.rev)
+        advanceUntilIdle()
+        val now = System.currentTimeMillis()
+        val r = TepSpace.askedRestore(s.state.value.docs, now)!!
+        assertEquals(listOf(SourceId.ORBIT, SourceId.HABITRACER), r.apps)
+
+        s.answerRestore(r.id, yes = true)
+        assertNull(TepSpace.askedRestore(s.state.value.docs, now))
+        advanceUntilIdle()
+        val t = TepSpace.restores(tablet(link)).single()
+        assertTrue(t.approved(System.currentTimeMillis()))
+        assertEquals(listOf(SourceId.ORBIT, SourceId.HABITRACER), t.apps)
+    }
+
+    @Test
+    fun `a no reaches the tablet, and a request from the phone is confirmed already`() = runTest {
+        val s = store()
+        val link = s.createSpace()
+        advanceUntilIdle()
+        val asked = TepSpace.restoreDoc(listOf(SourceId.DHD), fromPhone = false)
+        pushAsTablet(link, TepSpace.RESTORE, asked)
+        s.onLive(server.rev)
+        advanceUntilIdle()
+        s.answerRestore(asked.s("id")!!, yes = false)
+        s.requestRestore(listOf(SourceId.HABITBATTLE, SourceId.TEP))
+        advanceUntilIdle()
+        val now = System.currentTimeMillis()
+        val all = TepSpace.restores(tablet(link))
+        assertEquals(TepSpace.RestoreState.NO, all.first { it.id == asked.s("id") }.state)
+        val mine = all.first { it.fromPhone }
+        assertEquals(listOf(SourceId.HABITBATTLE), mine.apps)
+        assertTrue(mine.approved(now))
+    }
 }

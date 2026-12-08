@@ -265,6 +265,8 @@ pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
 | `status` | `"tablet"` | `version, screen, awake, battery, charging, apps: [{id, paired, lastOk, error}], at` | tablet |
 | `claude` | `"routine"` | `url` (de fire-URL van de Claude-taak, of alleen `trig_…`), `token` | beide (in de praktijk de telefoon) |
 | `meta` | `"app"` | `app: "tep", format: 1`. Zo is de ruimte nooit leeg (een lege ruimte ruimt de server na een dag op); de tablet negeert hem | telefoon, bij het maken van de ruimte |
+| `links` | id van de app (`orbit`, `habitracer`, `habitbattle`, `dhd`; nooit `tep`) | `space` (uuid), `master` (base64url, 32 bytes): de koppeling van die app, zodat een nieuwe tablet ze terug kan krijgen | tablet |
+| `restore` | uuid | `apps` (lijst met app-ids), `at` (epoch-ms), `from: "tablet"\|"phone"`, `state: "asked"\|"ok"\|"no"\|"done"`, `decidedAt`, en na afloop `result` (één regel Nederlands) en `doneAt` | beide |
 
 - **Commando's** voert de tablet één keer uit als `at` niet ouder is dan 10 minuten, en daarna begraaft hij ze
   (grafsteen, zodat bijvoorbeeld de koppelcode van `pair` niet op de server blijft staan). Ouder of onbekend:
@@ -272,6 +274,18 @@ pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
 - **Schermafbeeldingen** (`shots`) begraaft de tablet na een uur; de telefoon gebruikt ze om op te omcirkelen.
 - De **status** schrijft de tablet alleen als er iets veranderd is, en anders hoogstens elk half uur.
 - **Foto's en wijsheden** wissen gebeurt met een grafsteen; de tablet ruimt dan het bestand op.
+- **Koppelingen bewaren** (`links`): de tablet schrijft er één zodra hij een app koppelt, en vult na elke sync aan
+  wat ontbreekt of veranderd is. Ontkoppelt iemand een app op de tablet, dan begraaft hij die koppeling. Ontkoppelen
+  van Tep op zak laat ze staan: juist dan zijn ze nodig. De sleutels staan versleuteld in de ruimte, net als de
+  rest; wie de sleutel van de `tep`-ruimte heeft (de tablet en Tep op zak), kan ze lezen.
+- **Terugkoppelen** (`restore`): de tablet vraagt (`from: "tablet"`, `state: "asked"`); Tep op zak toont de vraag
+  bovenaan en zet hem na de vingerafdruk, het gezicht of de schermvergrendeling op `ok` (of op `no`). Vanaf de
+  telefoon (`from: "phone"`) is een verzoek meteen `ok`. De tablet voert een `ok` uit als `decidedAt` niet ouder is
+  dan 10 minuten: per app `check` met de bewaarde sleutel en dan koppelen zoals bij een QR-code. Daarna zet hij
+  `state: "done"` met `result`; de telefoon toont dat, en na 10 minuten begraaft de tablet het verzoek. Een vraag
+  zonder antwoord vervalt na 10 minuten. Een koppeling die de server niet meer kent, begraaft de tablet in `links`.
+  Let op: de bevestiging zit in de apps, niet in de versleuteling. Wie de sleutel van de `tep`-ruimte heeft, kan
+  ook zelf een `ok` schrijven.
 
 ## 7. Testwaarden
 

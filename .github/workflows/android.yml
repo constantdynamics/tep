@@ -90,6 +90,6 @@ jobs:
             echo "Release v$VERSION already exists; nothing to do."
             exit 0
           fi
-          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel)."
+          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk."
           gh release create "v$VERSION" "out/tep-$VERSION.apk" --target "$GITHUB_SHA" --title "Tep $VERSION" --notes "$NOTES"
           gh release upload "v$VERSION" "out/tep-op-zak-$ZAK.apk"

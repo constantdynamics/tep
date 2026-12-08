@@ -131,6 +131,11 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
+**Tep opnieuw geïnstalleerd of een nieuwe tablet?** Vanaf 1.5.0 bewaart Tep de koppelingen versleuteld in de plek
+van Tep op zak. Koppel dan alleen Tep op zak opnieuw: de tablet vraagt *"3 apps terugkoppelen?"*, en na je
+vingerafdruk (of gezicht of schermvergrendeling) in Tep op zak zijn ze allemaal weer gekoppeld. Zie
+[docs/TEP-OP-ZAK.md](docs/TEP-OP-ZAK.md).
+
 Wat Tep van elke app krijgt:
 
 - **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft het afvinken van taken terug, en wat je
