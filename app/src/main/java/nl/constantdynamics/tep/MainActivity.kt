@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.suspendCancellableCoroutine
 import nl.constantdynamics.tep.data.TabletFeedback
 import nl.constantdynamics.tep.feedback.MarkEditor
+import nl.constantdynamics.tep.ui.VoiceNote
 import nl.constantdynamics.tep.feedback.SendState
 import nl.constantdynamics.tep.rotation.Screen
 import kotlin.coroutines.resume
@@ -263,10 +264,11 @@ class MainActivity : ComponentActivity() {
         var adminRev by remember { mutableLongStateOf(0L) }
         var marking by remember { mutableStateOf<Pair<Bitmap, Screen?>?>(null) }
         var sendState by remember { mutableStateOf<SendState>(SendState.Idle) }
+        var voice by remember { mutableStateOf(false) }
         val s = state.settings
         val nowMs = System.currentTimeMillis()
         val scheduled = s.awakeAt(now, nowMs)
-        val awake = scheduled || wake > nowMs || showSettings || marking != null
+        val awake = scheduled || wake > nowMs || showSettings || marking != null || voice
         LaunchedEffect(awake, battery) { store.host.device(awake, battery) }
 
         // Window: keep the screen on only while Tep should be visible; dim to the minimum otherwise.
@@ -294,6 +296,7 @@ class MainActivity : ComponentActivity() {
 
         BackHandler(enabled = showSettings) { showSettings = false }
         BackHandler(enabled = marking != null) { marking = null }
+        BackHandler(enabled = voice) { voice = false }
 
         when {
             marking != null -> {
@@ -308,6 +311,11 @@ class MainActivity : ComponentActivity() {
                     onClose = { marking = null },
                 )
             }
+            voice -> VoiceNote(
+                onTidy = { store.tidyOrbit(it) },
+                onSave = { kind, text, tidy -> store.saveOrbit(kind, text, tidy) },
+                onClose = { voice = false },
+            )
             showSettings -> SettingsScreen(
                 state = state, pair = pair, onPairDismiss = { pairUi.value = PairUi.Idle }, battery = battery, update = upd,
                 version = BuildConfig.VERSION_NAME, adminActive = remember(adminRev, showSettings) { TepAdmin.active(this) },
@@ -347,6 +355,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onScreen = { shownScreen = it; store.host.screenShown(it) },
                     show = store.host.show,
+                    openVoice = if (state.paired(SourceId.ORBIT)) ({ voice = true }) else null,
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }

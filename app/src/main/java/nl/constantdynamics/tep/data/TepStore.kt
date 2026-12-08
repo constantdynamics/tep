@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Orbit
+import nl.constantdynamics.tep.domain.OrbitPlus
 import nl.constantdynamics.tep.domain.isLive
 import nl.constantdynamics.tep.domain.s
 import nl.constantdynamics.tep.space.TepSpace
@@ -262,6 +263,36 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     fun completeOrbitTask(taskId: String) {
         val docs = _state.value.docs[SourceId.ORBIT] ?: return
         write(SourceId.ORBIT, Orbit.complete(docs, taskId, Instant.now(), ZoneId.systemDefault()))
+    }
+
+    // ---- Orbit notes from the microphone --------------------------------------------------------------------------
+
+    private val tidy = OrbitTidy()
+
+    /** Orbit's "Opruimen" for [text] (needs a paired Orbit and the orbit-tidy function). */
+    suspend fun tidyOrbit(text: String): OrbitTidy.Result {
+        val link = _state.value.links[SourceId.ORBIT] ?: return OrbitTidy.Result.Failed("Opruimen kan alleen met een gekoppelde Orbit.")
+        val auth = SpaceKeys.derive(Protocol.ORBIT, link.master).auth
+        return tidy.tidy(link.space, auth, text, LocalDateTime.now())
+    }
+
+    /** Saves what was spoken as an Orbit note, task or appointment. False when Orbit is not paired or nothing to save. */
+    fun saveOrbit(kind: OrbitPlus.Kind, text: String, tidy: OrbitPlus.Tidy?): Boolean {
+        val docs = _state.value.docs[SourceId.ORBIT] ?: return false
+        if (!_state.value.paired(SourceId.ORBIT)) return false
+        val now = Instant.now()
+        val title = tidy?.title
+        val notes = if (text.trim() != title) text else ""
+        val date = tidy?.date
+        val time = tidy?.time
+        val write = when {
+            kind == OrbitPlus.Kind.APPOINTMENT && title != null && date != null && time != null ->
+                OrbitPlus.appointment(title, notes, date, time, tidy.endTime, now)?.let { "moments" to it }
+            kind == OrbitPlus.Kind.TASK && title != null -> OrbitPlus.task(docs, title, notes, date, time, now)?.let { "tasks" to it }
+            else -> OrbitPlus.note(text, now)?.let { "notes" to it }
+        } ?: return false
+        write(SourceId.ORBIT, listOf(write))
+        return true
     }
 
     fun answerBattle(minute: Int, answers: Map<String, String>) {

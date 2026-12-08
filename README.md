@@ -1,7 +1,7 @@
 # Tep
 
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
-met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan), **HabitRacer**,
+met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
 **Habit Battle** en **Daily Happy Drawing**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het
 werkt op elke tablet vanaf Android 8.
 
@@ -9,6 +9,7 @@ werkt op elke tablet vanaf Android 8.
 |---|---|
 | ![Orbit: nu, de dagklok met Wat nu?](docs/screenshots/orbitNow.png) | ![Orbit: Taken](docs/screenshots/orbitTasks.png) |
 | ![Orbit: Je dag](docs/screenshots/orbitPlan.png) | ![Orbit: de week](docs/screenshots/orbitWeek.png) |
+| ![Orbit: weekdoelen en spaarpot](docs/screenshots/orbitGoals.png) | ![Orbit: aftellen](docs/screenshots/orbitCountdown.png) |
 | ![HabitRacer: het circuit van vandaag](docs/screenshots/racer.png) | ![HabitRacer: het circuit van de week](docs/screenshots/racerWeek.png) |
 | ![HabitRacer: een lopende stopwatch](docs/screenshots/racerStopwatchSolo.png) | ![HabitRacer: twee lopende stopwatches](docs/screenshots/racerStopwatch.png) |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
@@ -18,9 +19,14 @@ werkt op elke tablet vanaf Android 8.
 
 - **Elk scherm is de app zelf**, nagebouwd vanaf de echte schermen: dezelfde kleuren, lettertypes, iconen en
   dezelfde berekeningen.
-  - **Orbit**: vier rustige schermen voor een liggende tablet, elk met één ding en grote letters. *Nu* met de
+  - **Orbit**: zes rustige schermen voor een liggende tablet, elk met één ding en grote letters. *Nu* met de
     ronde dagklok en "Wat nu?", *Taken* met de lijstplaneten, *Je dag* met de tijdlijn en *de week*. Tep neemt
-    het palet en de achtergrond over die je in Orbit hebt gekozen.
+    het palet en de achtergrond over die je in Orbit hebt gekozen. Vanaf Orbit 2.2 komen er twee bij:
+    - *Weekdoelen*: de doelen van deze week met hun voortgang en punten, de weekscore met de grenzen voor brons,
+      zilver en goud, en de spaarpot met de beloning waar je voor spaart ("Nog 12 tot Avondje bioscoop").
+    - *Aftellen*: de eerstvolgende afspraak of taak met een tijd, als die binnen het venster uit Orbit valt
+      (standaard 2 uur). Een ring loopt leeg naar de start en kleurt van je accentkleur via oranje (15 minuten)
+      naar rood (5 minuten); in de laatste minuut staat er "begint nu".
   - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
     de week, met het klassement ernaast. Loopt er een poging van een stopwatch-gewoonte (zoals "Niet roken" of
@@ -43,11 +49,16 @@ werkt op elke tablet vanaf Android 8.
   te springen.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
-  - een afspraak in Orbit die over 10 minuten begint (dan komt *Nu*, met "Zo meteen" in Wat nu?) of een taak
-    met een tijd (dan komt *Taken*).
+  - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
+    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Instellingen** via het tandwiel dat verschijnt als je het scherm aanraakt. Je kunt er een pincode op zetten.
+- **Inspreken voor Orbit**: met Orbit gekoppeld staat er naast het tandwiel ook een microfoon. Je spreekt in, de
+  tablet maakt er zelf tekst van (er gaat geen geluid weg), en Orbit's *Opruimen* zet de leestekens goed en
+  stelt voor of het een notitie, taak of afspraak is ("Tandarts bellen · morgen 14:30"). Jij kiest wat er
+  bewaard wordt en kunt de tekst eerst nog aanpassen. Opruimen loopt via Orbit's functie `orbit-tidy` op
+  Supabase (de sleutel voor Claude staat alleen daar); zonder die functie wordt het gewoon een notitie.
 - **Omcirkelen en Stuur naar Claude**: naast het tandwiel staat een pen. Daarmee omcirkel je wat je op het scherm
   ziet, in rood, geel, groen of blauw, met per cirkel een getypte of ingesproken notitie. Met *Stuur naar Claude*
   gaat het naar Claude, die per kleur vraagt wat je bedoelt en een voorstel doet (zie hieronder).
@@ -114,7 +125,8 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 
 Wat Tep van elke app krijgt:
 
-- **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft alleen het afvinken van taken terug.
+- **Orbit**: dezelfde gegevens als een tweede Orbit-toestel. Tep schrijft het afvinken van taken terug, en wat je
+  inspreekt als notitie (`source: "tep"`), taak of afspraak (zie `orbit/docs/TEP.md`).
 - **HabitRacer** en **Habit Battle**: alles wat nodig is voor streaks en scores. Tep schrijft alleen antwoorden op
   Habit Battle-checks terug (`via: "tep"`), en het schema van een dag als de tablet die als eerste nodig heeft.
   Tep volgt de weekdagen en de frequentie per gewoonte, vraagt per check alleen de gewoontes die dan aan de beurt

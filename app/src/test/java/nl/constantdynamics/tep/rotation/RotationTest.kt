@@ -82,7 +82,7 @@ class RotationTest {
     fun `app weight is shared over its enabled screens with content`() {
         val w = Rotation.weights(
             { mapOf("orbit" to 3, "habitracer" to 0, "habitbattle" to 2, "dailyhappydrawing" to 1, "wisdom" to 2)[it] ?: 0 },
-            enabled = { it != Screen.ORBIT_PLAN && it != Screen.ORBIT_NOW },
+            enabled = { it !in setOf(Screen.ORBIT_PLAN, Screen.ORBIT_NOW, Screen.ORBIT_GOALS, Screen.ORBIT_COUNTDOWN) },
             hasContent = { it != Screen.DHD },
         )
         assertEquals(mapOf(Screen.ORBIT_TASKS to 1.5, Screen.ORBIT_AGENDA to 1.5, Screen.BATTLE to 2.0, Screen.WISDOM to 2.0), w)

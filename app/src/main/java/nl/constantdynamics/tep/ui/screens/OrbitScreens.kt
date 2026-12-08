@@ -88,7 +88,7 @@ import kotlin.math.sin
 // ---- look ---------------------------------------------------------------------------------------
 
 @Immutable
-private class Look(
+internal class Look(
     val bg: Color,
     val surface: Color,
     val surface2: Color,
@@ -112,7 +112,7 @@ private class Look(
     val warning = Color(0xFFFFB648)
 }
 
-private val LocalLook = staticCompositionLocalOf<Look> { error("Orbit look missing") }
+internal val LocalLook = staticCompositionLocalOf<Look> { error("Orbit look missing") }
 
 /** palette.ts PALETTES: accent and accent 2 per preset. */
 private val PALETTES = mapOf(
@@ -144,7 +144,7 @@ private fun contrast(a: Color, b: Color): Double {
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 }
 
-private fun mix(a: Color, b: Color, t: Float): Color {
+internal fun mix(a: Color, b: Color, t: Float): Color {
     val (r1, g1, b1) = ints(a)
     val (r2, g2, b2) = ints(b)
     fun h(x: Int, y: Int) = (x + (y - x) * t).roundToInt().coerceIn(0, 255)
@@ -188,7 +188,7 @@ private fun look(p: OrbitDay.Prefs): Look {
     )
 }
 
-private val Outfit = TepFonts.Outfit
+internal val Outfit = TepFonts.Outfit
 
 // ---- kit ----------------------------------------------------------------------------------------
 
@@ -217,7 +217,7 @@ private fun Modifier.starry(look: Look, css: Float) = drawBehind {
 }
 
 @Composable
-private fun T(
+internal fun T(
     text: String,
     size: Number,
     color: Color,
@@ -244,12 +244,12 @@ private fun T(
 }
 
 @Composable
-private fun OIcon(name: String?, size: Number, tint: Color, modifier: Modifier = Modifier) =
+internal fun OIcon(name: String?, size: Number, tint: Color, modifier: Modifier = Modifier) =
     Icon(OrbitIcons.get(name), contentDescription = null, modifier = modifier.size(size.px), tint = tint)
 
 /** A coloured dot; smart lists get a crisp orbit ring (outline 1.5 px, offset 2 px). */
 @Composable
-private fun Planet(color: Color, size: Number, ring: Color? = null) {
+internal fun Planet(color: Color, size: Number, ring: Color? = null) {
     val gap = 2.px
     val w = 1.5.px
     Box(
@@ -262,7 +262,7 @@ private fun Planet(color: Color, size: Number, ring: Color? = null) {
 }
 
 @Composable
-private fun Chip(
+internal fun Chip(
     pressed: Boolean = false,
     inCard: Boolean = false,
     padStart: Number = 12,
@@ -288,7 +288,7 @@ private fun Chip(
 }
 
 @Composable
-private fun OCard(
+internal fun OCard(
     modifier: Modifier = Modifier,
     radius: Number = 28,
     starry: Boolean = false,
@@ -312,7 +312,7 @@ private const val CALM_H = 540f
 
 /** Each Orbit screen: Orbit's ground with its stars, sized so Orbit's tablet layout fills the panel. */
 @Composable
-private fun OrbitFrame(docs: SourceDocs, content: @Composable (Look) -> Unit) {
+internal fun OrbitFrame(docs: SourceDocs, content: @Composable (Look) -> Unit) {
     val prefs = remember(docs) { OrbitDay.prefs(docs) }
     val look = remember(prefs) { look(prefs) }
     BoxWithConstraints(Modifier.fillMaxSize().background(look.bg)) {
