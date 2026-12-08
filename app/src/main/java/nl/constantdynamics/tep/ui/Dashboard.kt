@@ -41,6 +41,7 @@ import nl.constantdynamics.tep.data.TepState
 import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Dhd
 import nl.constantdynamics.tep.domain.Orbit
+import nl.constantdynamics.tep.domain.OrbitDay
 import nl.constantdynamics.tep.domain.Racer
 import nl.constantdynamics.tep.rotation.Rotation
 import nl.constantdynamics.tep.rotation.Screen
@@ -63,8 +64,8 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
     val today = now.toLocalDate()
     return when (s) {
         Screen.ORBIT_TASKS -> Orbit.todayTasks(docs, today).isNotEmpty()
-        Screen.ORBIT_AGENDA -> Orbit.occurrencesOn(docs, today).isNotEmpty()
-        Screen.ORBIT_PLAN -> Orbit.dayPlan(docs, today) != null
+        Screen.ORBIT_AGENDA -> OrbitDay.week(docs, today).blocks.isNotEmpty()
+        Screen.ORBIT_PLAN -> OrbitDay.day(docs, now).items.isNotEmpty()
         Screen.RACER -> Racer.habits(docs, today).isNotEmpty()
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
@@ -134,7 +135,13 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
             if (st.settings.momentsFor(SourceId.ORBIT) && st.settings.weight(SourceId.ORBIT) > 0) {
                 st.docsFor(SourceId.ORBIT)?.let { docs ->
                     when (val soon = Orbit.startingSoon(docs, t)) {
-                        is Orbit.Soon.Moment -> if (seen.add("occ@${soon.occ.key}") && st.settings.screenOn(Screen.ORBIT_AGENDA)) go(rotation.jump(Screen.ORBIT_AGENDA))
+                        // Je dag shows the appointment ringed, with "Zo meteen" in Wat nu?; the week grid is the fallback.
+                        is Orbit.Soon.Moment -> if (seen.add("occ@${soon.occ.key}")) {
+                            when {
+                                st.settings.screenOn(Screen.ORBIT_PLAN) -> go(rotation.jump(Screen.ORBIT_PLAN))
+                                st.settings.screenOn(Screen.ORBIT_AGENDA) -> go(rotation.jump(Screen.ORBIT_AGENDA))
+                            }
+                        }
                         is Orbit.Soon.DueTask -> if (seen.add("task@${soon.task.id}@${soon.at}") && st.settings.screenOn(Screen.ORBIT_TASKS)) go(rotation.jump(Screen.ORBIT_TASKS))
                         null -> {}
                     }

@@ -21,13 +21,26 @@ import kotlin.random.Random
 object Battle {
     data class Settings(val checksPerDay: Int, val windowStart: Int, val windowEnd: Int, val graceMinutes: Int)
 
-    data class HabitStat(val id: String, val name: String, val question: String, val yes: Int, val no: Int, val streak: Int)
+    data class HabitStat(
+        val id: String,
+        val name: String,
+        val question: String,
+        val yes: Int,
+        val no: Int,
+        val streak: Int,
+        /** stats.js lastWeek(): yes/no of the last 7 days, oldest first. */
+        val week: List<Pair<Int, Int>> = emptyList(),
+        /** stats.js totals(): yes/no over every known day. */
+        val totalYes: Int = 0,
+        val totalNo: Int = 0,
+    )
 
     enum class SlotState { DONE, MISSED, OPEN, UPCOMING }
     data class Slot(val minute: Int, val state: SlotState)
 
     data class Today(
         val date: LocalDate,
+        val nowMinute: Int,
         val settings: Settings,
         val habits: List<HabitStat>,
         val slots: List<Slot>,
@@ -108,7 +121,12 @@ object Battle {
             val id = h.s("id")!!
             val byDate = tallies[id] ?: emptyMap()
             val (y, n) = byDate[date] ?: (0 to 0)
-            HabitStat(id, h.s("name") ?: "", h.s("question") ?: h.s("name") ?: "", y, n, streak(byDate, date))
+            HabitStat(
+                id, h.s("name") ?: "", h.s("question") ?: h.s("name") ?: "", y, n, streak(byDate, date),
+                week = (6 downTo 0).map { byDate[date.minusDays(it.toLong())] ?: (0 to 0) },
+                totalYes = byDate.values.sumOf { it.first },
+                totalNo = byDate.values.sumOf { it.second },
+            )
         }
         val sched = schedule(docs, date)
         val answered = docs.coll("checks").values.filter { it.isLive() && it.s("date") == date.toString() }
@@ -123,7 +141,17 @@ object Battle {
             }
             Slot(m, state)
         }
-        return Today(date, st, habits, slots, due, sched != null)
+        return Today(date, nowMin, st, habits, slots, due, sched != null)
+    }
+
+    /** app.js ratioToColor(): red → amber → green for the share of "yes" answers. */
+    fun ratioColor(ratio: Double): Long {
+        val stops = listOf(0.0 to intArrayOf(239, 68, 68), 0.5 to intArrayOf(245, 158, 11), 1.0 to intArrayOf(34, 197, 94))
+        val r = ratio.coerceIn(0.0, 1.0)
+        val (lo, hi) = if (r <= 0.5) stops[0] to stops[1] else stops[1] to stops[2]
+        val t = if (hi.first == lo.first) 0.0 else (r - lo.first) / (hi.first - lo.first)
+        val c = IntArray(3) { (lo.second[it] + (hi.second[it] - lo.second[it]) * t).roundToInt() }
+        return 0xFF000000L or (c[0].toLong() shl 16) or (c[1].toLong() shl 8) or c[2].toLong()
     }
 
     /** The doc that answers the check at [minute]: `checks/<date>@<minute>`, via "tep". */

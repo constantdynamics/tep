@@ -31,6 +31,10 @@ object Orbit {
         val checklistTotal: Int,
         val recurring: Boolean,
         val overdueDays: Int,
+        val listId: String? = null,
+        val listColor: Long? = null,
+        val estimateMin: Int? = null,
+        val energy: String? = null,
     )
 
     data class Occurrence(
@@ -44,9 +48,25 @@ object Orbit {
         val endAt: LocalDateTime,
         val prepDone: Int,
         val prepTotal: Int,
+        val icon: String? = null,
+        val routine: Boolean = false,
+        val categoryId: String? = null,
+        val prep: List<Prep> = emptyList(),
+        val changed: Boolean = false,
     )
 
-    data class PlanItem(val kind: String, val title: String, val start: String, val durationMin: Int, val taskDone: Boolean?)
+    /** A preparation step of one occurrence, at [at] (start − offset). */
+    data class Prep(val id: String, val title: String, val at: LocalDateTime, val remind: Boolean, val done: Boolean)
+
+    data class PlanItem(
+        val kind: String,
+        val title: String,
+        val start: String,
+        val durationMin: Int,
+        val taskDone: Boolean?,
+        val id: String = "",
+        val taskId: String? = null,
+    )
     data class Plan(val accepted: Boolean, val items: List<PlanItem>)
 
     // ---- tasks -----------------------------------------------------------------------------------
@@ -79,6 +99,10 @@ object Orbit {
                     dueTime = t.s("dueTime"),
                     priority = t.l("priority")?.toInt(),
                     listName = t.s("listId")?.let { lists[it]?.s("name") },
+                    listId = t.s("listId")?.takeIf { lists[it] != null },
+                    listColor = t.s("listId")?.let { lists[it] }?.let { parseColor(it.s("color")) },
+                    estimateMin = t.l("estimateMin")?.toInt(),
+                    energy = t.s("energy"),
                     checklistDone = checklist.count { it.b("done") == true },
                     checklistTotal = checklist.size,
                     recurring = t.o("recurrence") != null,
@@ -232,6 +256,18 @@ object Orbit {
         val key = "${m.s("id")}@$originalDate"
         val prep = m.a("prep")?.size ?: 0
         val check = prepChecks[key]?.takeIf { it.isLive() }
+        val doneIds = check?.a("done")?.mapNotNull { (it as? JsonPrimitive)?.content }?.toSet() ?: emptySet()
+        val steps = m.a("prep")?.mapNotNull { it as? JsonObject }?.map { st ->
+            Prep(
+                id = st.s("id") ?: "",
+                title = st.s("title") ?: "",
+                at = startAt.minusMinutes(st.l("offsetMin") ?: 0),
+                remind = st.b("remind") == true,
+                done = (st.s("id") ?: "") in doneIds,
+            )
+        }?.sortedBy { it.at } ?: emptyList()
+        val iconRaw = m.s("icon")
+        val icon = if (iconRaw == "none") null else iconRaw ?: cat?.s("icon")
         return Occurrence(
             key = key,
             title = change?.s("title") ?: m.s("title") ?: "",
@@ -241,8 +277,13 @@ object Orbit {
             end = end,
             startAt = startAt,
             endAt = endAt,
-            prepDone = check?.a("done")?.size ?: 0,
+            prepDone = steps.count { it.done },
             prepTotal = prep,
+            icon = icon,
+            routine = m.s("kind") == "routine",
+            categoryId = m.s("categoryId"),
+            prep = steps,
+            changed = change != null,
         )
     }
 
@@ -261,6 +302,8 @@ object Orbit {
                 start = i.s("start") ?: "",
                 durationMin = (i.l("durationMin") ?: 0).toInt(),
                 taskDone = task?.let { it["doneAt"] != null && it["doneAt"] !is JsonNull },
+                id = i.s("id") ?: "",
+                taskId = i.s("taskId"),
             )
         }?.sortedBy { parseHm(it.start) ?: 0 } ?: emptyList()
         if (items.isEmpty()) return null

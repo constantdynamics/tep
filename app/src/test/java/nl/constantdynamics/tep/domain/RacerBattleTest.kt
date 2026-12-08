@@ -22,18 +22,31 @@ class RacerBattleTest {
     }
 
     @Test
-    fun `race ranks the latest value against the field`() {
-        val field = listOf(5.0, 6.0, 4.0, 3.0).mapIndexed { i, v -> today.minusDays(i + 1L) to v }
-        val r = Racer.race(field, 4.5, maximize = true)!!
-        // Field = best 75 % (6, 5, 4) ∪ most recent 25 % (5) → 3 rivals.
+    fun `race ranks today's value against the field like the app`() {
+        val past = listOf(5.0, 6.0, 4.0, 3.0).mapIndexed { i, v -> Racer.Run("e$i", today.minusDays(i + 1L), v) }
+        val r = Racer.race(past + Racer.Run("now", today, 4.5), 4.5, maximize = true)
+        // Field = best 75 % of 5 (6, 5, 4.5) ∪ most recent 25 % (4.5, today's own) → 3 entries, "Position 3 of 4".
+        assertEquals(listOf(6.0, 5.0, 4.5), r.field)
+        assertEquals(listOf(true, false, false), r.records)
         assertEquals(3, r.position)
         assertEquals(4, r.total)
         assertEquals(5.0, r.nextTarget!!, 0.0)
         assertEquals(0.5, r.distanceToNext!!, 1e-9)
-        val best = Racer.race(field, 7.0, maximize = true)!!
+        // Last three by date: 4.5 (today), 5.0, 6.0 → no improvement, so no estimate.
+        assertNull(r.estDays)
+        val best = Racer.race(past + Racer.Run("now", today, 7.0), 7.0, maximize = true)
         assertTrue(best.personalBest)
-        val min = Racer.race(field, 3.5, maximize = false)!!
+        val min = Racer.race(past + Racer.Run("now", today, 3.5), 3.5, maximize = false)
         assertEquals(2, min.position)
+    }
+
+    @Test
+    fun `race estimates the days to the next position from recent improvement`() {
+        val runs = listOf(3.0, 4.0, 5.0, 8.0).mapIndexed { i, v -> Racer.Run("e$i", today.minusDays(3L - i), v) }
+        val r = Racer.race(runs, 5.0, maximize = true)
+        // Next target 8.0, distance 3.0; improvements 5-4 = 1 and 8-5 = 3 (newest first: 8, 5, 4) → avg 2 → 1 day.
+        assertEquals(2, r.position)
+        assertEquals(1, r.estDays)
     }
 
     @Test

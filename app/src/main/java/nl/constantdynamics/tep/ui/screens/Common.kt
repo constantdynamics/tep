@@ -76,3 +76,6 @@ fun untilText(minutes: Long): String = when {
     minutes % 60 == 0L -> "over ${minutes / 60} uur"
     else -> "over ${minutes / 60} u ${minutes % 60}"
 }
+
+/** "8 december 2026". */
+fun dateLabel(d: java.time.LocalDate) = "${d.dayOfMonth} ${nl.constantdynamics.tep.domain.OrbitDay.MONTH_NAMES[d.monthValue - 1]} ${d.year}"

@@ -41,8 +41,8 @@ object Styles {
     val Racer = AppStyle(bg = Color(0xFF0C060B), card = Color(0xFF1A0D18), accent = Color(0xFFB44FB4), accent2 = Color(0xFF3FA6A6))
     val RaceGold = Color(0xFFC9A63A)
 
-    /** Habit Battle: indigo with its violet accent (#8b5cf6). */
-    val Battle = AppStyle(bg = Color(0xFF09081A), card = Color(0xFF15122E), accent = Color(0xFF7A57D1), accent2 = Color(0xFFB58A2E), good = Color(0xFF2E9E57), bad = Color(0xFFB84444))
+    /** Habit Battle: its own indigo and violet (styles.css). */
+    val Battle = AppStyle(bg = Color(0xFF12102A), card = Color(0xFF221E4E), accent = Color(0xFF8B5CF6), accent2 = Color(0xFFB58A2E), good = Color(0xFF2E9E57), bad = Color(0xFFB84444))
 
     /** Daily Happy Drawing: night purple with magenta and cyan. */
     val Dhd = AppStyle(bg = Color(0xFF0A0513), card = Color(0xFF170A2C), accent = Color(0xFFC94BB0), accent2 = Color(0xFF5DBFC6))

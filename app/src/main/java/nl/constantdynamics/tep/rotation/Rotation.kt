@@ -6,8 +6,8 @@ import kotlin.random.Random
 /** Every screen Tep can show. Orbit has three; the other apps one each. */
 enum class Screen(val source: SourceId, val label: String) {
     ORBIT_TASKS(SourceId.ORBIT, "Orbit · taken"),
-    ORBIT_AGENDA(SourceId.ORBIT, "Orbit · agenda"),
-    ORBIT_PLAN(SourceId.ORBIT, "Orbit · dagplan"),
+    ORBIT_AGENDA(SourceId.ORBIT, "Orbit · week"),
+    ORBIT_PLAN(SourceId.ORBIT, "Orbit · je dag"),
     RACER(SourceId.HABITRACER, "HabitRacer"),
     BATTLE(SourceId.HABITBATTLE, "Habit Battle"),
     DHD(SourceId.DHD, "Daily Happy Drawing"),

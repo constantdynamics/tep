@@ -7,13 +7,22 @@ werkt op elke tablet vanaf Android 8.
 
 | | |
 |---|---|
-| ![Orbit taken](docs/screenshots/orbitTasks.png) | ![Orbit agenda](docs/screenshots/orbitAgenda.png) |
-| ![HabitRacer](docs/screenshots/racer.png) | ![Habit Battle](docs/screenshots/battleScore.png) |
+| ![Orbit: Taken met Vandaag](docs/screenshots/orbitTasks.png) | ![Orbit: Je dag](docs/screenshots/orbitPlan.png) |
+| ![Orbit: de week](docs/screenshots/orbitWeek.png) | ![HabitRacer](docs/screenshots/racer.png) |
+| ![Habit Battle](docs/screenshots/battleScore.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet
 
-- **Per scherm één groot ding**, in de stijl van de app zelf, gedempt op bijna-zwart.
+- **Elk scherm is de app zelf**, nagebouwd vanaf de echte schermen: dezelfde kleuren, lettertypes, iconen en
+  dezelfde berekeningen.
+  - **Orbit**: drie schermen zoals Orbit ze op een tablet toont. *Taken* met de lijstplaneten, *Je dag* met de
+    tijdlijn en *de week*. Rechts staat steeds de Vandaag-kolom met de ronde dagklok en "Wat nu?". Tep neemt het
+    palet en de achtergrond over die je in Orbit hebt gekozen.
+  - **HabitRacer**: je gewoontes met de race, de streak en de trofee, in de vaporwave-stijl van de app.
+  - **Habit Battle**: het overzicht van vandaag en de week, en een verrassingscheck die je op de tablet
+    beantwoordt.
+  - **Daily Happy Drawing**: de tekening van een moment.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
   twee keer dezelfde app.
@@ -22,7 +31,8 @@ werkt op elke tablet vanaf Android 8.
   te springen.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
-  - een afspraak of taak in Orbit die over 10 minuten begint.
+  - een afspraak in Orbit die over 10 minuten begint (dan komt *Je dag*, met "Zo meteen" in Wat nu?) of een taak
+    met een tijd (dan komt *Taken*).
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Instellingen** via het tandwiel dat verschijnt als je het scherm aanraakt. Je kunt er een pincode op zetten.
@@ -100,6 +110,13 @@ Wat Tep van elke app krijgt:
 ```bash
 ./gradlew :app:assembleRelease
 ```
+
+### Lettertype en iconen
+
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts) (SIL Open Font License 1.1), zoals in Orbit.
+- [Phosphor Icons](https://github.com/phosphor-icons/core) "regular" (MIT), dezelfde 210 iconen als Orbit.
+
+Zie [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 
 ### Ondertekenen
 
