@@ -25,10 +25,9 @@ import java.time.temporal.ChronoUnit
  *
  * - "x keer per week" (`frequency: "WEEKLY"` with `timesPerWeek`): on a day's lap when done that day or still due,
  *   that is fewer check-ins earlier that ISO week than the target (the app's `ScheduleLogic.isScheduledOn`).
- * - Stopwatch habits (HabitRacer 2.6) carry only the running attempt (`runningSince`), no history. While one runs,
- *   the habit is driven on every day it covers, from its start or from 00:00 on a day it ran into (as the app's
- *   `AttemptLogic.syntheticEntries`), in yellow, since Tep cannot compare it with earlier attempts. With none
- *   running Tep cannot tell whether one ran today, so the habit is on no lap.
+ * - Stopwatch habits (`type: "STOPWATCH"`, HabitRacer 2.6) carry only the running attempt, no attempts and no
+ *   entries, so Tep cannot tell on which days one ran. They stay out of the circuit, for you and the ghosts alike, so
+ *   the race among the other habits stays fair (as the HabitRacer session proposed).
  */
 object RacerCircuit {
     /** The time of day a check-in counts at when its timestamp does not fall on its own date. */
@@ -44,7 +43,6 @@ object RacerCircuit {
         val color: Long,
         val measured: Boolean,
         val maximize: Boolean,
-        val stopwatch: Boolean,
         val start: LocalDate,
         val days: Set<DayOfWeek>?,
         val timesPerWeek: Int?,
@@ -56,7 +54,6 @@ object RacerCircuit {
         fun onLap(date: LocalDate): Boolean {
             if (date.isBefore(start)) return false
             if (date in driven) return true
-            if (stopwatch) return false
             timesPerWeek?.let { n ->
                 val monday = date.minusDays(date.dayOfWeek.value - 1L)
                 return driven.keys.count { !it.isBefore(monday) && it.isBefore(date) } < n
@@ -66,7 +63,7 @@ object RacerCircuit {
         fun doneBy(date: LocalDate, time: LocalTime) = driven[date]?.let { !it.first.isAfter(time) } == true
     }
 
-    private fun habits(docs: SourceDocs, today: LocalDate, zone: ZoneId): List<Habit> {
+    private fun habits(docs: SourceDocs, zone: ZoneId): List<Habit> {
         val entries = docs.coll("entries").values.filter { it.isLive() }.mapNotNull { e ->
             val hid = e.s("habitId") ?: return@mapNotNull null
             val date = e.s("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
@@ -80,12 +77,8 @@ object RacerCircuit {
         return docs.coll("habits").values.filter { it.isLive() && it.b("isArchived") != true }.mapNotNull { h ->
             val id = h.s("id") ?: return@mapNotNull null
             val type = h.s("type")
-            val stopwatch = type == "STOPWATCH"
-            val driven = if (stopwatch) {
-                running(h.l("runningSince"), today, zone)
-            } else {
-                entries[id].orEmpty().groupBy { it.first }.mapValues { (_, l) -> l.minBy { it.second }.let { it.second to it.third } }
-            }
+            if (type == "STOPWATCH") return@mapNotNull null
+            val driven = entries[id].orEmpty().groupBy { it.first }.mapValues { (_, l) -> l.minBy { it.second }.let { it.second to it.third } }
             val created = h.l("createdAt")?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
             val start = listOfNotNull(created, driven.keys.minOrNull()).minOrNull() ?: LocalDate.MIN
             val days = (h["days"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.toIntOrNull()?.takeIf { d -> d in 1..7 } }
@@ -98,7 +91,6 @@ object RacerCircuit {
                 color = h.l("colorArgb")?.let { it and 0xFFFFFFFFL } ?: GOLD,
                 measured = type == "QUANTIFIABLE",
                 maximize = h.s("direction") != "MINIMIZE",
-                stopwatch = stopwatch,
                 start = start,
                 days = days,
                 timesPerWeek = timesPerWeek,
@@ -108,23 +100,14 @@ object RacerCircuit {
         }.sortedWith(compareBy<Habit> { it.order }.thenBy { it.id })
     }
 
-    /** The days a running attempt that started at [since] covers up to [today], each with the time it counts at. */
-    private fun running(since: Long?, today: LocalDate, zone: ZoneId): Map<LocalDate, Pair<LocalTime, Double?>> {
-        val start = since?.let { Instant.ofEpochMilli(it).atZone(zone) } ?: return emptyMap()
-        val out = LinkedHashMap<LocalDate, Pair<LocalTime, Double?>>()
-        var d = minOf(start.toLocalDate(), today)
-        while (!d.isAfter(today) && out.size < 3660) {
-            out[d] = (if (d == start.toLocalDate()) start.toLocalTime() else LocalTime.MIDNIGHT) to null
-            d = d.plusDays(1)
-        }
-        return out
-    }
+    /** Whether the circuit has any habit to race with (stopwatch habits do not count). */
+    fun hasHabits(docs: SourceDocs, zone: ZoneId = ZoneId.systemDefault()): Boolean = habits(docs, zone).isNotEmpty()
 
     /** The day view at [now] (local time in [zone]). */
     fun day(docs: SourceDocs, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): CircuitDayView {
         val today = now.toLocalDate()
         val time = now.toLocalTime()
-        val all = habits(docs, today, zone)
+        val all = habits(docs, zone)
         val lap = all.filter { it.onLap(today) }
         val sectors = sectors(lap, today, zone)
         val you = sectors.count { it.done }.toDouble()
@@ -157,7 +140,7 @@ object RacerCircuit {
     fun week(docs: SourceDocs, now: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): CircuitWeekView {
         val today = now.toLocalDate()
         val time = now.toLocalTime()
-        val all = habits(docs, today, zone)
+        val all = habits(docs, zone)
         val first = all.minOfOrNull { it.start }
         fun share(d: LocalDate, by: LocalTime?): Double {
             if (first == null || d.isBefore(first)) return 0.0
@@ -206,7 +189,6 @@ object RacerCircuit {
 
     /** F1 timing: purple at the best ever, green better than usual (or than yesterday), yellow otherwise. */
     private fun colour(h: Habit, today: LocalDate): SectorColor {
-        if (h.stopwatch) return SectorColor.YELLOW
         val (time, value) = h.driven.getValue(today)
         val before = h.driven.filterKeys { it.isBefore(today) }
         if (h.measured && value != null) {

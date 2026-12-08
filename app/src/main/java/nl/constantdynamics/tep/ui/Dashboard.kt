@@ -42,7 +42,7 @@ import nl.constantdynamics.tep.domain.Battle
 import nl.constantdynamics.tep.domain.Dhd
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitDay
-import nl.constantdynamics.tep.domain.Racer
+import nl.constantdynamics.tep.racer.RacerCircuit
 import nl.constantdynamics.tep.rotation.Rotation
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
@@ -68,7 +68,7 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.ORBIT_TASKS -> Orbit.todayTasks(docs, today).isNotEmpty()
         Screen.ORBIT_AGENDA -> OrbitDay.week(docs, today).blocks.isNotEmpty()
         Screen.ORBIT_PLAN -> OrbitDay.day(docs, now).items.isNotEmpty()
-        Screen.RACER -> Racer.habits(docs, today).isNotEmpty()
+        Screen.RACER -> RacerCircuit.hasHabits(docs)
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
     }

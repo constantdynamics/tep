@@ -113,6 +113,7 @@ verwijderd document is een grafsteen `{id, updatedAt, deletedAt}`. In de app: In
 |---|---|---|
 | `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"`; optioneel (2.5/2.6): `sortOrder: number`, `days: [1..7]` (ISO-weekdagen bij `SPECIFIC_DAYS`; de andere dagen zijn rustdagen), `timesPerWeek: 1..7` (bij `WEEKLY`), `color` (naam uit `HabitColor`, zoals `"PINK"`), `colorArgb: number` (0xAARRGGBB). `icon` is een naam uit `HabitIcons` (zoals `"run"`). `type` kan ook `"STOPWATCH"` zijn, met `stopwatch: { mode: "COUNT_UP"\|"COUNT_DOWN", targetMinutes: number\|null, quietHours: { start: "HH:MM", end: "HH:MM" }\|null }` (de uren die niet meetellen) en `runningSince: number\|null` (start van de poging die nu loopt) |
 | `entries` | uuid | `habitId (uuid van de gewoonte), date: "YYYY-MM-DD", completed, quantityValue: number\|null, notes: string\|null, timestamp` (stopwatch-gewoontes hebben geen entries) |
+| `meta` | `"app"` | `app: "habitracer", format: 1` (vanaf 2.6, altijd aanwezig, zodat de server een lege ruimte niet na een dag opruimt; `format` is de versie van deze indeling). Tep negeert het |
 
 Streaks en race-positie rekent elk toestel zelf uit de entries (zelfde regels als `HabitRepository`).
 Het circuit van HabitRacer 2.5 gebruikt `timestamp` (epoch-ms van de laatste wijziging van het afvinken) voor het
@@ -122,10 +123,10 @@ Wat Tep daarmee doet in het circuit:
 
 - **"x keer per week"** staat op de ronde van een dag als hij die dag gedaan is of nog nodig is: minder keer gedaan
   eerder in die ISO-week dan `timesPerWeek` (zoals `ScheduleLogic.isScheduledOn`).
-- **Stopwatch**: Tep kent alleen de poging die nu loopt. Zolang die loopt, telt elke dag die hij beslaat als
-  gereden, vanaf de start of vanaf 00:00 op een dag waar hij in doorloopt, in geel (eerdere pogingen ontbreken
-  om mee te vergelijken). Loopt er geen poging, dan weet Tep niet of er vandaag een liep en laat het de gewoonte
-  weg uit het circuit. In de app telt hij wel mee via de eerdere pogingen.
+- **Stopwatch**: Tep kent alleen de poging die nu loopt, dus niet op welke dagen er een liep. Stopwatch-gewoontes
+  blijven daarom buiten het circuit, voor jou en de spookauto's, zodat de race met de andere gewoontes eerlijk
+  blijft. In de app tellen ze wel mee via hun pogingen. Zijn er alleen stopwatch-gewoontes, dan slaat Tep het
+  HabitRacer-scherm over.
 
 ### 6.2 `habitbattle` (volledige sync; Tep beantwoordt checks)
 

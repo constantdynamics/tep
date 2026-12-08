@@ -6,6 +6,7 @@ import nl.constantdynamics.tep.racer.CircuitTexts
 import nl.constantdynamics.tep.racer.RacerCircuit
 import nl.constantdynamics.tep.racer.SectorColor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -75,18 +76,18 @@ class AppLooksTest {
     }
 
     @Test
-    fun `x keer per week rests once the target is met, a running stopwatch drives every day it covers`() {
+    fun `x keer per week rests once the target is met, stopwatch habits stay out of the circuit`() {
         // Tuesday. "Zwemmen" 1x per week was done on Monday, so it rests; "Fietsen" 2x per week is still due.
         val monday = today.minusDays(1)
         fun habit(id: String, name: String, order: Int, vararg f: Pair<String, Any?>) = doc(
             id, "name" to name, "isArchived" to false, "createdAt" to ts(today.minusDays(20), 8, 0), "sortOrder" to order, *f,
         )
         val d = docs(
+            "meta" to listOf(doc("app", "app" to "habitracer", "format" to 1)),
             "habits" to listOf(
                 habit("w", "Zwemmen", 1, "type" to "BOOLEAN", "frequency" to "WEEKLY", "timesPerWeek" to 1),
                 habit("v", "Fietsen", 2, "type" to "BOOLEAN", "frequency" to "WEEKLY", "timesPerWeek" to 2, "colorArgb" to 0xFFFF3D7F),
                 habit("s", "Niet roken", 3, "type" to "STOPWATCH", "runningSince" to ts(today.minusDays(2), 21, 0)),
-                habit("q", "Niet snoepen", 4, "type" to "STOPWATCH", "runningSince" to null),
             ),
             "entries" to listOf(
                 doc("e1", "habitId" to "w", "date" to monday.toString(), "completed" to true, "timestamp" to ts(monday, 7, 0)),
@@ -94,16 +95,17 @@ class AppLooksTest {
             ),
         )
         val view = RacerCircuit.day(d, today.atTime(10, 0), zone)
-        // The running attempt covers today from 00:00, so it is driven first; without a running attempt, no sector.
-        assertEquals(listOf("s", "v"), view.sectors.map { it.habitId })
-        assertEquals(1, view.doneSectors)
-        assertEquals(SectorColor.YELLOW, view.sectors[0].color)
-        assertEquals(0xFFFF3D7F, view.sectors[1].habitColor)
-        // Yesterday by 10:00: the attempt covered it from 00:00 and Fietsen was done at 08:00.
-        assertEquals(2.0, view.cars.first { it.kind == CircuitCarKind.YESTERDAY }.progress, 0.0)
-        // The week: Monday's lap had all three of Zwemmen, Fietsen and the stopwatch done, today one of two so far.
+        assertEquals(listOf("v"), view.sectors.map { it.habitId })
+        assertEquals(0, view.doneSectors)
+        assertEquals(0xFFFF3D7F, view.sectors[0].habitColor)
+        // Yesterday by 10:00 Fietsen was done at 08:00.
+        assertEquals(1.0, view.cars.first { it.kind == CircuitCarKind.YESTERDAY }.progress, 0.0)
+        // The week: Monday's lap (Zwemmen and Fietsen) in full, today none of one so far.
         val week = RacerCircuit.week(d, today.atTime(10, 0), zone)
-        assertEquals(1.5, week.you.progress, 1e-9)
+        assertEquals(1.0, week.you.progress, 1e-9)
+        // Only stopwatch habits: nothing to race with, so Tep skips the screen.
+        assertTrue(RacerCircuit.hasHabits(d, zone))
+        assertFalse(RacerCircuit.hasHabits(docs("habits" to listOf(habit("s", "Niet roken", 1, "type" to "STOPWATCH"))), zone))
     }
 
     @Test
