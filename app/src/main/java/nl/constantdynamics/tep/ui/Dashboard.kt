@@ -68,7 +68,7 @@ import java.time.LocalDateTime
 import kotlin.random.Random
 
 /** Whether [s] has something to show right now. */
-fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?): Boolean {
+fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?, photoFile: (String) -> File? = { null }): Boolean {
     val docs = state.docsFor(s.source) ?: return false
     val today = now.toLocalDate()
     return when (s) {
@@ -81,7 +81,7 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
         Screen.WISDOM -> TepSpace.wisdom(docs).isNotEmpty()
-        Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).isNotEmpty()
+        Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).any { photoFile(it.id) != null }
     }
 }
 
@@ -113,7 +113,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     // Weights only change when data or settings do; checked once a minute via `now`.
     val weights = remember(state.docs, state.settings, state.links, state.imagesRev, now.toLocalDate(), now.hour, now.minute / 10) {
         val enabled = { s: Screen -> settings.screenOn(s) }
-        val w = Rotation.weights(settings::weight, enabled) { hasContent(state, it, now, actions.imageFile) }
+        val w = Rotation.weights(settings::weight, enabled) { hasContent(state, it, now, actions.imageFile, actions.photoFile) }
         // Nothing has content: still show the enabled screens of paired apps (with their quiet empty state).
         w.ifEmpty { Rotation.weights(settings::weight, enabled) { state.docsFor(it.source) != null } }
     }

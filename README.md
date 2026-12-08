@@ -31,6 +31,10 @@ werkt op elke tablet vanaf Android 8.
     beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan. Tijdens
     een pauze staat dat er rustig bij, en je streak blijft gewoon staan.
   - **Daily Happy Drawing**: de tekening van een moment.
+  - **Words of Wisdom**: één tekst tegelijk, groot en rustig in crème, boven een gouden zon die opkomt aan een
+    sterrenhemel. Je eigen levenslessen en losse quotes; elke keer een andere, en pas als ze allemaal geweest zijn
+    komt er een terug. Je voegt ze toe in Tep op zak: typen, een lijst plakken of een foto van een tekst.
+  - **Fotolijst**: foto's die je in Tep op zak uit je galerij kiest, zo groot als past.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
   twee keer dezelfde app.
@@ -44,6 +48,22 @@ werkt op elke tablet vanaf Android 8.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Instellingen** via het tandwiel dat verschijnt als je het scherm aanraakt. Je kunt er een pincode op zetten.
+- **Omcirkelen en Stuur naar Claude**: naast het tandwiel staat een pen. Daarmee omcirkel je wat je op het scherm
+  ziet, in rood, geel, groen of blauw, met per cirkel een getypte of ingesproken notitie. Met *Stuur naar Claude*
+  gaat het naar Claude, die per kleur vraagt wat je bedoelt en een voorstel doet (zie hieronder).
+
+## Tep op zak
+
+De telefoon-app bij Tep ([`docs/TEP-OP-ZAK.md`](docs/TEP-OP-ZAK.md)). Daarmee stel je de tablet in vanaf je
+telefoon (alles achter het tandwiel, *toon nu* en de schermtijden), voeg je teksten en foto's toe, koppel je apps
+door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat moment laat zien.
+
+- Koppelen: open Tep op zak → *Koppel met je tablet* → *Toon QR-code*, en scan die op de tablet (tandwiel →
+  *Koppelen met QR-code*). Alles gaat end-to-end versleuteld, net als bij de andere apps; foto's alleen via wifi.
+- **Stuur naar Claude** gebruikt een geplande taak in Claude met een API-trigger. Plak in Tep op zak onder *Claude*
+  de URL (of alleen het id, `trig_…`) en de token van die taak. Het omcirkelde plaatje met je notities gaat naar
+  een aparte, afgeschermde inbox (bewust niet end-to-end versleuteld, zodat Claude het kan lezen). Alleen met een
+  eenmalige sleutel per bericht is het op te halen, en na 7 dagen wordt het gewist.
 
 ## Zuinig en zuinig op het scherm
 
@@ -90,6 +110,7 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | HabitRacer (vanaf 2.6) | Instellingen → blok *Tep* → *Koppel met Tep* → *Zet in de cloud* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Habit Battle (vanaf 4.4, alleen via wifi) | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
 Wat Tep van elke app krijgt:
 
@@ -105,6 +126,8 @@ Wat Tep van elke app krijgt:
 
 - Kotlin + Jetpack Compose, minSdk 26, targetSdk 35. Er is geen Hilt; `TepStore` is de enige plek die gegevens
   bezit.
+- Modules: `core` (wat de tablet en Tep op zak delen: sync, de Tep-ruimte, omcirkelen en de feedback-inbox,
+  kleuren, lettertypes en instellingen), `app` (de tablet) en `zak` (Tep op zak).
 - `sync/`: de codec, PostgREST-RPC, de last-writer-wins-sync per app, en het koppelen. Voor Orbit is dat CPace
   als responder B, gecontroleerd tegen Orbit's eigen known-answer-waarden.
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
@@ -116,7 +139,7 @@ Wat Tep van elke app krijgt:
   JS-referentieclient in `clients/js/` en de servermigratie in `supabase/migrations/`.
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
 ```
 
 ```bash
