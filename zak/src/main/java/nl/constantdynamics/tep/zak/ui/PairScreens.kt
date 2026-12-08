@@ -212,7 +212,7 @@ fun TabletScreen(link: Link, first: Boolean, onBack: () -> Unit, onUnpair: suspe
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Alleen op deze telefoon: de tablet houdt je teksten en foto's.", color = Tep.Dim, fontSize = 15.sp)
                     Text(
-                        "Ook de cloudkopie wissen: alles verdwijnt, ook op de tablet. De tablet raakt je Words of Wisdom en foto's kwijt en meldt dat de koppeling niet meer werkt.",
+                        "Ook de cloudkopie wissen: alles verdwijnt uit de cloud. De tablet laat zien wat hij al had en meldt dat de koppeling niet meer werkt; ontkoppel hem daar ook om het te wissen.",
                         color = Tep.Dim, fontSize = 15.sp,
                     )
                 }

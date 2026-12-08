@@ -264,6 +264,7 @@ pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
 | `shots` | id van het `shot`-commando | `mime, w, h, data` (zoals `photos`), `screen, at`: wat de tablet op dat moment toonde | tablet |
 | `status` | `"tablet"` | `version, screen, awake, battery, charging, apps: [{id, paired, lastOk, error}], at` | tablet |
 | `claude` | `"routine"` | `url` (de fire-URL van de Claude-taak, of alleen `trig_…`), `token` | beide (in de praktijk de telefoon) |
+| `meta` | `"app"` | `app: "tep", format: 1`. Zo is de ruimte nooit leeg (een lege ruimte ruimt de server na een dag op); de tablet negeert hem | telefoon, bij het maken van de ruimte |
 
 - **Commando's** voert de tablet één keer uit als `at` niet ouder is dan 10 minuten, en daarna begraaft hij ze
   (grafsteen, zodat bijvoorbeeld de koppelcode van `pair` niet op de server blijft staan). Ouder of onbekend:

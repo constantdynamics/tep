@@ -112,6 +112,9 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 4. Staat er een nieuwe versie klaar, dan verschijnt rechtsonder een klein update-icoon. Tik erop om hem te
    downloaden.
 
+**Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
+installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
+
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
 

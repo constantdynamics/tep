@@ -27,6 +27,13 @@ omcirkelen en naar Claude sturen. Android 8 of nieuwer, staand.
 - **Bovenaan** zie je hoe het met de tablet gaat: of het scherm aan is, wat hij laat zien, de accu, en wanneer
   hij voor het laatst iets liet horen.
 
+## Installeren
+
+1. Open op je telefoon de nieuwste release van Tep: <https://github.com/constantdynamics/tep/releases/latest>.
+2. Download `tep-op-zak-x.y.z.apk` (niet `tep-x.y.z.apk`, dat is de tablet) en open hem. Android vraagt één keer
+   of je browser apps mag installeren; zeg ja.
+3. Een nieuwe versie installeer je op dezelfde manier; je koppeling en je instellingen blijven bewaard.
+
 ## Koppelen met je tablet
 
 Tep op zak heeft zijn eigen versleutelde plek in de cloud, net als de andere apps. Die maak je op de telefoon:
@@ -45,8 +52,9 @@ telefoon (Je tablet → Toon de QR-code), of plak de koppellink.
 **Ontkoppelen** (Je tablet → Ontkoppel) kan op twee manieren:
 
 - **Alleen op deze telefoon**: de telefoon vergeet de koppeling; de tablet houdt je teksten en foto's.
-- **Ook de cloudkopie wissen**: de plek in de cloud verdwijnt. De tablet raakt dan je Words of Wisdom en foto's
-  kwijt en meldt dat de koppeling niet meer werkt.
+- **Ook de cloudkopie wissen**: de plek in de cloud verdwijnt. De tablet laat zien wat hij al had (je Words of
+  Wisdom en foto's) en meldt dat de koppeling niet meer werkt. Ontkoppel hem daar ook (tandwiel → Apps → Ontkoppelen) om
+  ze ook van de tablet te wissen.
 
 ## Foto's alleen via wifi
 

@@ -27,9 +27,9 @@ object Updates {
                 val o = Json.parseToJsonElement(conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }) as? JsonObject ?: return@withContext null
                 val tag = (o["tag_name"] as? JsonPrimitive)?.content?.removePrefix("v") ?: return@withContext null
                 val page = (o["html_url"] as? JsonPrimitive)?.content ?: "https://github.com/$REPO/releases/latest"
-                val apk = (o["assets"] as? JsonArray)?.mapNotNull { it as? JsonObject }
-                    ?.firstOrNull { (it["name"] as? JsonPrimitive)?.content?.endsWith(".apk") == true }
-                    ?.let { (it["browser_download_url"] as? JsonPrimitive)?.content } ?: page
+                val assets = (o["assets"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+                    .mapNotNull { a -> ((a["name"] as? JsonPrimitive)?.content ?: return@mapNotNull null) to ((a["browser_download_url"] as? JsonPrimitive)?.content ?: return@mapNotNull null) }
+                val apk = pickApk(assets.map { it.first }, tag)?.let { n -> assets.first { it.first == n }.second } ?: page
                 if (newer(tag, current)) Update(tag, apk, page) else null
             } finally {
                 conn.disconnect()
@@ -38,6 +38,14 @@ object Updates {
             null
         }
     }
+
+    /**
+     * The tablet's APK among a release's files: `tep-<version>.apk`, else any APK that is not Tep op zak's
+     * (`tep-op-zak-<version>.apk`, the phone app, which shares the release).
+     */
+    fun pickApk(names: List<String>, version: String): String? =
+        names.firstOrNull { it == "tep-$version.apk" }
+            ?: names.firstOrNull { it.endsWith(".apk") && !it.startsWith("tep-op-zak") }
 
     /** Semantic version compare: "1.2.0" > "1.1.9". */
     fun newer(candidate: String, current: String): Boolean {
