@@ -12,7 +12,8 @@ at https://openfontlicense.org.
 
 ## Inter (lettertype)
 
-`app/src/main/res/font/inter_*.ttf` (400, 500, 600, 700, 800), zoals Habit Battle v4 het gebruikt.
+`app/src/main/res/font/inter_*.ttf` (400, 500, 600, 700, 800), zoals Habit Battle v4 het gebruikt, en dezelfde
+gewichten 400 tot 700 in `tijdlijn/src/main/res/font/` voor de telefoon-app Tijdlijn.
 
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
@@ -35,6 +36,9 @@ v4.
 Copyright Google LLC. Licensed under the Apache License, Version 2.0; see `licenses/MaterialSymbols-Apache-2.0.txt`.
 
 ## Code uit de eigen apps
+
+- `geschiedenis/src/main/assets/geschiedenis/events.json` zijn de gebeurtenissen van Geschiedeniskanalen (zelfde
+  eigenaar), gemaakt met `tools/tijdlijn-data.mjs`. De tijdlijn, de wereldkaart en de kleuren volgen die web-app.
 
 - `app/src/main/java/nl/constantdynamics/tep/racer/Circuit*.kt` komt uit HabitRacer 2.5 (zelfde eigenaar), zodat
   Tep hetzelfde circuit tekent.
