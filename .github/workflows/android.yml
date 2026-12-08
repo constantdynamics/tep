@@ -59,7 +59,7 @@ jobs:
           path: out/
           retention-days: 7
 
-  # A new version on the default branch becomes a GitHub release with the APK; Tep's update icon looks there.
+  # A new version on the default branch becomes a GitHub release with the APK (own key only); Tep's update icon looks there.
   # Tep op zak (the phone app) rides along in the same release, uploaded after the tablet's APK: Tep 1.3 and older
   # take the first APK of the latest release. A new Tep op zak version goes out with the next Tep version.
   release:
@@ -81,13 +81,15 @@ jobs:
         run: |
           VERSION=$(cat out/version.txt)
           ZAK=$(cat out/zak-version.txt)
+          # Only a build signed with the own key becomes a release: a temporary key cannot be updated over.
+          if [ "$(cat out/signed.txt)" = "temporary" ]; then
+            echo "::warning::No release of v$VERSION: no TEP_KEYSTORE_B64 secret. Set the secrets (README, 'Ondertekenen') and run this workflow again."
+            exit 0
+          fi
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "Release v$VERSION already exists; nothing to do."
             exit 0
           fi
-          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README)."
-          if [ "$(cat out/signed.txt)" = "temporary" ]; then
-            NOTES="$NOTES Let op: ondertekend met een tijdelijke sleutel; zie README, 'Ondertekenen'."
-          fi
+          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel)."
           gh release create "v$VERSION" "out/tep-$VERSION.apk" --target "$GITHUB_SHA" --title "Tep $VERSION" --notes "$NOTES"
           gh release upload "v$VERSION" "out/tep-op-zak-$ZAK.apk"

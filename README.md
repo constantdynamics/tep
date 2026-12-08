@@ -180,13 +180,27 @@ Zie [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md).
 
 ### Ondertekenen
 
-Android installeert een update alleen over de vorige heen als beide met dezelfde sleutel zijn ondertekend.
+Android installeert een update alleen over de vorige heen als beide met dezelfde sleutel zijn ondertekend. Tep en
+Tep op zak gebruiken dezelfde sleutel.
 
 - Elke push wordt in GitHub Actions getest en gebouwd. Komt er op de hoofdbranch een nieuwe `tepVersionName`
-  (in `app/build.gradle.kts`), dan wordt dat vanzelf een release met de APK.
-- Voor een vaste sleutel zet je eenmalig deze repository-secrets (Settings → Secrets and variables → Actions):
-  - `TEP_KEYSTORE_B64`: de keystore in base64;
-  - `TEP_KEYSTORE_PASSWORD`;
-  - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD`.
-- Zonder die secrets ondertekent de build met een tijdelijke sleutel. Een volgende versie installeert dan niet
-  over de vorige heen: je moet Tep eerst verwijderen en daarna opnieuw koppelen.
+  (in `app/build.gradle.kts`), dan wordt dat vanzelf een release met beide APK's, **maar alleen met de eigen
+  sleutel**. Zonder sleutel bouwt hij wel (met een tijdelijke sleutel, om te testen), maar komt er geen release.
+  Zet dan de secrets hieronder en start de workflow opnieuw: Actions → Android → *Run workflow*.
+- De sleutel maak je één keer op je eigen computer, met `keytool` (zit bij Java en bij Android Studio):
+
+  ```
+  keytool -genkeypair -keystore tep-release.jks -storetype PKCS12 -alias tep -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Tep"
+  ```
+
+  Het vraagt twee keer een wachtwoord. Bewaar `tep-release.jks` en dat wachtwoord goed (bijvoorbeeld in je
+  wachtwoordkluis): zonder kan er nooit meer een update over Tep heen.
+- Zet daarna eenmalig twee repository-secrets (Settings → Secrets and variables → Actions → *New repository
+  secret*):
+  - `TEP_KEYSTORE_B64`: de keystore in base64. Op een Mac kopieert `base64 -i tep-release.jks | pbcopy` hem naar
+    het klembord; op Windows (PowerShell)
+    `[Convert]::ToBase64String([IO.File]::ReadAllBytes("tep-release.jks")) | Set-Clipboard`;
+  - `TEP_KEYSTORE_PASSWORD`: het wachtwoord;
+  - optioneel `TEP_KEY_ALIAS` (standaard `tep`) en `TEP_KEY_PASSWORD` (standaard hetzelfde wachtwoord).
+- Tep 1.3.0 en ouder zijn met een tijdelijke sleutel ondertekend. Van daar naar 1.4.0 verwijder je Tep eerst en
+  koppel je daarna opnieuw; dat is eenmalig.
