@@ -87,7 +87,7 @@ data class TepSettings(
     }
 
     companion object {
-        val DEFAULT_WEIGHTS = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2)
+        val DEFAULT_WEIGHTS = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2, "tijdlijn" to 2)
 
         fun hashPin(pin: String): String =
             MessageDigest.getInstance("SHA-256").digest("tep-pin:$pin".toByteArray()).joinToString("") { "%02x".format(it) }

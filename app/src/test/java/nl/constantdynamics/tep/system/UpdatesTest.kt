@@ -21,5 +21,7 @@ class UpdatesTest {
         assertEquals("tep-1.4.0.apk", Updates.pickApk(listOf("tep-1.4.0.apk", "tep-op-zak-1.0.0.apk"), "1.4.0"))
         assertEquals("tep-1.3.9.apk", Updates.pickApk(listOf("tep-op-zak-1.0.0.apk", "tep-1.3.9.apk"), "1.4.0"))
         assertNull(Updates.pickApk(listOf("tep-op-zak-1.0.0.apk", "notes.txt"), "1.4.0"))
+        assertEquals("tep-1.7.0.apk", Updates.pickApk(listOf("tijdlijn-1.0.0.apk", "tep-op-zak-1.2.0.apk", "tep-1.7.0.apk"), "1.7.0"))
+        assertNull(Updates.pickApk(listOf("tijdlijn-1.0.0.apk", "tep-op-zak-1.2.0.apk"), "1.7.0"))
     }
 }

@@ -94,6 +94,15 @@ class RotationTest {
         assertEquals(2, old.weight("wisdom"))
         assertEquals(0, old.withWeight("photos", 0).weight("photos"))
         val w = Rotation.weights(old.withWeight("photos", 4)::weight, { true }, { it.source == SourceId.TEP })
-        assertEquals(mapOf(Screen.WISDOM to 2.0, Screen.PHOTOS to 4.0), w)
+        assertEquals(mapOf(Screen.WISDOM to 2.0, Screen.PHOTOS to 4.0, Screen.TIJDLIJN to 2.0), w)
+    }
+
+    @Test
+    fun `the tijdlijn has its own weight, on by default, and can be switched off`() {
+        val old = TepSettings(appWeight = mapOf("orbit" to 3, "wisdom" to 2, "photos" to 2))
+        assertEquals(2, old.weight(Screen.TIJDLIJN.weightKey))
+        val off = old.withWeight(Screen.TIJDLIJN.weightKey, 0)
+        val w = Rotation.weights(off::weight, { true }, { it.source == SourceId.TEP })
+        assertEquals(mapOf(Screen.WISDOM to 2.0, Screen.PHOTOS to 2.0), w)
     }
 }

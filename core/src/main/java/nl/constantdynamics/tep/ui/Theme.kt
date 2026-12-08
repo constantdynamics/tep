@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
 
 /**
@@ -49,6 +50,12 @@ object Styles {
 
     /** Tep's own screens (Words of Wisdom, the photo frame): night blue with a warm gold, like a sunrise. */
     val Sunrise = AppStyle(bg = Color(0xFF07070C), card = Color(0xFF17121F), accent = Color(0xFFE8B25F), accent2 = Color(0xFFF3E9D7))
+
+    /** The Tijdlijn: the slate of the web app Geschiedeniskanalen with its blue and violet. */
+    val Tijdlijn = AppStyle(bg = Color(0xFF0F172A), card = Color(0xFF1E293B), accent = Color(0xFF60A5FA), accent2 = Color(0xFFA78BFA))
+
+    /** A screen's style: its app's, except the Tijdlijn, which has its own. */
+    fun of(s: Screen) = if (s == Screen.TIJDLIJN) Tijdlijn else of(s.source)
 
     fun of(s: SourceId) = when (s) {
         SourceId.ORBIT -> Orbit

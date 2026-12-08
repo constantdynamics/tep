@@ -18,3 +18,5 @@ rootProject.name = "tep"
 include(":core")
 include(":app")
 include(":zak")
+include(":geschiedenis")
+include(":tijdlijn")

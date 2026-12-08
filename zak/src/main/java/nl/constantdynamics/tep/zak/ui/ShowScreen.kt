@@ -46,7 +46,7 @@ fun ShowScreen(docs: SourceDocs, onBack: () -> Unit, onShow: (Screen) -> Unit) {
                     .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Dot(Styles.of(s.source).accent)
+                Dot(Styles.of(s).accent)
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(s.label, color = Tep.Text, fontFamily = TepFonts.Outfit, fontSize = 18.sp)
                     when {

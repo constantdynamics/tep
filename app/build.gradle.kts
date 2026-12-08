@@ -79,6 +79,8 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // The Tijdlijn screen: events of the web app Geschiedeniskanalen, with its timeline, filters and details.
+    implementation(project(":geschiedenis"))
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.16.0")
