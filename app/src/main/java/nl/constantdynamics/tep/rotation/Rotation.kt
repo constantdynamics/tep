@@ -13,6 +13,7 @@ enum class Screen(val source: SourceId, val label: String) {
     RACER_STOPWATCH(SourceId.HABITRACER, "HabitRacer · stopwatch"),
     BATTLE(SourceId.HABITBATTLE, "Habit Battle"),
     DHD(SourceId.DHD, "Daily Happy Drawing"),
+    POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
 }
 
 /**

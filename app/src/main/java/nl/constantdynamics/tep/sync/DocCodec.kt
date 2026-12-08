@@ -20,6 +20,8 @@ import java.time.temporal.ChronoUnit
 enum class Protocol(val salt: String, val maxBlob: Int, val rpcPrefix: String) {
     ORBIT("orbit2/v1", 65_536, "orbit2_"),
     APPSYNC("appsync/v1", 262_144, "appsync_"),
+    /** Power Booster: no server; the phone talks to Tep directly in the home network (sync/lan/, docs/PROTOCOL.md §8). */
+    LAN("powerbooster/lan/v1", 0, ""),
 }
 
 /** Keys derived from the master M (32 bytes). Only [auth] ever leaves the device. */

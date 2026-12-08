@@ -15,7 +15,11 @@ enum class SourceId(val id: String, val label: String, val protocol: Protocol) {
     ORBIT("orbit", "Orbit", Protocol.ORBIT),
     HABITRACER("habitracer", "HabitRacer", Protocol.APPSYNC),
     HABITBATTLE("habitbattle", "Habit Battle", Protocol.APPSYNC),
-    DHD("dailyhappydrawing", "Daily Happy Drawing", Protocol.APPSYNC);
+    DHD("dailyhappydrawing", "Daily Happy Drawing", Protocol.APPSYNC),
+    POWERBOOSTER("powerbooster", "Power Booster", Protocol.LAN);
+
+    /** Synced through the server (Orbit and appsync); Power Booster comes in over the home network instead. */
+    val viaServer: Boolean get() = protocol != Protocol.LAN
 
     companion object {
         fun byId(id: String) = entries.firstOrNull { it.id == id }

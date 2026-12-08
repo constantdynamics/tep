@@ -7,6 +7,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.sync.SourceId
+import nl.constantdynamics.tep.domain.PowerBooster
+import nl.constantdynamics.tep.sync.lan.TabletChoice
+import nl.constantdynamics.tep.sync.lan.TabletCount
+import nl.constantdynamics.tep.sync.lan.TabletDay
+import nl.constantdynamics.tep.sync.lan.TabletMoment
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -56,6 +61,48 @@ object Demo {
         SourceId.HABITRACER -> racer(now)
         SourceId.HABITBATTLE -> battle(now)
         SourceId.DHD -> dhd(now.toLocalDate())
+        SourceId.POWERBOOSTER -> powerBooster(now)
+    }
+
+    /**
+     * A Power Booster day around [now]: water and coffee done, a stretch at hand in three minutes (so the screen shows
+     * its buttons), the rest of the day still to come.
+     */
+    private fun powerBooster(now: LocalDateTime): SourceDocs {
+        val d = now.toLocalDate()
+        val base = now.withSecond(0).withNano(0)
+        fun at(min: Long) = base.plusMinutes(min).toString()
+        val wake = d.atTime(7, 0)
+        val moments = listOf(
+            TabletMoment("water-wake", "water", "drop", "Glas water bij het opstaan", "300 ml", time = at(-150), status = "done", doneAt = at(-150)),
+            TabletMoment("coffee-1", "coffee", "coffee", "Koffie 1", "1 kopje · cafeïne", time = at(-75), status = "done", doneAt = at(-70)),
+            TabletMoment(
+                "move-1", "movement", "person-simple-run", "Schouders los", "2 minuten · 10 keer",
+                "Na een uur zitten worden je schouders stijf. Twee minuten bewegen geeft je hoofd ook weer ruimte.",
+                time = at(3), end = at(5), status = "open",
+                steps = listOf("Ga rechtop staan, armen langs je lichaam.", "Trek je schouders op naar je oren en adem in.", "Laat ze zakken en adem rustig uit.", "Rol je schouders vijf keer naar achteren."),
+                choices = listOf(
+                    TabletChoice("walk5", "5 minuten lopen", "Telt als beweging", "person-simple-walk"),
+                    TabletChoice("water-shoulders", "Glas koud water en schouders los", "Telt als water en beweging", "drop"),
+                ),
+            ),
+            TabletMoment("water-2", "water", "drop", "Glas water", "250 ml", "Je laatste glas was een tijd geleden.", time = at(40), status = "open"),
+            TabletMoment("walk-1", "walk", "person-simple-walk", "Wandeling na de lunch", "15 minuten · buiten", time = at(150), end = at(165), status = "open"),
+            TabletMoment("tea-1", "tea", "plant", "Groene thee", "250 ml · cafeïne", time = at(220), status = "open"),
+            TabletMoment("coffee-2", "coffee", "coffee", "Koffie 2", "1 kopje · cafeïne", time = at(260), status = "open"),
+        )
+        val day = TabletDay(
+            date = d.toString(), title = "Vandaag", dayType = "Thuisdag", wake = wake.toString(), bed = d.atTime(23, 0).toString(),
+            lead = 5, grace = 20, checkedIn = true, moments = moments,
+            progress = listOf(
+                TabletCount("coffee", "Koffie", 1, 2),
+                TabletCount("water", "Water", 550, 2000, "ml"),
+                TabletCount("movement", "Beweging", 0, 3),
+                TabletCount("walk", "Wandelen", 0, 1),
+                TabletCount("tea", "Thee", 0, 2),
+            ),
+        )
+        return SourceDocs(mapOf(PowerBooster.DAY to mapOf("today" to PowerBooster.dayDoc(day, System.currentTimeMillis()))))
     }
 
     /** Orbit's own example day (Ochtendroutine, Diepe focus, Tandarts with "Pasje meenemen", Lunch, Sporten …). */
