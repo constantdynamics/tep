@@ -2,8 +2,8 @@
 
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
 met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
-**Habit Battle** en **Daily Happy Drawing**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het
-werkt op elke tablet vanaf Android 8.
+**Habit Battle**, **Daily Happy Drawing** en **Power Booster**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200,
+liggend), maar het werkt op elke tablet vanaf Android 8.
 
 | | |
 |---|---|
@@ -14,6 +14,7 @@ werkt op elke tablet vanaf Android 8.
 | ![HabitRacer: een lopende stopwatch](docs/screenshots/racerStopwatchSolo.png) | ![HabitRacer: twee lopende stopwatches](docs/screenshots/racerStopwatch.png) |
 | ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
+| ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet
@@ -42,6 +43,11 @@ werkt op elke tablet vanaf Android 8.
     sterrenhemel. Je eigen levenslessen en losse quotes; elke keer een andere, en pas als ze allemaal geweest zijn
     komt er een terug. Je voegt ze toe in Tep op zak: typen, een lijst plakken of een foto van een tekst.
   - **Fotolijst**: foto's die je in Tep op zak uit je galerij kiest, zo groot als past.
+  - **Power Booster**: je energiedag van de telefoon. Links groot het volgende moment (koffie, water, thee,
+    bewegen of wandelen) met *waarom nu*, en zodra het bijna zover is ook de stappen. Je tikt op de tablet
+    **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
+    Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
+    *Gedaan* kun je het tien seconden ongedaan maken.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
   twee keer dezelfde app.
@@ -51,7 +57,9 @@ werkt op elke tablet vanaf Android 8.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
   - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
-    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*.
+    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*;
+  - een moment van Power Booster, van een paar minuten ervoor (net als de herinnering op je telefoon) tot je
+    het afvinkt. Swipe je weg, dan komt het na de normale schermtijd terug.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Inchecken voor HabitRacer** (vanaf HabitRacer 2.7): tik op een HabitRacer-scherm en kies *Inchecken*. Per
@@ -130,6 +138,12 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | Habit Battle (vanaf 4.4, alleen via wifi) | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Power Booster (vanaf 1.1, alleen via wifi thuis) | Instellingen → *Tablet (Tep)* → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+
+Power Booster gebruikt geen server: telefoon en tablet praten rechtstreeks met elkaar, alleen als ze op
+hetzelfde wifi-netwerk zitten. De telefoon vindt Tep vanzelf. Lukt dat niet (sommige routers blokkeren dat),
+dan staat in Tep bij Power Booster het adres, zoals `192.168.1.23:47474`; typ dat in Power Booster bij
+*Tablet (Tep)*.
 
 **Tep opnieuw geïnstalleerd of een nieuwe tablet?** Vanaf 1.5.0 bewaart Tep de koppelingen versleuteld in de plek
 van Tep op zak. Koppel dan alleen Tep op zak opnieuw: de tablet vraagt *"3 apps terugkoppelen?"*, en na je
@@ -147,6 +161,9 @@ Wat Tep van elke app krijgt:
   zijn en laat op een pauzedag de checks weg. Staat er een check open, dan synct Tep elke minuut.
 - **Daily Happy Drawing**: alleen de titel en de tekening van elk moment. Nooit het gesprek, de samenvatting of
   audio.
+- **Power Booster**: alleen de dag van vandaag zoals de app hem toont (momenten, voortgang, dagtype), elke
+  minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Tep stuurt alleen *Gedaan*,
+  *Later*, *Andere optie* en *ongedaan maken* terug.
 
 ## Voor ontwikkelaars
 
@@ -163,6 +180,8 @@ Wat Tep van elke app krijgt:
 - `rotation/`: de gewogen rotatie met geschiedenis.
 - Protocol voor HabitRacer, Habit Battle en Daily Happy Drawing: [`docs/PROTOCOL.md`](docs/PROTOCOL.md), met de
   JS-referentieclient in `clients/js/` en de servermigratie in `supabase/migrations/`.
+- `sync/lan/`: de rechtstreekse koppeling met Power Booster in het thuisnetwerk (een kleine HTTP-server plus
+  mDNS) in `app`, zie §9 van het protocol.
 
 ```bash
 ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest

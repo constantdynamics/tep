@@ -61,6 +61,8 @@ import nl.constantdynamics.tep.sync.Rpc
 import nl.constantdynamics.tep.sync.Scanned
 import nl.constantdynamics.tep.sync.SourceId
 import nl.constantdynamics.tep.sync.SyncException
+import nl.constantdynamics.tep.sync.lan.PbHost
+import kotlinx.coroutines.withContext
 import nl.constantdynamics.tep.system.TepAdmin
 import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.system.Updates
@@ -83,11 +85,22 @@ import java.util.Locale
 class TepApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     lateinit var store: TepStore
+    private lateinit var pbHost: PbHost
+
+    /** Tep's address in the home network for Power Booster, to type on the phone if it is not found. */
+    fun lanAddress(): String? = if (::pbHost.isInitialized) pbHost.address() else null
 
     override fun onCreate() {
         super.onCreate()
         store = TepStore(File(filesDir, "tep"), Rpc(), scope)
         store.load()
+        // Power Booster: findable in the home network only while it is paired.
+        pbHost = PbHost(this, store::handleLan)
+        scope.launch {
+            store.state.map { it.paired(SourceId.POWERBOOSTER) }.distinctUntilChanged().collect { on ->
+                withContext(Dispatchers.IO) { pbHost.update(on) }
+            }
+        }
     }
 }
 
@@ -210,6 +223,13 @@ class MainActivity : ComponentActivity() {
                 } catch (e: SyncException) {
                     PairUi.Failed(e.message ?: "Geen verbinding")
                 }
+            }
+            is Scanned.LanLink -> lifecycleScope.launch {
+                pairUi.value = PairUi.Busy("Power Booster koppelen…")
+                store.pairLan(s)
+                pairUi.value = PairUi.Done(
+                    "Power Booster is gekoppeld. Houd de app op je telefoon even open: je dag verschijnt zodra je telefoon Tep in je wifi vindt.",
+                )
             }
             is Scanned.OrbitCode -> lifecycleScope.launch {
                 pairUi.value = PairUi.Busy("Verbinden met Orbit…")
@@ -350,6 +370,7 @@ class MainActivity : ComponentActivity() {
                     },
                     pairText = { pairText(it) },
                     unpair = { store.unpair(it) },
+                    lanAddress = { (application as TepApp).lanAddress() },
                     restore = { store.host.offerRestore() },
                     syncNow = { lifecycleScope.launch { store.syncAll(forceFull = true) } },
                     checkUpdate = { checkUpdate() },
@@ -363,6 +384,8 @@ class MainActivity : ComponentActivity() {
                 state, now, battery, upd,
                 DashboardActions(
                     completeTask = { store.completeOrbitTask(it) },
+                    pbAction = { type, id, minutes, choice -> store.pbAction(type, id, minutes, choice) },
+                    pbUndo = { store.pbUndo(it) },
                     answerBattle = { m, a -> store.answerBattle(m, a) },
                     imageFile = { store.imageFile(it) },
                     photoFile = { store.photoFile(it) },

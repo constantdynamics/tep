@@ -9,6 +9,9 @@ sealed interface Scanned {
     /** appsync link `tep://koppel?v=1&app=…&s=…&m=…` (PROTOCOL.md §5). */
     data class AppLink(val source: SourceId, val space: String, val master: String) : Scanned
 
+    /** Power Booster `tep://koppel?v=1&app=powerbooster&m=…`: a link in the home network, without a server. */
+    data class LanLink(val master: String) : Scanned
+
     /** Orbit pairing code `XXXX-XXXX`, bare or inside Orbit's link `…/orbit/#/koppel?c=…`. */
     data class OrbitCode(val code: String) : Scanned {
         val lookup get() = code.substring(0, 3)
@@ -39,6 +42,10 @@ sealed interface Scanned {
             if (raw.startsWith("tep://koppel?")) {
                 val q = query(raw.substringAfter('?'))
                 if (q["v"] != "1") return Invalid("Deze QR-code is voor een nieuwere versie van Tep. Werk Tep bij.")
+                if (q["app"] == SourceId.POWERBOOSTER.id) {
+                    val master = q["m"]?.takeIf { B64u.decode(it, 32) != null } ?: return Invalid("Deze QR-code is beschadigd.")
+                    return LanLink(master)
+                }
                 val source = q["app"]?.let { SourceId.byId(it) }?.takeIf { it.protocol == Protocol.APPSYNC }
                     ?: return Invalid("Deze app kent Tep (nog) niet.")
                 val space = q["s"]?.takeIf { SPACE_RE.matches(it) } ?: return Invalid("Deze QR-code is beschadigd.")
@@ -50,7 +57,7 @@ sealed interface Scanned {
                 val q = query(raw.substring(hash).substringAfter('?', ""))
                 q["c"]?.let { orbitCode(it) }?.let { return it }
             }
-            return Invalid("Dit is geen koppelcode van Orbit, HabitRacer, Habit Battle, Daily Happy Drawing of Tep op zak.")
+            return Invalid("Dit is geen koppelcode van Orbit, HabitRacer, Habit Battle, Daily Happy Drawing, Power Booster of Tep op zak.")
         }
     }
 }

@@ -73,6 +73,7 @@ class SettingsActions(
     val scanQr: () -> Unit,
     val pairText: (String) -> Unit,
     val unpair: (SourceId) -> Unit,
+    val lanAddress: () -> String? = { null },
     /** Opens "apps terugkoppelen" (links kept in Tep's own space). */
     val restore: () -> Unit,
     val syncNow: () -> Unit,
@@ -128,7 +129,7 @@ fun SettingsScreen(
                         OutlinedButton(onClick = a.restore) { Text("Terugkoppelen") }
                     }
                 }
-                Hint("Toon in de app op je telefoon de koppel-QR-code (zie de README) en scan hem hier. Orbit: Meer → Apparaten koppelen → Toon mijn QR-code; scan die of typ de code van 8 tekens.")
+                Hint("Toon in de app op je telefoon de koppel-QR-code (zie de README) en scan hem hier. Orbit: Meer → Apparaten koppelen → Toon mijn QR-code; scan die of typ de code van 8 tekens. Power Booster: Instellingen → Tablet (Tep) → Koppel met Tep; dat werkt alleen in je wifi thuis.")
 
                 Section("Rotatie")
                 LabeledSlider("Tijd per scherm", intervalLabel(s.intervalSec), INTERVALS.indexOfClosest(s.intervalSec).toFloat(), 0f..(INTERVALS.size - 1).toFloat(), INTERVALS.size - 2) { v ->
@@ -257,6 +258,14 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
             if (paired) TextButton(onClick = { a.unpair(src) }) { Text("Ontkoppelen", color = Tep.Dim) }
         }
         Text(statusLine(paired, state.status[src], s.demo), color = if (state.status[src]?.error != null) Tep.Red else Tep.Dim, fontSize = 13.sp)
+        if (src == SourceId.POWERBOOSTER && paired) {
+            val address = remember { a.lanAddress() }
+            Text(
+                if (address != null) "Adres in je wifi: $address. Vindt je telefoon Tep niet vanzelf, typ dit dan in Power Booster bij Instellingen → Tablet (Tep)."
+                else "Tep is nu niet verbonden met wifi.",
+                color = Tep.Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp),
+            )
+        }
         if (src == SourceId.TEP) {
             // Tep op zak brings two screens of its own, each with its own "how often" (0 = off).
             Text(
@@ -282,9 +291,13 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
                 }
             }
         }
-        if (src == SourceId.ORBIT || src == SourceId.HABITBATTLE) {
+        if (src == SourceId.ORBIT || src == SourceId.HABITBATTLE || src == SourceId.POWERBOOSTER) {
             Toggle(
-                if (src == SourceId.ORBIT) "Afspraak of taak over 10 min naar voren" else "Verrassingscheck naar voren",
+                when (src) {
+                    SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
+                    SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
+                    else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
+                },
                 null, s.momentsFor(src),
             ) { v -> a.update { it.withMoments(src, v) } }
         }

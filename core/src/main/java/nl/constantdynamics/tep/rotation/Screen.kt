@@ -19,4 +19,5 @@ enum class Screen(val source: SourceId, val label: String, val weightKey: String
     DHD(SourceId.DHD, "Daily Happy Drawing"),
     WISDOM(SourceId.TEP, "Words of Wisdom", "wisdom"),
     PHOTOS(SourceId.TEP, "Fotolijst", "photos"),
+    POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
 }

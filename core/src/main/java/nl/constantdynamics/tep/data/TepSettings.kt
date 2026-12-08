@@ -17,7 +17,7 @@ data class TepSettings(
     /** Screens switched off ([Screen.name]). */
     val screensOff: Set<String> = emptySet(),
     /** Apps whose important moments may jump to the front ([SourceId.id]). */
-    val momentsOn: Set<String> = setOf("orbit", "habitbattle"),
+    val momentsOn: Set<String> = setOf("orbit", "habitbattle", "powerbooster"),
     /** Seconds of the crossfade. */
     val fadeSec: Float = 2.5f,
 
@@ -48,6 +48,16 @@ data class TepSettings(
 ) {
     fun weight(s: SourceId) = weight(s.id)
     fun weight(key: String) = (appWeight[key] ?: DEFAULT_WEIGHTS[key] ?: 0).coerceIn(0, 5)
+
+    /** Settings saved by an older Tep: apps it did not know yet get their default weight and moments setting. */
+    fun withNewApps(): TepSettings {
+        val missing = DEFAULT_WEIGHTS.keys - appWeight.keys
+        if (missing.isEmpty()) return this
+        return copy(
+            appWeight = appWeight + DEFAULT_WEIGHTS.filterKeys { it in missing },
+            momentsOn = momentsOn + missing.filter { it in NEW_MOMENTS },
+        )
+    }
     fun screenOn(s: Screen) = s.name !in screensOff
     fun momentsFor(s: SourceId) = s.id in momentsOn
 
@@ -87,7 +97,11 @@ data class TepSettings(
     }
 
     companion object {
-        val DEFAULT_WEIGHTS = mapOf("orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2)
+        val DEFAULT_WEIGHTS = mapOf(
+            "orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2,
+            "powerbooster" to 3,
+        )
+        private val NEW_MOMENTS = setOf("powerbooster")
 
         fun hashPin(pin: String): String =
             MessageDigest.getInstance("SHA-256").digest("tep-pin:$pin".toByteArray()).joinToString("") { "%02x".format(it) }

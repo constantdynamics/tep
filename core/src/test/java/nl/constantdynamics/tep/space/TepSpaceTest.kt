@@ -127,6 +127,19 @@ class TepSpaceTest {
     }
 
     @Test
+    fun `Power Booster's link keeps its room, and is written once`() {
+        // No server space: the room label from the QR key (PROTOCOL.md §9) stands in for it.
+        val pb = TepSpace.SavedLink(SourceId.POWERBOOSTER, "MqJFgyuhV13R", master1)
+        val d = docs(
+            TepSpace.LINKS to TepSpace.linkDoc(pb, null, t0),
+            TepSpace.LINKS to TepSpace.linkDoc(TepSpace.SavedLink(SourceId.HABITRACER, "MqJFgyuhV13R", master2), null, t0),
+        )
+        assertEquals(mapOf(SourceId.POWERBOOSTER to pb), TepSpace.links(d))
+        assertTrue(TepSpace.linkWrites(d, listOf(pb), t0).isEmpty())
+        assertEquals(emptyMap<SourceId, TepSpace.SavedLink>(), TepSpace.links(docs(TepSpace.LINKS to TepSpace.linkDoc(pb.copy(space = space1), null, t0))))
+    }
+
+    @Test
     fun `the tablet only writes links that are new or changed`() {
         val racer = TepSpace.SavedLink(SourceId.HABITRACER, space1, master1)
         val d = docs(TepSpace.LINKS to TepSpace.linkDoc(racer, null, t0))

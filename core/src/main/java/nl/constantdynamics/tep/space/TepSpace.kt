@@ -18,6 +18,7 @@ import nl.constantdynamics.tep.feedback.Routine
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.B64u
 import nl.constantdynamics.tep.sync.DocCodec
+import nl.constantdynamics.tep.sync.Protocol
 import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.sync.SourceId
 import java.time.Instant
@@ -49,6 +50,7 @@ object TepSpace {
     const val RESTORE_TTL_MS = 10 * 60_000L
 
     private val SPACE_RE = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    private val ROOM_RE = Regex("^[A-Za-z0-9_-]{12}$")
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -287,7 +289,9 @@ object TepSpace {
     /** The kept pairings of the apps (never Tep's own), only those that look right. */
     fun links(docs: SourceDocs): Map<SourceId, SavedLink> = docs.coll(LINKS).values.filter { it.isLive() }.mapNotNull { d ->
         val source = SourceId.byId(d.s("id") ?: "")?.takeIf { it != SourceId.TEP } ?: return@mapNotNull null
-        val space = d.s("space")?.takeIf { SPACE_RE.matches(it) } ?: return@mapNotNull null
+        // Power Booster has no server space: its "space" is the room label from the QR key (PROTOCOL.md §9).
+        val spaceRe = if (source.protocol == Protocol.LAN) ROOM_RE else SPACE_RE
+        val space = d.s("space")?.takeIf { spaceRe.matches(it) } ?: return@mapNotNull null
         val master = d.s("master")?.takeIf { B64u.decode(it, 32) != null } ?: return@mapNotNull null
         source to SavedLink(source, space, master)
     }.toMap()
