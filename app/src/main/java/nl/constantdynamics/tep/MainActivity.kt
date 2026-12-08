@@ -1,0 +1,295 @@
+package nl.constantdynamics.tep
+
+import android.app.Application
+import android.app.admin.DevicePolicyManager
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import nl.constantdynamics.tep.data.TepSettings
+import nl.constantdynamics.tep.data.TepStore
+import nl.constantdynamics.tep.sync.PairException
+import nl.constantdynamics.tep.sync.Rpc
+import nl.constantdynamics.tep.sync.Scanned
+import nl.constantdynamics.tep.sync.SyncException
+import nl.constantdynamics.tep.system.TepAdmin
+import nl.constantdynamics.tep.system.Update
+import nl.constantdynamics.tep.system.Updates
+import nl.constantdynamics.tep.system.Wake
+import nl.constantdynamics.tep.system.rememberBattery
+import nl.constantdynamics.tep.ui.Dashboard
+import nl.constantdynamics.tep.ui.DashboardActions
+import nl.constantdynamics.tep.ui.SleepScreen
+import nl.constantdynamics.tep.ui.TepTheme
+import nl.constantdynamics.tep.ui.settings.PairUi
+import nl.constantdynamics.tep.ui.settings.PinDialog
+import nl.constantdynamics.tep.ui.settings.SettingsActions
+import nl.constantdynamics.tep.ui.settings.SettingsScreen
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+class TepApp : Application() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    lateinit var store: TepStore
+
+    override fun onCreate() {
+        super.onCreate()
+        store = TepStore(File(filesDir, "tep"), Rpc(), scope)
+        store.load()
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_WAKE = "nl.constantdynamics.tep.WAKE"
+        private const val SYNC_EVERY_MS = 15 * 60_000L
+        private const val UPDATE_EVERY_MS = 24 * 3_600_000L
+    }
+
+    private val store get() = (application as TepApp).store
+    private val pairUi = MutableStateFlow<PairUi>(PairUi.Idle)
+    private val update = MutableStateFlow<Update?>(null)
+    /** A tap outside screen times, or the wake alarm, keeps Tep visible until this moment. */
+    private val wakeUntil = MutableStateFlow(0L)
+    private var lastUpdateCheck = 0L
+
+    private val scan = registerForActivityResult(ScanContract()) { res -> res.contents?.let { pairText(it) } }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        handleIntent(intent)
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    store.syncAll()
+                    if (System.currentTimeMillis() - lastUpdateCheck > UPDATE_EVERY_MS) checkUpdate()
+                    delay(SYNC_EVERY_MS)
+                }
+            }
+        }
+
+        setContent { TepTheme { Root() } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(i: Intent?) {
+        if (i?.getBooleanExtra(EXTRA_WAKE, false) == true) {
+            // The alarm woke us: show Tep for at least a minute even if the clock is a hair early.
+            wakeUntil.value = System.currentTimeMillis() + 60_000
+            lifecycleScope.launch { store.syncAll() }
+        }
+    }
+
+    private fun checkUpdate() {
+        lastUpdateCheck = System.currentTimeMillis()
+        lifecycleScope.launch { update.value = Updates.check(BuildConfig.VERSION_NAME) }
+    }
+
+    private fun openUpdate() {
+        val u = update.value ?: return
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun pairText(text: String) {
+        when (val s = Scanned.parse(text)) {
+            is Scanned.Invalid -> pairUi.value = PairUi.Failed(s.why)
+            is Scanned.AppLink -> lifecycleScope.launch {
+                pairUi.value = PairUi.Busy("${s.source.label} koppelen…")
+                pairUi.value = try {
+                    store.pairApp(s)
+                    PairUi.Done("${s.source.label} is gekoppeld. De gegevens komen er nu aan.")
+                } catch (e: PairException) {
+                    PairUi.Failed(e.message ?: "Koppelen mislukt")
+                } catch (e: SyncException) {
+                    PairUi.Failed(e.message ?: "Geen verbinding")
+                }
+            }
+            is Scanned.OrbitCode -> lifecycleScope.launch {
+                pairUi.value = PairUi.Busy("Verbinden met Orbit…")
+                pairUi.value = try {
+                    store.pairOrbit(s) { hint ->
+                        pairUi.value = PairUi.Busy(if (hint) "Wacht op je telefoon… Houd daar het scherm met de code aan." else "Wacht op je telefoon…")
+                    }
+                    PairUi.Done("Orbit is gekoppeld. Je taken en agenda komen er nu aan.")
+                } catch (e: PairException) {
+                    PairUi.Failed(e.message ?: "Koppelen mislukt")
+                } catch (e: SyncException) {
+                    PairUi.Failed(e.message ?: "Geen verbinding")
+                }
+            }
+        }
+    }
+
+    private fun requestAdmin() {
+        startActivity(
+            Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, TepAdmin.component(this))
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Tep gebruikt dit alleen om het scherm op de eindtijd uit te zetten."),
+        )
+    }
+
+    private fun requestExactAlarms() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+        }
+    }
+
+    private fun applyWindow(keepOn: Boolean, brightness: Float) {
+        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val lp = window.attributes
+        if (lp.screenBrightness != brightness) {
+            lp.screenBrightness = brightness
+            window.attributes = lp
+        }
+    }
+
+    @Composable
+    private fun Root() {
+        val state by store.state.collectAsStateWithLifecycle()
+        val pair by pairUi.collectAsStateWithLifecycle()
+        val upd by update.collectAsStateWithLifecycle()
+        val wake by wakeUntil.collectAsStateWithLifecycle()
+        val battery by rememberBattery()
+        val now by produceState(LocalDateTime.now()) {
+            while (true) {
+                value = LocalDateTime.now()
+                delay(30_000L - System.currentTimeMillis() % 30_000L + 50)
+            }
+        }
+        var showSettings by remember { mutableStateOf(false) }
+        var askPin by remember { mutableStateOf(false) }
+        var pinError by remember { mutableStateOf<String?>(null) }
+        var adminRev by remember { mutableLongStateOf(0L) }
+        val s = state.settings
+        val nowMs = System.currentTimeMillis()
+        val scheduled = s.awakeAt(now, nowMs)
+        val awake = scheduled || wake > nowMs || showSettings
+
+        // Window: keep the screen on only while Tep should be visible; dim to the minimum otherwise.
+        LaunchedEffect(awake, s.brightness) {
+            applyWindow(awake, if (awake) s.brightness.coerceIn(0.02f, 1f) else 0.01f)
+        }
+        // Optionally lock the tablet right when the screen time ends.
+        var wasAwake by remember { mutableStateOf(awake) }
+        LaunchedEffect(awake) {
+            if (wasAwake && !awake && s.lockWhenOff) TepAdmin.lock(this@MainActivity)
+            wasAwake = awake
+        }
+        // The tap-to-wake window ends by itself.
+        LaunchedEffect(wake) {
+            val left = wake - System.currentTimeMillis()
+            if (left > 0) {
+                delay(left + 100)
+                wakeUntil.value = wakeUntil.value
+            }
+        }
+        var nextWake by remember { mutableStateOf<LocalDateTime?>(null) }
+        LaunchedEffect(s.autoWake, s.scheduleOn, s.onTime, s.weekendOff, s.pausedUntil, now.toLocalDate()) {
+            nextWake = Wake.schedule(this@MainActivity, s)
+        }
+
+        BackHandler(enabled = showSettings) { showSettings = false }
+
+        when {
+            showSettings -> SettingsScreen(
+                state = state, pair = pair, onPairDismiss = { pairUi.value = PairUi.Idle }, battery = battery, update = upd,
+                version = BuildConfig.VERSION_NAME, adminActive = remember(adminRev, showSettings) { TepAdmin.active(this) },
+                canExactAlarm = Wake.canSchedule(this), nextWake = nextWake,
+                a = SettingsActions(
+                    update = { f -> store.updateSettings(f) },
+                    scanQr = {
+                        scan.launch(
+                            ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+                                .setOrientationLocked(false).setPrompt("Scan de koppel-QR-code van de app"),
+                        )
+                    },
+                    pairText = { pairText(it) },
+                    unpair = { store.unpair(it) },
+                    syncNow = { lifecycleScope.launch { store.syncAll(forceFull = true) } },
+                    checkUpdate = { checkUpdate() },
+                    openUpdate = { openUpdate() },
+                    requestAdmin = { requestAdmin(); adminRev++ },
+                    requestExactAlarms = { requestExactAlarms() },
+                    close = { showSettings = false },
+                ),
+            )
+            awake -> Dashboard(
+                state, now, battery, upd,
+                DashboardActions(
+                    completeTask = { store.completeOrbitTask(it) },
+                    answerBattle = { m, a -> store.answerBattle(m, a) },
+                    imageFile = { store.imageFile(it) },
+                    openSettings = { if (s.pinHash != null) askPin = true else showSettings = true },
+                    openUpdate = { openUpdate() },
+                ),
+            )
+            else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }
+        }
+
+        if (askPin) {
+            PinDialog("Pincode", pinError, onDismiss = { askPin = false; pinError = null }) { pin ->
+                if (TepSettings.hashPin(pin) == s.pinHash) {
+                    askPin = false
+                    pinError = null
+                    showSettings = true
+                } else {
+                    pinError = "Dat is niet de goede pincode."
+                }
+            }
+        }
+    }
+
+    private fun sleepMessage(s: TepSettings, nowMs: Long): String? = when {
+        s.pausedUntil == Long.MAX_VALUE -> "Tep is gepauzeerd · tik om even te kijken"
+        s.paused(nowMs) -> "Tep is gepauzeerd tot " + java.time.Instant.ofEpochMilli(s.pausedUntil).atZone(java.time.ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("nl")))
+        else -> null
+    }
+}

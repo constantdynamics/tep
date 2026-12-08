@@ -1,0 +1,240 @@
+package nl.constantdynamics.tep.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import nl.constantdynamics.tep.data.Demo
+import nl.constantdynamics.tep.data.TepState
+import nl.constantdynamics.tep.domain.Battle
+import nl.constantdynamics.tep.domain.Dhd
+import nl.constantdynamics.tep.domain.Orbit
+import nl.constantdynamics.tep.domain.Racer
+import nl.constantdynamics.tep.rotation.Rotation
+import nl.constantdynamics.tep.rotation.Screen
+import nl.constantdynamics.tep.sync.SourceId
+import nl.constantdynamics.tep.system.BatteryState
+import nl.constantdynamics.tep.system.Update
+import nl.constantdynamics.tep.ui.screens.BattleScreen
+import nl.constantdynamics.tep.ui.screens.DhdScreen
+import nl.constantdynamics.tep.ui.screens.OrbitAgendaScreen
+import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
+import nl.constantdynamics.tep.ui.screens.OrbitTasksScreen
+import nl.constantdynamics.tep.ui.screens.RacerScreen
+import java.io.File
+import java.time.LocalDateTime
+import kotlin.random.Random
+
+/** Whether [s] has something to show right now. */
+fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?): Boolean {
+    val docs = state.docsFor(s.source) ?: return false
+    val today = now.toLocalDate()
+    return when (s) {
+        Screen.ORBIT_TASKS -> Orbit.todayTasks(docs, today).isNotEmpty()
+        Screen.ORBIT_AGENDA -> Orbit.occurrencesOn(docs, today).isNotEmpty()
+        Screen.ORBIT_PLAN -> Orbit.dayPlan(docs, today) != null
+        Screen.RACER -> Racer.habits(docs, today).isNotEmpty()
+        Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
+        Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
+    }
+}
+
+class DashboardActions(
+    val completeTask: (String) -> Unit,
+    val answerBattle: (Int, Map<String, String>) -> Unit,
+    val imageFile: (String) -> File?,
+    val openSettings: () -> Unit,
+    val openUpdate: () -> Unit,
+)
+
+@Composable
+fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, update: Update?, actions: DashboardActions) {
+    val settings = state.settings
+    val rotation = remember { Rotation() }
+    var current by remember { mutableStateOf<Screen?>(null) }
+    var turn by remember { mutableIntStateOf(0) }
+    var kick by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var gearUntil by remember { mutableLongStateOf(0L) }
+
+    // Weights only change when data or settings do; checked once a minute via `now`.
+    val weights = remember(state.docs, state.settings, state.links, state.imagesRev, now.toLocalDate(), now.hour, now.minute / 10) {
+        val enabled = { s: Screen -> settings.screenOn(s) }
+        val w = Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { hasContent(state, it, now, actions.imageFile) }
+        // Nothing has content: still show the enabled screens of paired apps (with their quiet empty state).
+        w.ifEmpty { Rotation.weights(SourceId.entries.associateWith { settings.weight(it) }, enabled) { state.docsFor(it.source) != null } }
+    }
+    val latestWeights by rememberUpdatedState(weights)
+
+    fun go(s: Screen?) {
+        if (s == null) return
+        current = s
+        turn++
+        kick++
+    }
+
+    // The very first screen, and recovery when the current screen was switched off.
+    LaunchedEffect(weights) {
+        val cur = current
+        if (cur == null || (weights[cur] ?: 0.0) <= 0.0) go(rotation.next(weights))
+    }
+
+    // Calm automatic rotation; any manual step restarts the timer.
+    LaunchedEffect(kick, settings.intervalSec, busy) {
+        if (busy) return@LaunchedEffect
+        delay(settings.intervalSec.coerceAtLeast(10) * 1000L)
+        go(rotation.next(latestWeights))
+    }
+
+    // Important moments jump to the front (once each).
+    val seen = remember { HashSet<String>() }
+    val latestState by rememberUpdatedState(state)
+    LaunchedEffect(Unit) {
+        while (true) {
+            val st = latestState
+            val t = LocalDateTime.now()
+            if (st.settings.momentsFor(SourceId.HABITBATTLE) && st.settings.weight(SourceId.HABITBATTLE) > 0 && st.settings.screenOn(Screen.BATTLE)) {
+                st.docsFor(SourceId.HABITBATTLE)?.let { docs ->
+                    val due = Battle.today(docs, t).dueMinute
+                    if (due != null && Battle.activeHabits(docs).isNotEmpty() && seen.add("battle@${t.toLocalDate()}@$due")) go(rotation.jump(Screen.BATTLE))
+                }
+            }
+            if (st.settings.momentsFor(SourceId.ORBIT) && st.settings.weight(SourceId.ORBIT) > 0) {
+                st.docsFor(SourceId.ORBIT)?.let { docs ->
+                    when (val soon = Orbit.startingSoon(docs, t)) {
+                        is Orbit.Soon.Moment -> if (seen.add("occ@${soon.occ.key}") && st.settings.screenOn(Screen.ORBIT_AGENDA)) go(rotation.jump(Screen.ORBIT_AGENDA))
+                        is Orbit.Soon.DueTask -> if (seen.add("task@${soon.task.id}@${soon.at}") && st.settings.screenOn(Screen.ORBIT_TASKS)) go(rotation.jump(Screen.ORBIT_TASKS))
+                        null -> {}
+                    }
+                }
+            }
+            delay(20_000)
+        }
+    }
+
+    // Pixel shift: the whole picture wanders a few pixels every two minutes, so nothing sits still for hours.
+    val shift = remember(now.hour, now.minute / 2) {
+        if (settings.pixelShift) Random.nextInt(-6, 7) to Random.nextInt(-5, 6) else 0 to 0
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(Tep.Bg)
+            .pointerInput(Unit) {
+                var dx = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dx = 0f },
+                    onDragEnd = {
+                        if (dx < -80f) go(rotation.next(latestWeights))
+                        else if (dx > 80f) rotation.back(latestWeights)?.let { go(it) }
+                    },
+                ) { _, amount -> dx += amount }
+            }
+            .pointerInput(Unit) { detectTapGestures { gearUntil = System.currentTimeMillis() + 6_000 } },
+    ) {
+        Box(Modifier.fillMaxSize().offset(shift.first.dp, shift.second.dp)) {
+            val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
+            Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
+                ScreenContent(screen, t, state, now, actions) { busy = it }
+            }
+            BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
+            Dots(
+                weights.keys.sortedBy { it.ordinal }, current, current?.let { Styles.of(it.source).accent } ?: Tep.Blue,
+                onTap = { go(rotation.jump(it)) },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+            )
+            Row(Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (update != null) UpdateBadge(actions.openUpdate)
+                val gearVisible = gearUntil > System.currentTimeMillis()
+                LaunchedEffect(gearUntil) {
+                    if (gearUntil > System.currentTimeMillis()) {
+                        delay(gearUntil - System.currentTimeMillis())
+                        gearUntil = 0
+                    }
+                }
+                AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
+                    Icon(
+                        Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
+                        modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: LocalDateTime, actions: DashboardActions, onBusy: (Boolean) -> Unit) {
+    val docs = screen?.let { state.docsFor(it.source) }
+    if (screen == null || docs == null) return Welcome(state)
+    val demo = !state.paired(screen.source)
+    when (screen) {
+        Screen.ORBIT_TASKS -> OrbitTasksScreen(docs, now) { if (!demo) actions.completeTask(it) }
+        Screen.ORBIT_AGENDA -> OrbitAgendaScreen(docs, now)
+        Screen.ORBIT_PLAN -> OrbitPlanScreen(docs, now)
+        Screen.RACER -> RacerScreen(docs, now, turn)
+        Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
+        Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)
+    }
+}
+
+/** Nothing paired and no demo: a calm explanation instead of an empty screen. */
+@Composable
+fun Welcome(state: TepState) {
+    Box(Modifier.fillMaxSize().background(Tep.Bg), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Tep", color = Tep.Text, fontSize = 72.sp)
+            Text(
+                if (state.links.isEmpty()) "Tik op het scherm en kies het tandwiel om een app te koppelen,\nof zet de demo aan."
+                else "Er staat nu niets om te laten zien.",
+                color = Tep.Dim, fontSize = 24.sp, lineHeight = 34.sp, modifier = Modifier.padding(top = 24.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Outside the screen times: black. A tap shows Tep for five minutes. */
+@Composable
+fun SleepScreen(message: String?, onTap: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
+            detectTapGestures(onTap = { onTap() })
+        },
+    ) {
+        if (message != null) {
+            Text(message, color = Color(0xFF2E2E36), fontSize = 18.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp))
+        }
+    }
+}

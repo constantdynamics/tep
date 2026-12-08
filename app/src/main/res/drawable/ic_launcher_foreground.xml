@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small dark screen with four coloured dots: one per app in the flow. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF8C8A99"
+        android:strokeWidth="3"
+        android:pathData="M34,38 L74,38 Q78,38 78,42 L78,66 Q78,70 74,70 L34,70 Q30,70 30,66 L30,42 Q30,38 34,38 Z" />
+    <path android:fillColor="#FF6F8ED0" android:pathData="M42,54 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path android:fillColor="#FFB44FB4" android:pathData="M50,54 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path android:fillColor="#FF7A57D1" android:pathData="M58,54 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path android:fillColor="#FF5DBFC6" android:pathData="M66,54 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4B4A57"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M46,76 L62,76" />
+</vector>

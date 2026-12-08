@@ -1,0 +1,166 @@
+# Tep-koppelprotocol (appsync v1)
+
+Hoe HabitRacer, HabitBattle, Daily Happy Drawing (en later andere apps) hun gegevens versleuteld delen
+met het Tep-dashboard. Orbit gebruikt zijn eigen, gelijkwaardige protocol (Orbit `PROTOCOL v2`, schema
+`orbit2`, koppelen met een code via CPace); Tep spreekt beide.
+
+Referentie-implementaties:
+
+- JavaScript: [`clients/js/appsync.js`](../clients/js/appsync.js) (geen afhankelijkheden; kopieer het bestand zo).
+  Tests: `node --test clients/js/appsync.test.mjs`.
+- Kotlin: `app/src/main/java/nl/constantdynamics/tep/sync/appsync/` in deze repo (zelfde testwaarden).
+
+Server: [`supabase/migrations/20261208000000_appsync_e2e.sql`](../supabase/migrations/20261208000000_appsync_e2e.sql),
+staat in het Supabase-project van Orbit (`wmdopfocqufsquzvemka`), privé-schema `appsync`.
+
+## 1. Uitgangspunten
+
+- **Eind-tot-eind versleuteld.** De server ziet alleen `sha256(auth)`, onleesbare documentsleutels, het
+  tijdstip `updated_at` (in klare tekst, voor "laatste schrijver wint") en AES-GCM-versleutelde blobs.
+- **Geen accounts.** Een app-installatie maakt een *ruimte* (space) aan. Wie de ruimte-id en de
+  hoofdsleutel `M` kent, hoort erbij. `M` gaat nooit naar de server.
+- **Eén ruimte per app**, met de app-naam erbij (`habitracer`, `habitbattle`, `dailyhappydrawing`).
+- **Laatste schrijver wint per document**, op `updatedAt`. Verwijderen = een grafsteen (`deletedAt` gezet),
+  nooit echt weghalen.
+
+## 2. Sleutels
+
+```
+M      = 32 willekeurige bytes, als base64url zonder opvulling (43 tekens)
+bits(l)= HKDF-SHA-256(IKM = M, salt = utf8("appsync/v1"), info = utf8(l), 32 bytes)
+auth   = base64url(bits("auth"))          → het enige dat de server krijgt (hij bewaart sha256(auth))
+enc    = AES-256-GCM-sleutel uit bits("data")
+name   = HMAC-SHA-256-sleutel uit bits("name")
+```
+
+## 3. Documenten
+
+Elk gesynchroniseerd record is een JSON-object met minstens:
+
+| veld | type | betekenis |
+|---|---|---|
+| `id` | string, 1–200 tekens | uniek binnen de collectie |
+| `updatedAt` | canoniek ISO-tijdstip `YYYY-MM-DDTHH:MM:SS.mmmZ` (`toISOString()`) | laatste wijziging; elke wijziging zet een strikt later tijdstip (`stamp(vorige)`) |
+| `deletedAt` | idem of `null` | grafsteen |
+
+Op de lijn:
+
+```
+k     = eerste 32 tekens van base64url(HMAC-SHA-256(name, utf8(coll + "\u0000" + id)))
+P     = utf8(JSON.stringify({ c: coll, d: doc }))
+AAD   = utf8("appsync/v1|1|" + k + "|" + updated_at)
+blob  = "1." + base64url(iv(12 willekeurige bytes) || AES-GCM(enc, iv, P, AAD))     (≤ 262 144 tekens)
+wire  = { k, updated_at: doc.updatedAt, blob }
+```
+
+`coll` voldoet aan `^[a-z][A-Za-z0-9]{0,39}$`. Bij openen: AAD opnieuw opbouwen, ontsleutelen, en eisen
+dat `d.id` een niet-lege string is en `d.updatedAt === updated_at`. Een blob met een hoger versienummer
+dan `1.` wordt overgeslagen (nieuwer formaat).
+
+## 4. Server-aanroepen en synchroniseren
+
+PostgREST-RPC op `https://wmdopfocqufsquzvemka.supabase.co/rest/v1/rpc/<naam>` met de publieke anon-key
+(zie `appsync.js`) in `apikey` en `Authorization: Bearer`.
+
+| functie | invoer | uitvoer |
+|---|---|---|
+| `appsync_create_space` | `p_auth, p_app` | `{space}` |
+| `appsync_check` | `p_space, p_auth` | `{docs, bytes, rev, app}` |
+| `appsync_push` | `p_space, p_auth, p_docs: [wire]` (≤ 500 stuks, ≤ 2 MiB) | `{results: ["ok"|"stale"|"invalid"|"clock"|"quota"], rev}` |
+| `appsync_pull` | `p_space, p_auth, p_since, p_limit` | `{docs: [wire + rev], rev, more}` (≤ 2 MiB per pagina) |
+| `appsync_delete_space` | `p_space, p_auth` | `{ok}` |
+
+Foutcodes (veld `code` in het foutantwoord): `28000` verkeerde ruimte/sleutel ("koppeling werkt niet
+meer"), `OR429` te druk, `OR413` te groot, `22023` ongeldige invoer.
+
+Synchroniseren (zoals Orbit): eerst de uitgaande wachtrij duwen, dan trekken vanaf `cursor − 100`
+(overlap, zodat een laat vastgelegde schrijfactie nooit gemist wordt), eens per dag volledig vanaf 0.
+Een binnenkomend document wint alleen als het nieuwer is dan wat het toestel kent, en nooit van een
+lokale wijziging die nog in de wachtrij staat. `stale` betekent: de server heeft iets nieuwers, dat komt
+bij de volgende pull binnen. `clock`: de klok van het toestel loopt meer dan 5 minuten voor.
+
+## 5. Koppelen met een QR-code
+
+1. De app maakt (eenmalig) een ruimte: nieuwe `M`, `auth` afleiden, `appsync_create_space(auth, app)`.
+   Alle bestaande gegevens gaan meteen de wachtrij in.
+2. In de instellingen van de app staat **"Koppel met Tep"**. Pas na een tik verschijnt de QR-code met:
+
+   ```
+   tep://koppel?v=1&app=<app>&s=<space-uuid>&m=<M>
+   ```
+
+   Omdat de hoofdsleutel in de code staat: alleen tonen na een bewuste tik, na 2 minuten of bij het
+   verlaten van het scherm weer verbergen, en erbij zeggen "Laat alleen je eigen tablet deze code scannen".
+3. Tep scant, leidt `auth` af, roept `appsync_check` aan en controleert dat `app` klopt.
+4. Een tweede toestel van dezelfde app kan dezelfde link gebruiken (`join`): lokale en cloudgegevens
+   worden samengevoegd.
+5. **Ontkoppelen** in de app: stoppen op dit toestel, of ook de cloudkopie wissen
+   (`appsync_delete_space`; Tep meldt dan "Deze koppeling werkt niet meer").
+
+## 6. Gegevens per app
+
+Alle tijden in epoch-milliseconden tenzij anders vermeld; datums als lokale `YYYY-MM-DD`.
+
+### 6.1 `habitracer` (volledige sync; Tep leest alleen)
+
+| coll | id | velden (naast id/updatedAt/deletedAt) |
+|---|---|---|
+| `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"` |
+| `entries` | uuid | `habitId (uuid van de gewoonte), date: "YYYY-MM-DD", completed, quantityValue: number\|null, notes: string\|null, timestamp` |
+
+Streaks en race-positie rekent elk toestel zelf uit de entries (zelfde regels als `HabitRepository`).
+
+### 6.2 `habitbattle` (volledige sync; Tep beantwoordt checks)
+
+| coll | id | velden |
+|---|---|---|
+| `settings` | `"settings"` | `checksPerDay, windowStart: "HH:MM", windowEnd: "HH:MM", graceMinutes` (alleen het ritme; meldingen/trillen/geluid blijven per toestel) |
+| `habits` | habit-id | `name, question, createdAt, archived` |
+| `days` | `"YYYY-MM-DD"` | `schedule: [minuut-van-de-dag, ...]` (de geheime checkmomenten van die dag) |
+| `checks` | `"YYYY-MM-DD@<minuut>"` | `date, time (minuut), answers: {habitId: "yes"\|"no"\|"skip"}, answeredAt, via: "app"\|"tep"` |
+| `extras` | willekeurig | `date, time, answers, answeredAt` (zelf gestarte extra check) |
+| `legacy` | `"legacy"` | `legacy: {...}` (gemigreerde v2-geschiedenis, ongewijzigd) |
+
+Regels:
+
+- Een gepland moment is **gedaan** als er een `checks`-document voor `datum@minuut` is, **gemist** als dat
+  er niet is en `nu > minuut + graceMinutes` (of de dag voorbij is), anders **open**.
+- Dagscores en streaks tellen *alle* `checks` en `extras` van een datum, ook als een check bij een
+  schema hoort dat later door een ander toestel is vervangen.
+- Wie een dag als eerste nodig heeft (app of Tep) en na een pull nog geen `days`-document vindt, maakt het
+  schema aan met het algoritme van `scheduler.js` (`generateTimes`, gestratificeerd; halverwege de dag
+  alleen het resterende deel naar rato) en duwt het.
+
+### 6.3 `dailyhappydrawing` (alleen van de app naar Tep; nooit tekst of audio)
+
+| coll | id | velden |
+|---|---|---|
+| `moments` | entry-id | `title (de titel van het moment; leeg als er geen is — nooit de samenvatting of het transcript), createdAt, date, favorite, hasImage` |
+| `images` | entry-id | `mime: "image/webp"\|"image/jpeg", w, h, pixelated, data (standaard base64, zonder "data:"-voorvoegsel)` |
+
+- Beelden: langste zijde ≤ 768 px, zo gecomprimeerd dat de blob onder 262 144 tekens blijft
+  (richtwaarde ≤ 120 kB binair). Pixelkunst (`pixelated: true`) mag kleiner, Tep schaalt die scherp op.
+- Beelden alleen van de nieuwste 120 momenten plus favorieten (maximaal 200); oudere beelden krijgen
+  een grafsteen. `moments` gaan er allemaal heen.
+- Nooit: transcript, samenvatting-van-het-gesprek, gesprek, audio, namen van naasten, sleutels.
+
+### 6.4 Orbit
+
+Orbit gebruikt `orbit2` met zout `orbit2/v1` en dezelfde codec (§3, met `orbit2/v1|1|` in de AAD en
+blobs ≤ 65 536 tekens). Koppelen gaat met Orbit's eigen code (`XXXX-XXXX`, CPace-ristretto255). Tep is
+daarbij de *responder* (B). Tep schrijft in Orbit alleen `tasks` (afvinken; een herhalende taak krijgt
+net als in Orbit meteen zijn volgende exemplaar).
+
+## 7. Testwaarden
+
+```
+M        = AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8          (bytes 0..31)
+auth     = yJHoijrBa6_h7tTv2fJqaL-Wwl5WFyuU-4wLaiXAWVs
+k(habits, "h1") = 2oUdDqqvYPF-uV96KrLiCdWaIATsdoXa
+doc      = {"id":"h1","updatedAt":"2026-12-08T09:30:00.000Z","deletedAt":null,"name":"Hardlopen"}
+iv       = 000102030405060708090a0b
+blob     = 1.AAECAwQFBgcICQoLpNQhM5d3QAVFax68YBYS1lRMW2fovcIrqmD3CMLvNgnACHgf449ypjhVZlUZ6GiFfa2DyYCm0sSOrMGHbWgPrpXNktQ5eh0ogOHo5rQ28qdiceHfQ4WdXfy9nIAV4a3mUUq9659FvIe7hbnG6npLcyWDvxSzBk-OeQ
+link     = tep://koppel?v=1&app=habitracer&s=0f1e2d3c-4b5a-4987-a6b5-c4d3e2f10123&m=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+```
+
+(`P` is precies `{"c":"habits","d":<doc hierboven>}` met de velden in deze volgorde.)

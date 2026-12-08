@@ -1,0 +1,74 @@
+package nl.constantdynamics.tep.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import nl.constantdynamics.tep.sync.SourceId
+
+/**
+ * Calm, dark colours. Nothing is pure white (#FFFFFF) and backgrounds are near-black, so the backlight can stay low
+ * and no bright static element sits on the panel for hours.
+ */
+object Tep {
+    val Bg = Color(0xFF060709)
+    val Text = Color(0xFFD9D7E2)
+    val Dim = Color(0xFF8C8A99)
+    val Faint = Color(0xFF4B4A57)
+    val Line = Color(0xFF1C1C24)
+    val Red = Color(0xFFC8493F)
+    val Green = Color(0xFF3FA366)
+    val Blue = Color(0xFF5C86C9)
+}
+
+/** Each app's own look, muted for a screen that is on all day. */
+data class AppStyle(
+    val bg: Color,
+    val card: Color,
+    val accent: Color,
+    val accent2: Color,
+    val text: Color = Tep.Text,
+    val dim: Color = Tep.Dim,
+    val good: Color = Tep.Green,
+    val bad: Color = Tep.Red,
+)
+
+object Styles {
+    /** Orbit: deep space blue with its periwinkle accent (#7AA2FF). */
+    val Orbit = AppStyle(bg = Color(0xFF07090F), card = Color(0xFF0E1220), accent = Color(0xFF6F8ED0), accent2 = Color(0xFF9283C9))
+
+    /** HabitRacer: vaporwave purple with neon pink and cyan, dimmed. */
+    val Racer = AppStyle(bg = Color(0xFF0C060B), card = Color(0xFF1A0D18), accent = Color(0xFFB44FB4), accent2 = Color(0xFF3FA6A6))
+    val RaceGold = Color(0xFFC9A63A)
+
+    /** Habit Battle: indigo with its violet accent (#8b5cf6). */
+    val Battle = AppStyle(bg = Color(0xFF09081A), card = Color(0xFF15122E), accent = Color(0xFF7A57D1), accent2 = Color(0xFFB58A2E), good = Color(0xFF2E9E57), bad = Color(0xFFB84444))
+
+    /** Daily Happy Drawing: night purple with magenta and cyan. */
+    val Dhd = AppStyle(bg = Color(0xFF0A0513), card = Color(0xFF170A2C), accent = Color(0xFFC94BB0), accent2 = Color(0xFF5DBFC6))
+
+    fun of(s: SourceId) = when (s) {
+        SourceId.ORBIT -> Orbit
+        SourceId.HABITRACER -> Racer
+        SourceId.HABITBATTLE -> Battle
+        SourceId.DHD -> Dhd
+    }
+}
+
+@Composable
+fun TepTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Tep.Blue,
+            onPrimary = Color(0xFF0A0A10),
+            background = Tep.Bg,
+            onBackground = Tep.Text,
+            surface = Color(0xFF0F1015),
+            onSurface = Tep.Text,
+            surfaceVariant = Color(0xFF17181F),
+            onSurfaceVariant = Tep.Dim,
+            outline = Tep.Faint,
+        ),
+        content = content,
+    )
+}

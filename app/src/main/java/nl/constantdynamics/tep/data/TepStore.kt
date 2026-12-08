@@ -1,0 +1,266 @@
+package nl.constantdynamics.tep.data
+
+import android.util.Base64
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import nl.constantdynamics.tep.domain.Battle
+import nl.constantdynamics.tep.domain.Orbit
+import nl.constantdynamics.tep.domain.isLive
+import nl.constantdynamics.tep.domain.s
+import nl.constantdynamics.tep.sync.DocCodec
+import nl.constantdynamics.tep.sync.DocTransform
+import nl.constantdynamics.tep.sync.FileStore
+import nl.constantdynamics.tep.sync.Link
+import nl.constantdynamics.tep.sync.OrbitResponder
+import nl.constantdynamics.tep.sync.PairException
+import nl.constantdynamics.tep.sync.Protocol
+import nl.constantdynamics.tep.sync.Rpc
+import nl.constantdynamics.tep.sync.Scanned
+import nl.constantdynamics.tep.sync.SourceDocs
+import nl.constantdynamics.tep.sync.SourceId
+import nl.constantdynamics.tep.sync.SourceSync
+import nl.constantdynamics.tep.sync.SpaceKeys
+import nl.constantdynamics.tep.sync.SyncException
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+data class SourceStatus(val lastOk: Long = 0, val error: String? = null, val syncing: Boolean = false)
+
+data class TepState(
+    val settings: TepSettings = TepSettings(),
+    val links: Map<SourceId, Link> = emptyMap(),
+    val docs: Map<SourceId, SourceDocs> = emptyMap(),
+    val status: Map<SourceId, SourceStatus> = emptyMap(),
+    /** Bumped whenever an image file changes, so screens reload. */
+    val imagesRev: Int = 0,
+) {
+    fun paired(s: SourceId) = links.containsKey(s)
+
+    /** What a screen shows: real data when paired, demo data when demo mode is on and the app is not paired. */
+    fun docsFor(s: SourceId): SourceDocs? = when {
+        paired(s) -> docs[s] ?: SourceDocs()
+        settings.demo -> Demo.docs(s)
+        else -> null
+    }
+}
+
+/**
+ * The one place that owns Tep's data: settings, links (with their master keys, app-private storage only),
+ * the synced documents per app and the Daily Happy Drawing images (as files).
+ */
+class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val scope: CoroutineScope) {
+    private val files = FileStore(root)
+    private val imageDir = File(root, "dhd").apply { mkdirs() }
+    private val lock = Mutex()
+    private val _state = MutableStateFlow(TepState())
+    val state: StateFlow<TepState> = _state
+    private var pushJob: Job? = null
+
+    private val linkSer = MapSerializer(String.serializer(), Link.serializer())
+
+    private val transform = DocTransform { source, coll, doc ->
+        if (source == SourceId.DHD && coll == "images") storeImage(doc) else doc
+    }
+    private val engines = SourceId.entries.associateWith { SourceSync(it, rpc, transform) }
+
+    fun load() {
+        val settings = files.read("settings.json", TepSettings.serializer()) ?: TepSettings()
+        val links = (files.read("links.json", linkSer) ?: emptyMap()).mapNotNull { (k, v) -> SourceId.byId(k)?.let { it to v } }.toMap()
+        val docs = links.keys.associateWith { files.read(docsFile(it), SourceDocs.serializer()) ?: SourceDocs() }
+        _state.value = TepState(settings, links, docs, emptyMap())
+    }
+
+    private fun docsFile(s: SourceId) = "docs-${s.id}.json"
+
+    // ---- settings ------------------------------------------------------------------------------
+
+    fun updateSettings(f: (TepSettings) -> TepSettings) {
+        val next = f(_state.value.settings)
+        _state.update { it.copy(settings = next) }
+        scope.launch(Dispatchers.IO) { files.write("settings.json", TepSettings.serializer(), next) }
+    }
+
+    // ---- images --------------------------------------------------------------------------------
+
+    fun imageFile(id: String): File? = File(imageDir, safe(id)).takeIf { it.exists() }
+
+    private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(120)
+
+    /** Writes the image of a DHD `images` doc to a file and keeps the doc without its data. */
+    private fun storeImage(doc: JsonObject): JsonObject {
+        val id = doc.s("id") ?: return doc
+        val f = File(imageDir, safe(id))
+        val data = doc.s("data")
+        if (!doc.isLive() || data == null) {
+            f.delete()
+        } else {
+            try {
+                val bytes = Base64.decode(data, Base64.DEFAULT)
+                val tmp = File(imageDir, safe(id) + ".tmp")
+                tmp.writeBytes(bytes)
+                tmp.renameTo(f)
+            } catch (e: Exception) {
+                f.delete()
+            }
+        }
+        _state.update { it.copy(imagesRev = it.imagesRev + 1) }
+        return JsonObject(doc - "data")
+    }
+
+    // ---- sync ----------------------------------------------------------------------------------
+
+    /** Sync every paired app (push own writes, pull news). Errors are kept per app, never thrown. */
+    suspend fun syncAll(forceFull: Boolean = false) {
+        for (s in _state.value.links.keys) syncOne(s, forceFull)
+    }
+
+    suspend fun syncOne(source: SourceId, forceFull: Boolean = false): Unit = withContext(Dispatchers.IO) {
+        val link = _state.value.links[source] ?: return@withContext
+        setStatus(source) { it.copy(syncing = true) }
+        try {
+            lock.withLock {
+                val cur = _state.value.docs[source] ?: SourceDocs()
+                engines.getValue(source).cycle(link, cur, forceFull).also { r ->
+                    // Writes made while the cycle ran stay in the outbox.
+                    val latest = _state.value.docs[source] ?: SourceDocs()
+                    val during = latest.outbox.filter { (k, v) -> cur.outbox[k] != v }
+                    val merged = SourceDocs(mergeDocs(r.docs.docs, during), r.docs.outbox + during)
+                    _state.update { st ->
+                        if (!st.links.containsKey(source)) st
+                        else st.copy(links = st.links + (source to r.link), docs = st.docs + (source to merged))
+                    }
+                    persist(source)
+                }
+            }
+            setStatus(source) { SourceStatus(lastOk = System.currentTimeMillis()) }
+            if (source == SourceId.HABITBATTLE) planBattleDay()
+            if (_state.value.docs[source]?.outbox?.isNotEmpty() == true) schedulePush()
+        } catch (e: SyncException) {
+            setStatus(source) { it.copy(syncing = false, error = e.message) }
+        } catch (e: Exception) {
+            setStatus(source) { it.copy(syncing = false, error = "Sync mislukt") }
+        }
+    }
+
+    private fun mergeDocs(base: Map<String, Map<String, JsonObject>>, extra: Map<String, JsonObject>): Map<String, Map<String, JsonObject>> {
+        if (extra.isEmpty()) return base
+        val out = base.mapValues { it.value.toMutableMap() }.toMutableMap()
+        for ((key, doc) in extra) out.getOrPut(key.substringBefore('/')) { mutableMapOf() }[key.substringAfter('/')] = doc
+        return out
+    }
+
+    private fun setStatus(s: SourceId, f: (SourceStatus) -> SourceStatus) =
+        _state.update { it.copy(status = it.status + (s to f(it.status[s] ?: SourceStatus()))) }
+
+    private fun persist(s: SourceId) {
+        val st = _state.value
+        files.write("links.json", linkSer, st.links.mapKeys { it.key.id })
+        st.docs[s]?.let { files.write(docsFile(s), SourceDocs.serializer(), it) }
+    }
+
+    /** Habit Battle: plan today when nobody has yet (PROTOCOL.md §6.2), only right after a successful pull. */
+    private fun planBattleDay() {
+        val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return
+        val plan = Battle.planDay(docs, LocalDateTime.now(), Instant.now()) ?: return
+        write(SourceId.HABITBATTLE, listOf(plan))
+    }
+
+    // ---- writes --------------------------------------------------------------------------------
+
+    /** Apply local writes and queue them for the server (pushed within a few seconds). */
+    fun write(source: SourceId, writes: List<Pair<String, JsonObject>>) {
+        if (writes.isEmpty() || !_state.value.paired(source)) return
+        _state.update { st ->
+            val cur = st.docs[source] ?: SourceDocs()
+            val colls = cur.docs.mapValues { it.value.toMutableMap() }.toMutableMap()
+            val outbox = cur.outbox.toMutableMap()
+            for ((coll, doc) in writes) {
+                val id = doc.s("id") ?: continue
+                colls.getOrPut(coll) { mutableMapOf() }[id] = doc
+                outbox["$coll/$id"] = doc
+            }
+            st.copy(docs = st.docs + (source to SourceDocs(colls, outbox)))
+        }
+        scope.launch(Dispatchers.IO) { lock.withLock { persist(source) } }
+        schedulePush()
+    }
+
+    private fun schedulePush() {
+        pushJob?.cancel()
+        pushJob = scope.launch {
+            delay(1_500)
+            for ((s, d) in _state.value.docs) if (d.outbox.isNotEmpty()) syncOne(s)
+        }
+    }
+
+    fun completeOrbitTask(taskId: String) {
+        val docs = _state.value.docs[SourceId.ORBIT] ?: return
+        write(SourceId.ORBIT, Orbit.complete(docs, taskId, Instant.now(), ZoneId.systemDefault()))
+    }
+
+    fun answerBattle(minute: Int, answers: Map<String, String>) {
+        val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return
+        val doc = Battle.answer(docs, LocalDateTime.now().toLocalDate(), minute, answers, Instant.now()) ?: return
+        write(SourceId.HABITBATTLE, listOf(doc))
+    }
+
+    // ---- pairing -------------------------------------------------------------------------------
+
+    suspend fun pairApp(link: Scanned.AppLink) = withContext(Dispatchers.IO) {
+        val keys = SpaceKeys.derive(Protocol.APPSYNC, link.master)
+        val res = try {
+            rpc.check(Protocol.APPSYNC, link.space, keys.auth)
+        } catch (e: SyncException) {
+            throw PairException(if (e.kind == SyncException.Kind.AUTH) "Deze koppelcode is niet (meer) geldig. Maak in de app een nieuwe." else e.message ?: "Geen verbinding", true)
+        }
+        val app = (res["app"] as? JsonPrimitive)?.content
+        if (app != null && app != link.source.id) throw PairException("Deze code hoort bij een andere app.")
+        saveLink(link.source, link.space, link.master)
+    }
+
+    suspend fun pairOrbit(code: Scanned.OrbitCode, onWaiting: (Boolean) -> Unit) = withContext(Dispatchers.IO) {
+        val box = OrbitResponder(rpc).pair(code, onWaiting)
+        val keys = SpaceKeys.derive(Protocol.ORBIT, box.master)
+        try {
+            rpc.check(Protocol.ORBIT, box.space, keys.auth)
+        } catch (e: SyncException) {
+            throw PairException(e.message ?: "Geen verbinding", true)
+        }
+        saveLink(SourceId.ORBIT, box.space, box.master)
+    }
+
+    private suspend fun saveLink(source: SourceId, space: String, master: String) {
+        val link = Link(source.id, space, master, pairedAt = DocCodec.formatTs(Instant.now()))
+        lock.withLock {
+            _state.update { it.copy(links = it.links + (source to link), docs = it.docs + (source to SourceDocs()), status = it.status - source) }
+            persist(source)
+        }
+        syncOne(source, forceFull = true)
+    }
+
+    fun unpair(source: SourceId) {
+        scope.launch(Dispatchers.IO) {
+            lock.withLock {
+                _state.update { it.copy(links = it.links - source, docs = it.docs - source, status = it.status - source) }
+                files.write("links.json", linkSer, _state.value.links.mapKeys { it.key.id })
+                files.delete(docsFile(source))
+                if (source == SourceId.DHD) imageDir.listFiles()?.forEach { it.delete() }
+            }
+        }
+    }
+}
