@@ -10,6 +10,7 @@ werkt op elke tablet vanaf Android 8.
 | ![Orbit: nu, de dagklok met Wat nu?](docs/screenshots/orbitNow.png) | ![Orbit: Taken](docs/screenshots/orbitTasks.png) |
 | ![Orbit: Je dag](docs/screenshots/orbitPlan.png) | ![Orbit: de week](docs/screenshots/orbitWeek.png) |
 | ![HabitRacer: het circuit van vandaag](docs/screenshots/racer.png) | ![HabitRacer: het circuit van de week](docs/screenshots/racerWeek.png) |
+| ![HabitRacer: een lopende stopwatch](docs/screenshots/racerStopwatchSolo.png) | ![HabitRacer: twee lopende stopwatches](docs/screenshots/racerStopwatch.png) |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
@@ -22,7 +23,9 @@ werkt op elke tablet vanaf Android 8.
     het palet en de achtergrond over die je in Orbit hebt gekozen.
   - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
-    de week, met het klassement ernaast.
+    de week, met het klassement ernaast. Loopt er een poging van een stopwatch-gewoonte (zoals "Niet roken" of
+    "Vasten"), dan komt er een eigen scherm bij: de tijd groot in dagen en uren ("3 d 4 u") in een ring die
+    volloopt naar je doel of je volgende mijlpaal.
   - **Habit Battle**: de stijl van Habit Battle v4. Vandaag met de dagring en je score, het weekduel tegen
     vorige week en je gevechten, elk in zijn eigen kleur en met zijn eigen icoon. Een verrassingscheck
     beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan.

@@ -126,7 +126,11 @@ Wat Tep daarmee doet in het circuit:
 - **Stopwatch**: Tep kent alleen de poging die nu loopt, dus niet op welke dagen er een liep. Stopwatch-gewoontes
   blijven daarom buiten het circuit, voor jou en de spookauto's, zodat de race met de andere gewoontes eerlijk
   blijft. In de app tellen ze wel mee via hun pogingen. Zijn er alleen stopwatch-gewoontes, dan slaat Tep het
-  HabitRacer-scherm over.
+  circuit over.
+- **Lopende pogingen** krijgen een eigen scherm, "HabitRacer · stopwatch": per gewoonte met `runningSince` de
+  getelde tijd sinds de start (zonder de `quietHours` van een optellende stopwatch; een "d" is dan het deel van de
+  dag dat telt) en een ring die volloopt naar `targetMinutes` (aftellen) of naar de volgende mijlpaal (1 dag,
+  3 dagen, 1 week, 2 weken, 1 maand, 3 maanden, 6 maanden, 1 jaar), met de regels van de app.
 
 ### 6.2 `habitbattle` (volledige sync; Tep beantwoordt checks)
 

@@ -43,6 +43,7 @@ import nl.constantdynamics.tep.domain.Dhd
 import nl.constantdynamics.tep.domain.Orbit
 import nl.constantdynamics.tep.domain.OrbitDay
 import nl.constantdynamics.tep.racer.RacerCircuit
+import nl.constantdynamics.tep.racer.RacerStopwatch
 import nl.constantdynamics.tep.rotation.Rotation
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
@@ -55,6 +56,7 @@ import nl.constantdynamics.tep.ui.screens.OrbitNowScreen
 import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
 import nl.constantdynamics.tep.ui.screens.OrbitTasksScreen
 import nl.constantdynamics.tep.ui.screens.RacerScreen
+import nl.constantdynamics.tep.ui.screens.RacerStopwatchScreen
 import java.io.File
 import java.time.LocalDateTime
 import kotlin.random.Random
@@ -69,6 +71,7 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.ORBIT_AGENDA -> OrbitDay.week(docs, today).blocks.isNotEmpty()
         Screen.ORBIT_PLAN -> OrbitDay.day(docs, now).items.isNotEmpty()
         Screen.RACER -> RacerCircuit.hasHabits(docs)
+        Screen.RACER_STOPWATCH -> RacerStopwatch.running(docs).isNotEmpty()
         Screen.BATTLE -> Battle.activeHabits(docs).isNotEmpty()
         Screen.DHD -> Dhd.pick(docs, today, { it.startsWith(Demo.IMAGE_PREFIX) || imageFile(it) != null }) != null
     }
@@ -215,6 +218,7 @@ private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: Loca
         Screen.ORBIT_AGENDA -> OrbitAgendaScreen(docs, now)
         Screen.ORBIT_PLAN -> OrbitPlanScreen(docs, now)
         Screen.RACER -> RacerScreen(docs, now, turn)
+        Screen.RACER_STOPWATCH -> RacerStopwatchScreen(docs, now)
         Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
         Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)
     }

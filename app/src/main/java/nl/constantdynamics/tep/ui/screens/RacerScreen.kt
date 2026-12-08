@@ -33,7 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -56,11 +60,13 @@ import nl.constantdynamics.tep.racer.CircuitWeekView
 import nl.constantdynamics.tep.racer.Fmt
 import nl.constantdynamics.tep.racer.GrandPrix
 import nl.constantdynamics.tep.racer.RacerCircuit
+import nl.constantdynamics.tep.racer.RacerStopwatch
 import nl.constantdynamics.tep.sync.SourceDocs
 import nl.constantdynamics.tep.ui.LocalCss
 import nl.constantdynamics.tep.ui.fs
 import nl.constantdynamics.tep.ui.px
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.TextStyle as DateStyle
 import java.util.Locale
 import kotlin.math.min
@@ -250,4 +256,150 @@ private fun StandingRow(car: CircuitCar, view: CircuitView) {
             P(gap, 15, text, Barlow, FontWeight.SemiBold)
         }
     }
+}
+
+/**
+ * HabitRacer's stopwatch habits ("Niet roken", "Vasten") with an attempt that runs now: per attempt a ring that
+ * fills towards its target or next milestone, the counted time in it as the app writes it ("3 d 4 u", big figures and
+ * small units), and the line about the goal. One attempt stands large beside its text; two or three stand side by
+ * side. Only the running attempt reaches Tep (HabitRacer 2.6), so there is no race against earlier attempts here.
+ */
+@Composable
+fun RacerStopwatchScreen(docs: SourceDocs, now: LocalDateTime) {
+    val zone = ZoneId.systemDefault()
+    val views = remember(docs, now) {
+        val at = now.atZone(zone).toInstant()
+        RacerStopwatch.running(docs).take(3).map { RacerStopwatch.view(it, at, zone) }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(GrandPrix.RacingGreen)) {
+        val s = min(maxWidth.value / 900f, maxHeight.value / 540f)
+        CompositionLocalProvider(LocalCss provides s) {
+            Column(Modifier.fillMaxSize().padding(start = 40.px, end = 40.px, top = 30.px, bottom = 40.px)) {
+                val date = now.toLocalDate()
+                val overline = "${date.dayOfWeek.getDisplayName(DateStyle.FULL, NL)} ${date.dayOfMonth} ${date.month.getDisplayName(DateStyle.FULL, NL)}"
+                P(overline.uppercase(NL), 14, GrandPrix.Gold, Barlow, FontWeight.SemiBold, ls = 0.1f)
+                P("STOPWATCH", 60, GrandPrix.Cream, Bebas, lh = 0.9f, ls = 0.02f)
+                Spacer(Modifier.height(12.px))
+                when (views.size) {
+                    0 -> Spacer(Modifier.weight(1f))
+                    1 -> SoloAttempt(views[0], Modifier.fillMaxWidth().weight(1f))
+                    else -> Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(32.px)) {
+                        views.forEach { AttemptColumn(it, views.size, Modifier.weight(1f).fillMaxHeight()) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One running attempt: the big ring on the left, "POGING LOOPT", the name, the start and the goal on the right. */
+@Composable
+private fun SoloAttempt(v: RacerStopwatch.View, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(52.px)) {
+        AttemptRing(v, 330, 96)
+        Column(Modifier.weight(1f)) {
+            P(RUNNING.uppercase(NL), 17, GrandPrix.Gold, Barlow, FontWeight.SemiBold, ls = 0.1f)
+            Spacer(Modifier.height(4.px))
+            P(v.name.uppercase(NL), 64, GrandPrix.Cream, Bebas, lh = 0.95f, ls = 0.02f)
+            P(v.started, 21, GrandPrix.Sage, Barlow, FontWeight.Medium)
+            Spacer(Modifier.height(30.px))
+            GoalLine(v, 25, TextAlign.Start)
+            v.goalNote?.let { P(it, 22, GrandPrix.Sage, Barlow, FontWeight.Medium) }
+            v.quietNote?.let {
+                Spacer(Modifier.height(18.px))
+                P(it, 17, GrandPrix.Sage, Barlow, FontWeight.Medium)
+            }
+        }
+    }
+}
+
+/** One of two or three running attempts: the ring with the name and the goal under it. */
+@Composable
+private fun AttemptColumn(v: RacerStopwatch.View, count: Int, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val ring = if (count == 2) 222 else 190
+        AttemptRing(v, ring, if (count == 2) 66 else 54)
+        Spacer(Modifier.height(14.px))
+        P(v.name.uppercase(NL), if (count == 2) 40 else 34, GrandPrix.Cream, Bebas, lh = 0.95f, ls = 0.02f, align = TextAlign.Center)
+        P(v.started, 16, GrandPrix.Sage, Barlow, FontWeight.Medium, align = TextAlign.Center)
+        Spacer(Modifier.height(10.px))
+        GoalLine(v, 19, TextAlign.Center)
+        v.goalNote?.let { P(it, 17, GrandPrix.Sage, Barlow, FontWeight.Medium, align = TextAlign.Center) }
+        v.quietNote?.let { P(it, 14, GrandPrix.Sage, Barlow, FontWeight.Medium, align = TextAlign.Center) }
+    }
+}
+
+private const val RUNNING = "Poging loopt"
+
+/** "Volgende mijlpaal: 1 week" / "Doel: 16 uur" in cream with the value in gold, as on the app's detail screen. */
+@Composable
+private fun GoalLine(v: RacerStopwatch.View, size: Int, align: TextAlign) {
+    val text = buildAnnotatedString {
+        append(v.goalLabel)
+        v.goalValue?.let { value ->
+            append(" ")
+            withStyle(SpanStyle(color = GrandPrix.Gold, fontWeight = FontWeight.Bold)) { append(value) }
+        }
+    }
+    Text(
+        text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = TextStyle(
+            color = GrandPrix.Cream, fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = size.fs,
+            lineHeight = (size * 1.2f).fs, textAlign = align, platformStyle = PlatformTextStyle(includeFontPadding = false),
+        ),
+    )
+}
+
+/**
+ * The ring: an empty track on the green, filled in gold from the top, clockwise, as far as the attempt got towards
+ * its target or next milestone; a cream tick at every milestone reached on the way. In it the counted time.
+ */
+@Composable
+private fun AttemptRing(v: RacerStopwatch.View, diameter: Int, timeSize: Int) {
+    val d = diameter.px
+    val track = GrandPrix.EmptyOnGreen
+    val fill = GrandPrix.Gold
+    val tick = GrandPrix.Cream
+    Box(Modifier.size(d), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.075f
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(inset, inset)
+            drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+            if (v.ring > 0f) drawArc(fill, -90f, 360f * v.ring, false, topLeft, arcSize, style = Stroke(stroke))
+            val r = (size.minDimension - stroke) / 2f
+            val c = center
+            v.ticks.forEach { t ->
+                val a = Math.toRadians((-90.0 + 360.0 * t))
+                val dir = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat())
+                drawLine(tick, c + dir * (r - stroke / 2f), c + dir * (r + stroke / 2f), strokeWidth = stroke * 0.18f)
+            }
+        }
+        TimeText(v.time, timeSize)
+    }
+}
+
+/** "3 d 4 u" with big Bebas figures and small Barlow units, as the app's cards write a running time. */
+@Composable
+private fun TimeText(time: String, size: Int) {
+    val big = size.fs
+    val small = (size * 0.36f).fs
+    val text = buildAnnotatedString {
+        time.split(" ").forEachIndexed { i, part ->
+            if (i > 0) withStyle(SpanStyle(fontSize = small)) { append(" ") }
+            if (part.all { it.isDigit() }) {
+                withStyle(SpanStyle(fontFamily = Bebas, fontSize = big)) { append(part) }
+            } else {
+                withStyle(SpanStyle(fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = small)) { append(part) }
+            }
+        }
+    }
+    Text(
+        text, maxLines = 1,
+        style = TextStyle(
+            color = GrandPrix.Cream, fontFamily = Bebas, fontSize = big, lineHeight = big,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        ),
+    )
 }

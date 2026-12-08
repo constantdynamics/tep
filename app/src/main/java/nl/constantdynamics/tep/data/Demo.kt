@@ -195,6 +195,19 @@ object Demo {
                             "frequency" to "DAILY", "createdAt" to created, "sortOrder" to i + 1,
                         )
                     }.toTypedArray(),
+                    // HabitRacer 2.6 stopwatch habits: only the attempt that runs now reaches Tep.
+                    doc(
+                        "h7", "name" to "Niet roken", "icon" to "smoke_free", "type" to "STOPWATCH", "isArchived" to false,
+                        "frequency" to "DAILY", "createdAt" to created, "sortOrder" to 7,
+                        "stopwatch" to mapOf("mode" to "COUNT_UP", "targetMinutes" to null, "quietHours" to null),
+                        "runningSince" to now.atZone(zone).minusDays(3).minusHours(4).minusMinutes(12).toInstant().toEpochMilli(),
+                    ),
+                    doc(
+                        "h8", "name" to "Vasten", "icon" to "no_food", "type" to "STOPWATCH", "isArchived" to false,
+                        "frequency" to "DAILY", "createdAt" to created, "sortOrder" to 8,
+                        "stopwatch" to mapOf("mode" to "COUNT_DOWN", "targetMinutes" to 16 * 60, "quietHours" to null),
+                        "runningSince" to now.atZone(zone).minusHours(17).minusMinutes(20).toInstant().toEpochMilli(),
+                    ),
                 ),
                 "entries" to coll(*entries.toTypedArray()),
             ),

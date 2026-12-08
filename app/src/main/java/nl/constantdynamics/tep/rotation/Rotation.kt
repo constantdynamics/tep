@@ -9,7 +9,8 @@ enum class Screen(val source: SourceId, val label: String) {
     ORBIT_TASKS(SourceId.ORBIT, "Orbit · taken"),
     ORBIT_AGENDA(SourceId.ORBIT, "Orbit · week"),
     ORBIT_PLAN(SourceId.ORBIT, "Orbit · je dag"),
-    RACER(SourceId.HABITRACER, "HabitRacer"),
+    RACER(SourceId.HABITRACER, "HabitRacer · circuit"),
+    RACER_STOPWATCH(SourceId.HABITRACER, "HabitRacer · stopwatch"),
     BATTLE(SourceId.HABITBATTLE, "Habit Battle"),
     DHD(SourceId.DHD, "Daily Happy Drawing"),
 }
