@@ -386,6 +386,7 @@ class MainActivity : ComponentActivity() {
                     completeTask = { store.completeOrbitTask(it) },
                     pbAction = { type, id, minutes, choice -> store.pbAction(type, id, minutes, choice) },
                     pbUndo = { store.pbUndo(it) },
+                    pbWake = { store.pbWake(it) },
                     answerBattle = { m, a -> store.answerBattle(m, a) },
                     imageFile = { store.imageFile(it) },
                     photoFile = { store.photoFile(it) },

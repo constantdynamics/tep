@@ -46,6 +46,8 @@ object PowerBooster {
         val progress: List<TabletCount>,
         val wake: LocalDateTime,
         val bed: LocalDateTime,
+        /** The wake-up time was changed here and the phone has not confirmed it yet. */
+        val wakePending: Boolean = false,
         /** When the phone last sent this day (epoch ms, Tep's clock). */
         val receivedAt: Long,
     ) {
@@ -87,12 +89,22 @@ object PowerBooster {
     fun view(docs: SourceDocs, zone: ZoneId = ZoneId.systemDefault()): View? {
         val day = day(docs) ?: return null
         val pending = actions(docs).filter { it.date == day.date }
-        val moments = day.moments.map { m -> applyAll(toMoment(m), pending.filter { it.momentId == m.id }, zone) }
+        val sentWake = parse(day.wake)
+        // A new wake-up time tapped here: the open moments move along with it until the phone sends the real day.
+        val newWake = pending.lastOrNull { it.type == "wake" }?.time
+            ?.let { runCatching { java.time.LocalTime.parse(it) }.getOrNull() }
+            ?.let { t -> sentWake?.toLocalDate()?.atTime(t) }?.takeIf { it != sentWake }
+        val shift = if (newWake != null && sentWake != null) java.time.Duration.between(sentWake, newWake).toMinutes() else 0L
+        val moments = day.moments.map { m ->
+            val base = toMoment(m).let { if (shift != 0L && it.open) it.copy(time = it.time?.plusMinutes(shift), end = it.end?.plusMinutes(shift), pending = true) else it }
+            applyAll(base, pending.filter { it.momentId == m.id }, zone)
+        }
         return View(
             day = day,
             moments = moments.sortedWith(compareBy<Moment, LocalDateTime?>(nullsLast()) { it.time }),
             progress = progress(day, moments),
-            wake = parse(day.wake) ?: LocalDateTime.MIN,
+            wakePending = newWake != null,
+            wake = newWake ?: sentWake ?: LocalDateTime.MIN,
             bed = parse(day.bed) ?: LocalDateTime.MAX,
             receivedAt = receivedAt(docs),
         )

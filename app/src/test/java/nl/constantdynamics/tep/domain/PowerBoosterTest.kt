@@ -51,6 +51,27 @@ class PowerBoosterTest {
     }
 
     @Test
+    fun `a new wake-up time shows at once and moves the open moments along`() {
+        val v = PowerBooster.view(
+            docs(TabletAction("w", "wake", "wake", "2026-12-08", at = ms(at(8, 40)), time = "08:00")),
+            ZoneOffset.UTC,
+        )!!
+        assertEquals(at(8, 0), v.wake)
+        assertTrue(v.wakePending)
+        val byId = v.moments.associateBy { it.id }
+        assertEquals(at(7, 5), byId.getValue("water-wake").time) // done: stays
+        assertEquals(at(9, 30), byId.getValue("coffee-1").time)
+        assertTrue(byId.getValue("coffee-1").pending)
+        // Without a wake tap nothing is pending, and the picker never offers a time in the future.
+        assertFalse(PowerBooster.view(docs(), ZoneOffset.UTC)!!.wakePending)
+        val options = nl.constantdynamics.tep.ui.screens.wakeOptions(at(7, 0), at(8, 10))
+        assertEquals(at(5, 30), options.first())
+        assertEquals(at(8, 0), options.last())
+        assertTrue(at(7, 0) in options)
+        assertTrue(nl.constantdynamics.tep.ui.screens.wakeOptions(at(7, 10), at(12, 0)).contains(at(7, 10)))
+    }
+
+    @Test
     fun `taps show at once until the phone confirms them`() {
         val v = PowerBooster.view(
             docs(
