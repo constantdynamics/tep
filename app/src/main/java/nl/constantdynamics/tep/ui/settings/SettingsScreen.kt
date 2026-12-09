@@ -107,6 +107,7 @@ fun SettingsScreen(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 48.dp)) {
                 Section("Apps")
                 SourceId.entries.forEach { src -> AppCard(src, state, a) }
+                TijdlijnCard(state, a)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = a.scanQr) {
@@ -272,7 +273,7 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
                 if (paired) "Teksten, foto's, instellingen en omcirkelen vanaf je telefoon." else "Koppel de telefoon-app Tep op zak: scan de QR-code die hij laat zien.",
                 color = Tep.Dim, fontSize = 13.sp,
             )
-            Screen.entries.filter { it.source == src }.forEach { sc ->
+            Screen.entries.filter { it.source == src && it != Screen.TIJDLIJN }.forEach { sc ->
                 LabeledSlider(sc.label, WEIGHT_LABELS[s.weight(sc.weightKey)], s.weight(sc.weightKey).toFloat(), 0f..5f, 4) { v ->
                     a.update { it.withWeight(sc.weightKey, v.toInt()) }
                 }
@@ -301,6 +302,27 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
                 null, s.momentsFor(src),
             ) { v -> a.update { it.withMoments(src, v) } }
         }
+    }
+}
+
+/** The Tijdlijn needs no app or phone: only its own "how often". Its filters are set on the screen itself. */
+@Composable
+private fun TijdlijnCard(state: TepState, a: SettingsActions) {
+    val s = state.settings
+    val style = Styles.of(Screen.TIJDLIJN)
+    val key = Screen.TIJDLIJN.weightKey
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).background(style.card, RoundedCornerShape(16.dp)).padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(style.accent, RoundedCornerShape(5.dp)))
+            Text(Screen.TIJDLIJN.label, color = Tep.Text, fontSize = 19.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
+        }
+        Text(
+            "Elke keer een stukje geschiedenis om in rond te kijken. Zit in Tep zelf, zonder koppeling. Filters zet je op het scherm met de knop Filters.",
+            color = Tep.Dim, fontSize = 13.sp,
+        )
+        LabeledSlider("Hoe vaak", WEIGHT_LABELS[s.weight(key)], s.weight(key).toFloat(), 0f..5f, 4) { v -> a.update { it.withWeight(key, v.toInt()) } }
     }
 }
 

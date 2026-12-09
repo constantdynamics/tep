@@ -99,7 +99,7 @@ data class TepSettings(
     companion object {
         val DEFAULT_WEIGHTS = mapOf(
             "orbit" to 3, "habitracer" to 2, "habitbattle" to 2, "dailyhappydrawing" to 2, "wisdom" to 2, "photos" to 2,
-            "powerbooster" to 3,
+            "powerbooster" to 3, "tijdlijn" to 2,
         )
         private val NEW_MOMENTS = setOf("powerbooster")
 

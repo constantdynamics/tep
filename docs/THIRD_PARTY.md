@@ -12,11 +12,31 @@ at https://openfontlicense.org.
 
 ## Inter (lettertype)
 
-`app/src/main/res/font/inter_*.ttf` (400, 500, 600, 700, 800), zoals Habit Battle v4 het gebruikt.
+`app/src/main/res/font/inter_*.ttf` (400, 500, 600, 700, 800), zoals Habit Battle v4 het gebruikt, en dezelfde
+gewichten 400 tot 700 in `tijdlijn/src/main/res/font/` voor de telefoon-app Tijdlijn.
 
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 Licensed under the SIL Open Font License, Version 1.1; see `licenses/Inter-OFL-1.1.txt`.
+
+## Fraunces, Source Serif 4 en Space Grotesk (lettertypes)
+
+`geschiedenis/src/main/res/font/` voor de Tijdlijn: Fraunces (400, 600 en cursief 400) en Source Serif 4 (400, 600
+en cursief 400) voor de atlas op Tep, Space Grotesk (500, 600, 700) voor de telefoon-app. Vaste gewichten van de
+variabele lettertypes, gemaakt met fontTools.
+
+- Fraunces: Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces). SIL Open Font
+  License 1.1; see `licenses/Fraunces-OFL.txt`.
+- Source Serif 4: Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif).
+  SIL Open Font License 1.1; see `licenses/SourceSerif4-OFL.txt`.
+- Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk).
+  SIL Open Font License 1.1; see `licenses/SpaceGrotesk-OFL.txt`.
+
+## Natural Earth (wereldkaart)
+
+`geschiedenis/src/main/assets/geschiedenis/world.bin` is gemaakt met `tools/tijdlijn-map.mjs` uit *Admin 0 –
+Countries* (1:50m) van Natural Earth, vereenvoudigd en met de Nederlandse landnamen. Natural Earth is publiek
+domein (https://www.naturalearthdata.com/about/terms-of-use/).
 
 ## Bebas Neue en Barlow Condensed (lettertypes)
 
@@ -35,6 +55,10 @@ v4.
 Copyright Google LLC. Licensed under the Apache License, Version 2.0; see `licenses/MaterialSymbols-Apache-2.0.txt`.
 
 ## Code uit de eigen apps
+
+- `geschiedenis/src/main/assets/geschiedenis/events.json` zijn de gebeurtenissen van Geschiedeniskanalen (zelfde
+  eigenaar), gemaakt met `tools/tijdlijn-data.mjs`; `places.json` geeft bij elke gebeurtenis de plaats voor de
+  kaart. De kleuren van de thema's en regio's volgen die web-app.
 
 - `app/src/main/java/nl/constantdynamics/tep/racer/Circuit*.kt` komt uit HabitRacer 2.5 (zelfde eigenaar), zodat
   Tep hetzelfde circuit tekent.

@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -63,6 +64,8 @@ import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.screens.BattleScreen
 import nl.constantdynamics.tep.ui.screens.DhdScreen
 import nl.constantdynamics.tep.ui.screens.PhotoScreen
+import nl.constantdynamics.tep.ui.screens.TijdlijnScreen
+import nl.constantdynamics.tep.ui.screens.warmTijdlijn
 import nl.constantdynamics.tep.ui.screens.WisdomScreen
 import nl.constantdynamics.tep.space.TepSpace
 import nl.constantdynamics.tep.ui.screens.OrbitAgendaScreen
@@ -79,6 +82,8 @@ import kotlin.random.Random
 
 /** Whether [s] has something to show right now. */
 fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (String) -> File?, photoFile: (String) -> File? = { null }): Boolean {
+    // The Tijdlijn brings its own events: always something to show, paired or not.
+    if (s == Screen.TIJDLIJN) return true
     val docs = state.docsFor(s.source) ?: return false
     val today = now.toLocalDate()
     return when (s) {
@@ -95,6 +100,7 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.WISDOM -> TepSpace.wisdom(docs).isNotEmpty()
         Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).any { photoFile(it.id) != null }
         Screen.POWERBOOSTER -> PowerBooster.view(docs)?.current(now) == true
+        Screen.TIJDLIJN -> true
     }
 }
 
@@ -146,6 +152,8 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     }
 
     LaunchedEffect(current) { actions.onScreen(current) }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { if (settings.weight(Screen.TIJDLIJN.weightKey) > 0) warmTijdlijn(context) }
     LaunchedEffect(actions.show) { actions.show.collect { go(rotation.jump(it)) } }
 
     // The very first screen, and recovery when the current screen was switched off.
@@ -238,11 +246,11 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         Box(Modifier.fillMaxSize().offset(shift.first.dp, shift.second.dp)) {
             val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
             Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
-                ScreenContent(screen, t, state, now, actions) { busy = it }
+                ScreenContent(screen, t, state, now, actions, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) })
             }
             BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
             Dots(
-                weights.keys.sortedBy { it.ordinal }, current, current?.let { Styles.of(it.source).accent } ?: Tep.Blue,
+                weights.keys.sortedBy { it.ordinal }, current, current?.let { Styles.of(it).accent } ?: Tep.Blue,
                 onTap = { go(rotation.jump(it)) },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
             )
@@ -288,7 +296,16 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
 }
 
 @Composable
-private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: LocalDateTime, actions: DashboardActions, onBusy: (Boolean) -> Unit) {
+private fun ScreenContent(
+    screen: Screen?,
+    turn: Int,
+    state: TepState,
+    now: LocalDateTime,
+    actions: DashboardActions,
+    onBusy: (Boolean) -> Unit,
+    onDone: () -> Unit,
+) {
+    if (screen == Screen.TIJDLIJN) return TijdlijnScreen(turn, onBusy, onDone)
     val docs = screen?.let { state.docsFor(it.source) }
     if (screen == null || docs == null) return Welcome(state)
     val demo = !state.paired(screen.source)
@@ -313,6 +330,7 @@ private fun ScreenContent(screen: Screen?, turn: Int, state: TepState, now: Loca
             ),
             onBusy,
         )
+        Screen.TIJDLIJN -> TijdlijnScreen(turn, onBusy, onDone)
     }
 }
 

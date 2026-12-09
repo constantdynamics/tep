@@ -9,7 +9,7 @@ plugins {
 
 // Version: one source of truth. The version code follows from it (1.2.3 → 10203), so every release installs
 // over the previous one and the in-app update check can compare versions.
-val tepVersionName = "1.6.0"
+val tepVersionName = "1.7.0"
 val tepVersionCode = tepVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets).
@@ -79,6 +79,8 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // The Tijdlijn screen: events of the web app Geschiedeniskanalen, with its timeline, filters and details.
+    implementation(project(":geschiedenis"))
     val composeBom = platform("androidx.compose:compose-bom:2025.05.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.16.0")

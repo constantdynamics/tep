@@ -2,8 +2,9 @@
 
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
 met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
-**Habit Battle**, **Daily Happy Drawing** en **Power Booster**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200,
-liggend), maar het werkt op elke tablet vanaf Android 8.
+**Habit Battle**, **Daily Happy Drawing** en **Power Booster**, met daartussen elke keer een stukje geschiedenis op
+de **Tijdlijn**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
+Android 8.
 
 | | |
 |---|---|
@@ -15,6 +16,8 @@ liggend), maar het werkt op elke tablet vanaf Android 8.
 | ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
+| ![Tijdlijn: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![Tijdlijn: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
+| ![Tijdlijn: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![Tijdlijn: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet
@@ -48,6 +51,17 @@ liggend), maar het werkt op elke tablet vanaf Android 8.
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
     *Gedaan* kun je het tien seconden ongedaan maken.
+  - **Tijdlijn**: elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000 gebeurtenissen, die
+    zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Om en om een tijdvak rond één
+    bekende gebeurtenis (*Anno 1492: wat gebeurde er nog meer in de wereld?*) en een thema in een periode
+    (*Uitvindingen in de 19e eeuw*). Bovenin die gebeurtenis groot, met een echte wereldkaart (Natural Earth) waarop
+    de stad met een speld staat, of de streek zacht oplicht, en *Wist je dat…*: tik voor het volgende weetje.
+    Daaronder de tijdlijn als liniaal met banen en namen; wat door het hele beeld loopt staat apart op de regel
+    *Lopend*. Sleep en knijp door de tijd, of gebruik *← 100 jaar / 100 jaar →*, − en + en de schuif onderin; ↺
+    brengt je terug bij het begin. Tik op een gebeurtenis voor de plaat: weetjes, de denkprikkel, de kaart, wat er
+    tegelijkertijd gebeurde (tik om ernaartoe te springen) en de verhaallijn. In het *Register* (Filters) zet je
+    thema's en regio's aan en uit; dat blijft bewaard en bepaalt ook welke stukjes langskomen. Zolang je het scherm
+    aanraakt blijft het staan; anderhalve minuut na de laatste aanraking gaat Tep verder.
 - **Rotatie**: een schuif voor de tijd per scherm en per app een schuif voor hoe vaak die langskomt. De volgorde
   is willekeurig, maar wel gewogen. Hetzelfde scherm komt nooit twee keer achter elkaar, en waar het kan ook niet
   twee keer dezelfde app.
@@ -89,6 +103,38 @@ door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat
   een aparte, afgeschermde inbox (bewust niet end-to-end versleuteld, zodat Claude het kan lezen). Alleen met een
   eenmalige sleutel per bericht is het op te halen, en na 7 dagen wordt het gewist.
 
+## Tijdlijn op je telefoon
+
+Dezelfde geschiedenis als losse app voor je telefoon (gemaakt voor de Samsung A52), als *Nachtlijn*: de tijd
+loopt van boven naar beneden, met de gebeurtenissen als lichtpuntjes en lijnen op de nacht en hun namen ernaast.
+Sleep door de tijd en knijp om te zoomen; bovenin de tijdperken en *Lopend* (wat door het hele beeld loopt),
+onderin de hele geschiedenis als stippen om naartoe te springen. Tik op een naam voor de gebeurtenis op het hele
+scherm: de jaren groot in goud, een kaart met stippen, de weetjes een voor een, de denkprikkel, wat ermee
+verbonden is en de verhaallijn. Verder zoeken, filters op thema en regio, kleuren per thema of regio en de gouden
+knop *Ontdek*. Alles werkt zonder internet; alleen om te zien of er een nieuwe versie is, kijkt hij in de nieuwste
+release van Tep.
+
+| | | |
+|---|---|---|
+| ![Tijdlijn op de telefoon](docs/screenshots/tijdlijnPhone.png) | ![Een gebeurtenis op de telefoon](docs/screenshots/tijdlijnPhoneDetail.png) | ![Filters op de telefoon](docs/screenshots/tijdlijnPhoneFilters.png) |
+
+De gebeurtenissen komen uit de web-app [Geschiedeniskanalen](https://github.com/constantdynamics/geschiedeniskanalen)
+(nu 2.13.1, 1027 gebeurtenissen; wat er dan nog dubbel in staat, met dezelfde naam in dezelfde tijd, laten de apps
+één keer zien). Bij elke gebeurtenis hoort een plaats op de kaart (`places.json`). Na een nieuwe versie haal je de
+gebeurtenissen zo opnieuw op, vanuit de map van Tep:
+
+```bash
+node --experimental-strip-types tools/tijdlijn-data.mjs ../geschiedeniskanalen
+```
+
+Een nieuwe gebeurtenis zonder plaats krijgt op de kaart alleen zijn regio, en de test `CatalogTest` meldt hem: zet
+zijn plaats (naam, breedte, lengte en `city`, `exact` of `region`) dan in `places.json`. De wereldkaart
+(`world.bin`) komt uit [Natural Earth](https://www.naturalearthdata.com/) (1:50m, landen) en maak je zo opnieuw:
+
+```bash
+node tools/tijdlijn-map.mjs pad/naar/ne_50m_admin_0_countries.geojson
+```
+
 ## Zuinig en zuinig op het scherm
 
 - Donkere achtergrond, nergens puur wit, en een helderheidsschuif (standaard 35 %).
@@ -122,6 +168,10 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 
 **Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
 installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
+
+**Tijdlijn** (de geschiedenis-app voor je telefoon) staat vanaf Tep 1.7.0 ook in die release: `tijdlijn-x.y.z.apk`.
+Staat er een nieuwere klaar, dan staat bovenin de app een groen knopje met het nieuwe versienummer; tik erop om hem
+te downloaden.
 
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
@@ -170,7 +220,11 @@ Wat Tep van elke app krijgt:
 - Kotlin + Jetpack Compose, minSdk 26, targetSdk 35. Er is geen Hilt; `TepStore` is de enige plek die gegevens
   bezit.
 - Modules: `core` (wat de tablet en Tep op zak delen: sync, de Tep-ruimte, omcirkelen en de feedback-inbox,
-  kleuren, lettertypes en instellingen), `app` (de tablet) en `zak` (Tep op zak).
+  kleuren, lettertypes en instellingen), `app` (de tablet), `zak` (Tep op zak), `geschiedenis` (de tijdlijn met
+  zijn gebeurtenissen als JSON, voor het Tep-scherm en de telefoon-app) en `tijdlijn` (de telefoon-app).
+- `geschiedenis`: `logic/` is pure Kotlin (filters, schaal, banen, de stukjes voor Tep), `ui/` tekent de tijdlijn
+  op een canvas zoals de web-app, met `phone/` en `tablet/` als de twee indelingen. Plaatjes om naar te kijken:
+  `./gradlew :geschiedenis:testDebugUnitTest -Pshots` (in `geschiedenis/build/shots`).
 - `sync/`: de codec, PostgREST-RPC, de last-writer-wins-sync per app, en het koppelen. Voor Orbit is dat CPace
   als responder B, gecontroleerd tegen Orbit's eigen known-answer-waarden.
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
@@ -184,7 +238,7 @@ Wat Tep van elke app krijgt:
   mDNS) in `app`, zie §9 van het protocol.
 
 ```bash
-./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
+./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :zak:testDebugUnitTest :geschiedenis:testDebugUnitTest :tijdlijn:testDebugUnitTest
 ```
 
 ```bash

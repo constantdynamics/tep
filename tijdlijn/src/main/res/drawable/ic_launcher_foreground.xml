@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tijdlijn: three event bars in swim lanes over a time axis, with the red "NU" line, as on the timeline. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF334155" android:pathData="M32,40 L76,40 L76,42 L32,42 Z" />
+    <path android:fillColor="#FF334155" android:pathData="M44,36 L45.5,36 L45.5,78 L44,78 Z" />
+    <path android:fillColor="#FF334155" android:pathData="M58,36 L59.5,36 L59.5,78 L58,78 Z" />
+    <path android:fillColor="#FF8B5CF6" android:pathData="M35,48 L57,48 Q59,48 59,50 L59,54 Q59,56 57,56 L35,56 Q33,56 33,54 L33,50 Q33,48 35,48 Z" />
+    <path android:fillColor="#FF06B6D4" android:pathData="M49,60 L67,60 Q69,60 69,62 L69,66 Q69,68 67,68 L49,68 Q47,68 47,66 L47,62 Q47,60 49,60 Z" />
+    <path android:fillColor="#FFEF4444" android:pathData="M41,72 L55,72 Q57,72 57,74 L57,76 Q57,78 55,78 L41,78 Q39,78 39,76 L39,74 Q39,72 41,72 Z" />
+    <path android:fillColor="#FFF43F5E" android:pathData="M71,36 L73,36 L73,39 L71,39 Z M71,42 L73,42 L73,46 L71,46 Z M71,49 L73,49 L73,53 L71,53 Z M71,56 L73,56 L73,60 L71,60 Z M71,63 L73,63 L73,67 L71,67 Z M71,70 L73,70 L73,74 L71,74 Z" />
+    <path android:fillColor="#FF60A5FA" android:pathData="M54,30 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

@@ -4,7 +4,8 @@ import nl.constantdynamics.tep.sync.SourceId
 
 /**
  * Every screen Tep can show. Orbit has six, each showing one thing; the other apps one each. Screens with the same
- * [weightKey] share one "how often" slider; Words of Wisdom and the photo frame each have their own.
+ * [weightKey] share one "how often" slider; Words of Wisdom, the photo frame and the Tijdlijn each have their own.
+ * The Tijdlijn needs no app and no phone: its events come with Tep (module :geschiedenis).
  */
 enum class Screen(val source: SourceId, val label: String, val weightKey: String = source.id) {
     ORBIT_NOW(SourceId.ORBIT, "Orbit · nu"),
@@ -20,4 +21,5 @@ enum class Screen(val source: SourceId, val label: String, val weightKey: String
     WISDOM(SourceId.TEP, "Words of Wisdom", "wisdom"),
     PHOTOS(SourceId.TEP, "Fotolijst", "photos"),
     POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
+    TIJDLIJN(SourceId.TEP, "Tijdlijn", "tijdlijn"),
 }

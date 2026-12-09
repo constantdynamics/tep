@@ -47,16 +47,20 @@ object TabletChoices {
         else -> "${sec / 60} min ${sec % 60} s"
     }
 
-    /** The "how often" sliders: one per app, and Words of Wisdom and the photo frame each their own. */
-    data class Weight(val key: String, val label: String, val source: SourceId)
+    /** The "how often" sliders: one per app, and Words of Wisdom, the photo frame and the Tijdlijn each their own. */
+    data class Weight(val key: String, val label: String, val source: SourceId, val screen: Screen? = null) {
+        val style get() = screen?.let { Styles.of(it) } ?: Styles.of(source)
+    }
 
     val WEIGHTS = listOf(
         Weight(SourceId.ORBIT.id, SourceId.ORBIT.label, SourceId.ORBIT),
         Weight(SourceId.HABITRACER.id, SourceId.HABITRACER.label, SourceId.HABITRACER),
         Weight(SourceId.HABITBATTLE.id, SourceId.HABITBATTLE.label, SourceId.HABITBATTLE),
         Weight(SourceId.DHD.id, SourceId.DHD.label, SourceId.DHD),
-        Weight(Screen.WISDOM.weightKey, Screen.WISDOM.label, SourceId.TEP),
-        Weight(Screen.PHOTOS.weightKey, Screen.PHOTOS.label, SourceId.TEP),
+        Weight(SourceId.POWERBOOSTER.id, SourceId.POWERBOOSTER.label, SourceId.POWERBOOSTER),
+        Weight(Screen.WISDOM.weightKey, Screen.WISDOM.label, SourceId.TEP, Screen.WISDOM),
+        Weight(Screen.PHOTOS.weightKey, Screen.PHOTOS.label, SourceId.TEP, Screen.PHOTOS),
+        Weight(Screen.TIJDLIJN.weightKey, Screen.TIJDLIJN.label, SourceId.TEP, Screen.TIJDLIJN),
     )
 
     /** The start of tomorrow's screen time (or 06:00 tomorrow without a schedule), as the tablet does it. */
@@ -87,7 +91,7 @@ fun TabletSettingsScreen(s: TepSettings, shared: Boolean, onBack: () -> Unit, up
         TabletChoices.WEIGHTS.forEach { w ->
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Dot(Styles.of(w.source).accent)
+                    Dot(w.style.accent)
                     Text(w.label, color = Tep.Text, fontFamily = TepFonts.Outfit, fontSize = 18.sp, modifier = Modifier.padding(start = 10.dp))
                 }
                 LabeledSlider("Hoe vaak", TabletChoices.WEIGHT_LABELS[s.weight(w.key)], s.weight(w.key).toFloat(), 0f..5f, 4) { v ->
@@ -98,9 +102,13 @@ fun TabletSettingsScreen(s: TepSettings, shared: Boolean, onBack: () -> Unit, up
                     if (screens.size > 1) screens.forEach { sc ->
                         Toggle(sc.label.substringAfter("· "), null, s.screenOn(sc)) { v -> update { it.withScreen(sc, v) } }
                     }
-                    if (w.source == SourceId.ORBIT || w.source == SourceId.HABITBATTLE) {
+                    if (w.source == SourceId.ORBIT || w.source == SourceId.HABITBATTLE || w.source == SourceId.POWERBOOSTER) {
                         Toggle(
-                            if (w.source == SourceId.ORBIT) "Afspraak of taak over 10 min naar voren" else "Verrassingscheck naar voren",
+                            when (w.source) {
+                                SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
+                                SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
+                                else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
+                            },
                             null, s.momentsFor(w.source),
                         ) { v -> update { it.withMoments(w.source, v) } }
                     }
