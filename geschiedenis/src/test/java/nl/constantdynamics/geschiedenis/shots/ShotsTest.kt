@@ -34,15 +34,18 @@ import nl.constantdynamics.geschiedenis.model.Region
 import nl.constantdynamics.geschiedenis.model.World
 import nl.constantdynamics.geschiedenis.ui.MapStyle
 import nl.constantdynamics.geschiedenis.ui.WorldMap
+import nl.constantdynamics.geschiedenis.ui.phone.DETAIL_PAGE
 import nl.constantdynamics.geschiedenis.ui.phone.TijdlijnPhone
 import nl.constantdynamics.geschiedenis.ui.tablet.Recent
 import nl.constantdynamics.geschiedenis.ui.tablet.TijdlijnPiece
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -141,26 +144,28 @@ class ShotsTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(800)
 
-        val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        fun scrolled() = rule.onAllNodes(page).fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val page = hasTestTag(DETAIL_PAGE)
+        fun scrolled() = rule.onAllNodes(page, useUnmergedTree = true).fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
         val next = catalog.all(first.causes + first.related + first.effects).first()
-        rule.onNode(page).performScrollToNode(hasText(next.name, substring = true))
+        rule.onNode(page, useUnmergedTree = true).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        rule.mainClock.advanceTimeBy(1500)
         rule.waitForIdle()
+        val link = rule.onAllNodes(hasText(next.name, substring = true) and hasAnyAncestor(page), useUnmergedTree = true)[0]
         val down = scrolled()
         assertTrue("scrolled: $down", down > 100f)
 
-        rule.onAllNodes(hasText(next.name, substring = true) and hasAnyAncestor(page))[0].performClick()
+        link.performClick()
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(800)
         assertEquals(0f, scrolled(), 0.5f)
-        rule.onNode(hasText(next.name) and hasAnyAncestor(page)).assertExists()
+        assertTrue(rule.onAllNodes(hasText(next.name) and hasAnyAncestor(page), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         shot("phone-detail-next")
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(800)
         assertEquals(down, scrolled(), 0.5f)
-        rule.onNode(hasText(first.name) and hasAnyAncestor(page)).assertExists()
+        assertTrue(rule.onAllNodes(hasText(first.name) and hasAnyAncestor(page), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
@@ -176,9 +181,13 @@ class ShotsTest {
         rule.onAllNodesWithText(catalog["gutenberg"]!!.name)[0].performClick()
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(800)
-        val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
-        rule.onNode(page).performScrollToNode(hasText("Open als verhaallijn", substring = true))
-        rule.onNodeWithText("Open als verhaallijn", substring = true).performClick()
+        val page = hasTestTag(DETAIL_PAGE)
+        val button = rule.onNode(hasText("Open als verhaallijn", substring = true) and hasAnyAncestor(page), useUnmergedTree = true)
+        rule.onNode(page, useUnmergedTree = true).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        button.performScrollTo()
+        button.performClick()
         shot("phone-story")
     }
 
