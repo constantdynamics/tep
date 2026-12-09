@@ -305,7 +305,7 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
     }
 }
 
-/** The Tijdlijn needs no app or phone: only its own "how often". Its filters are set on the screen itself. */
+/** HistoRoads (the Tijdlijn) needs no app or phone: only its own "how often". Its filters are set on the screen itself. */
 @Composable
 private fun TijdlijnCard(state: TepState, a: SettingsActions) {
     val s = state.settings
@@ -319,7 +319,7 @@ private fun TijdlijnCard(state: TepState, a: SettingsActions) {
             Text(Screen.TIJDLIJN.label, color = Tep.Text, fontSize = 19.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
         }
         Text(
-            "Elke keer een stukje geschiedenis om in rond te kijken. Zit in Tep zelf, zonder koppeling. Filters zet je op het scherm met de knop Filters.",
+            "Elke keer een stukje geschiedenis om in rond te kijken. Zit in Tep zelf, zonder koppeling. Filters zet je op het scherm met de knop Filters. Iconen: game-icons.net (CC BY 3.0).",
             color = Tep.Dim, fontSize = 13.sp,
         )
         LabeledSlider("Hoe vaak", WEIGHT_LABELS[s.weight(key)], s.weight(key).toFloat(), 0f..5f, 4) { v -> a.update { it.withWeight(key, v.toInt()) } }

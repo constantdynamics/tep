@@ -2,6 +2,7 @@ package nl.constantdynamics.geschiedenis.shots
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import org.robolectric.shadows.ShadowDialog
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,9 +35,20 @@ import nl.constantdynamics.geschiedenis.model.Region
 import nl.constantdynamics.geschiedenis.model.World
 import nl.constantdynamics.geschiedenis.ui.MapStyle
 import nl.constantdynamics.geschiedenis.ui.WorldMap
+import nl.constantdynamics.geschiedenis.ui.phone.DETAIL_PAGE
 import nl.constantdynamics.geschiedenis.ui.phone.TijdlijnPhone
 import nl.constantdynamics.geschiedenis.ui.tablet.Recent
 import nl.constantdynamics.geschiedenis.ui.tablet.TijdlijnPiece
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +69,7 @@ class ShotsTest {
 
     private val catalog = Catalog.parse(
         File("src/main/assets/geschiedenis/events.json").readText(), File("src/main/assets/geschiedenis/places.json").readText(),
+        File("src/main/assets/geschiedenis/icons.json").readText(),
     )
 
     init {
@@ -72,7 +85,16 @@ class ShotsTest {
         // Draw the window into a bitmap ourselves: captureToImage waits for a frame Robolectric never draws.
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
+        val canvas = Canvas(bitmap)
+        view.draw(canvas)
+        // A dialog (the phone's Verhaallijn and Ontdek) is a window of its own: over the dim, in the middle.
+        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let { d ->
+            canvas.drawColor(android.graphics.Color.argb(150, 0, 0, 0))
+            canvas.save()
+            canvas.translate((view.width - d.width) / 2f, (view.height - d.height) / 2f)
+            d.draw(canvas)
+            canvas.restore()
+        }
         val dir = File(System.getProperty("geschiedenis.shots") ?: "build/shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -98,13 +120,13 @@ class ShotsTest {
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneMain() {
-        show { TijdlijnPhone(catalog, phonePrefs("p1"), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p1"), "1.2.0", {}, font = inter) }
         shot("phone-main")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneDetail() {
-        show { TijdlijnPhone(catalog, phonePrefs("p2"), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p2"), "1.2.0", {}, font = inter) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Zoeken").performClick()
         rule.waitForIdle()
@@ -116,10 +138,83 @@ class ShotsTest {
         shot("phone-detail")
     }
 
+    /** A connected event opens as a new page, from the top; back returns to the first page where it was. */
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneDetailNewPageFromTheTop() {
+        show { TijdlijnPhone(catalog, phonePrefs("p4"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Zoeken").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithContentDescription("Zoek een gebeurtenis").performTextInput("drukpers")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        val first = catalog["gutenberg"]!!
+        rule.onAllNodesWithText(first.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+
+        val page = hasTestTag(DETAIL_PAGE)
+        fun scrolled() = rule.onAllNodes(page, useUnmergedTree = true).fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val next = catalog.all(first.causes + first.related + first.effects).first()
+        rule.onNode(page, useUnmergedTree = true).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        val link = rule.onAllNodes(hasText(next.name, substring = true) and hasAnyAncestor(page), useUnmergedTree = true)[0]
+        val down = scrolled()
+        assertTrue("scrolled: $down", down > 100f)
+
+        link.performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        assertEquals(0f, scrolled(), 0.5f)
+        assertTrue(rule.onAllNodes(hasText(next.name) and hasAnyAncestor(page), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        shot("phone-detail-next")
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        assertEquals(down, scrolled(), 0.5f)
+        assertTrue(rule.onAllNodes(hasText(first.name) and hasAnyAncestor(page), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneStory() {
+        show { TijdlijnPhone(catalog, phonePrefs("p5"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Zoeken").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithContentDescription("Zoek een gebeurtenis").performTextInput("drukpers")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onAllNodesWithText(catalog["gutenberg"]!!.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        val page = hasTestTag(DETAIL_PAGE)
+        val button = rule.onNode(hasText("Open als verhaallijn", substring = true) and hasAnyAncestor(page), useUnmergedTree = true)
+        rule.onNode(page, useUnmergedTree = true).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        button.performScrollTo()
+        button.performClick()
+        shot("phone-story")
+    }
+
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneDiscover() {
+        show { TijdlijnPhone(catalog, phonePrefs("p6"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Ontdek een willekeurige gebeurtenis").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(4000)
+        shot("phone-discover")
+    }
+
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneFilters() {
         val f = Filters().flip(Category.SPORT).flip(Category.NATUUR)
-        show { TijdlijnPhone(catalog, phonePrefs("p3", f), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p3", f), "1.2.0", {}, font = inter) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Filters, 2 uit").performClick()
         shot("phone-filters")

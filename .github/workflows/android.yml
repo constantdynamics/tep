@@ -25,7 +25,7 @@ jobs:
         run: ./gradlew --no-daemon :core:testDebugUnitTest :app:testDebugUnitTest :zak:testDebugUnitTest :geschiedenis:testDebugUnitTest :tijdlijn:testDebugUnitTest
 
       # Branches and pull requests never see the signing key: this build is signed with a temporary key, to test.
-      - name: Build APKs (the tablet, Tep op zak and Tijdlijn, temporary key)
+      - name: Build APKs (the tablet, Tep op zak and HistoRoads, temporary key)
         run: |
           ./gradlew --no-daemon :app:assembleRelease :zak:assembleRelease :tijdlijn:assembleRelease
           VERSION=$(sed -n 's/^val tepVersionName = "\(.*\)"/\1/p' app/build.gradle.kts)
@@ -34,7 +34,7 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION-test.apk"
           cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK-test.apk"
-          cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/tijdlijn-$TIJDLIJN-test.apk"
+          cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/historoads-$TIJDLIJN-test.apk"
           # The SHA-256 of the certificate an APK is signed with. apksigner's own output goes to the log.
           cert() {
             local bt=""
@@ -62,7 +62,7 @@ jobs:
   # A new version on the default branch becomes a GitHub release with the APKs, signed with the own key; Tep's update
   # icon looks there. The key lives only in the environment "release", which only the default branch may use
   # (Settings -> Environments), so no other branch, pull request or changed workflow can read it.
-  # Tep op zak and Tijdlijn (the phone apps) ride along in the same release, uploaded after the tablet's APK: Tep 1.3
+  # Tep op zak and HistoRoads (the phone apps) ride along in the same release, uploaded after the tablet's APK: Tep 1.3
   # and older take the first APK of the latest release. A new version of a phone app goes out with the next Tep version.
   release:
     needs: build
@@ -136,7 +136,7 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION.apk"
           cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK.apk"
-          cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/tijdlijn-$TIJDLIJN.apk"
+          cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/historoads-$TIJDLIJN.apk"
           # The SHA-256 of the certificate an APK is signed with. apksigner's own output goes to the log.
           cert() {
             local bt=""
@@ -164,7 +164,10 @@ jobs:
           ZAK: ${{ steps.version.outputs.zak }}
           TIJDLIJN: ${{ steps.version.outputs.tijdlijn }}
         run: |
-          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). tijdlijn-$TIJDLIJN.apk is de Tijdlijn (Geschiedeniskanalen) als app voor je telefoon; op de tablet zit hij al in Tep als scherm Tijdlijn. Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk. Vanaf Tep 1.6.0 staat ook Power Booster op de tablet: koppel in Power Booster (1.1 of nieuwer) bij Instellingen → Tablet (Tep)."
+          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). historoads-$TIJDLIJN.apk is HistoRoads (voorheen Tijdlijn, met de gebeurtenissen van Geschiedeniskanalen) als app voor je telefoon; op de tablet zit hij al in Tep als scherm HistoRoads. tijdlijn-$TIJDLIJN.apk is hetzelfde bestand onder de oude naam, zodat Tijdlijn 1.1.0 de update ook ziet. Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk. Vanaf Tep 1.6.0 staat ook Power Booster op de tablet: koppel in Power Booster (1.1 of nieuwer) bij Instellingen → Tablet (Tep)."
           gh release create "v$VERSION" "out/tep-$VERSION.apk" --target "$GITHUB_SHA" --title "Tep $VERSION" --notes "$NOTES"
           gh release upload "v$VERSION" "out/tep-op-zak-$ZAK.apk"
+          gh release upload "v$VERSION" "out/historoads-$TIJDLIJN.apk"
+          # The same APK under the old name: Tijdlijn 1.1.0 looks only for tijdlijn-<version>.apk.
+          cp "out/historoads-$TIJDLIJN.apk" "out/tijdlijn-$TIJDLIJN.apk"
           gh release upload "v$VERSION" "out/tijdlijn-$TIJDLIJN.apk"

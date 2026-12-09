@@ -48,7 +48,7 @@ internal fun T(
     )
 }
 
-/** A label in a tint of its colour, as the web app's badges ("🎨 Kunst & Cultuur"). */
+/** A label in a tint of its colour, as the web app's badges ("Kunst & Cultuur"), without its emoji. */
 @Composable
 internal fun Badge(text: String, color: Color, alpha: Float = 0.2f) {
     T(

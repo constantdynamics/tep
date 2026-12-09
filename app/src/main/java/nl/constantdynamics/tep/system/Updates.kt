@@ -41,11 +41,12 @@ object Updates {
 
     /**
      * The tablet's APK among a release's files: `tep-<version>.apk`, else any APK that is not one of the phone apps
-     * that share the release (Tep op zak: `tep-op-zak-<version>.apk`, Tijdlijn: `tijdlijn-<version>.apk`).
+     * that share the release (Tep op zak: `tep-op-zak-<version>.apk`, HistoRoads: `historoads-<version>.apk`, and as
+     * `tijdlijn-<version>.apk` for its older versions).
      */
     fun pickApk(names: List<String>, version: String): String? =
         names.firstOrNull { it == "tep-$version.apk" }
-            ?: names.firstOrNull { it.endsWith(".apk") && !it.startsWith("tep-op-zak") && !it.startsWith("tijdlijn") }
+            ?: names.firstOrNull { it.endsWith(".apk") && !it.startsWith("tep-op-zak") && !it.startsWith("tijdlijn") && !it.startsWith("historoads") }
 
     /** Semantic version compare: "1.2.0" > "1.1.9". */
     fun newer(candidate: String, current: String): Boolean {

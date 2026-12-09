@@ -11,12 +11,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Tijdlijn ships in Tep's GitHub release as `tijdlijn-<version>.apk`, next to Tep and Tep op zak. The release's
- * tag is Tep's version, so the version to compare comes from the file name.
+ * HistoRoads (formerly Tijdlijn) ships in Tep's GitHub release as `historoads-<version>.apk`, next to Tep and Tep op
+ * zak; a copy as `tijdlijn-<version>.apk` is there for Tijdlijn 1.1.0 and older, which look for that name. The
+ * release's tag is Tep's version, so the version to compare comes from the file name.
  */
 object Updates {
     private const val REPO = "constantdynamics/tep"
-    private val NAME = Regex("""tijdlijn-(\d+\.\d+\.\d+)\.apk""")
+    private val NAME = Regex("""(?:historoads|tijdlijn)-(\d+\.\d+\.\d+)\.apk""")
 
     suspend fun check(current: String): AppUpdate? = withContext(Dispatchers.IO) {
         try {
@@ -43,7 +44,7 @@ object Updates {
         }
     }
 
-    /** The newest `tijdlijn-x.y.z.apk` among a release's files, if it is newer than [current]. */
+    /** The newest `historoads-x.y.z.apk` (or `tijdlijn-x.y.z.apk`) among a release's files, if newer than [current]. */
     fun pick(assets: List<Pair<String, String>>, current: String): AppUpdate? =
         assets.mapNotNull { (name, url) -> NAME.matchEntire(name)?.let { AppUpdate(it.groupValues[1], url) } }
             .filter { newer(it.version, current) }
