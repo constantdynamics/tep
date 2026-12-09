@@ -35,6 +35,23 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION-test.apk"
           cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK-test.apk"
           cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/tijdlijn-$TIJDLIJN-test.apk"
+          # The SHA-256 of the certificate an APK is signed with. apksigner's own output goes to the log.
+          cert() {
+            local bt=""
+            for d in $(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -rV); do
+              if [ -x "$d/apksigner" ]; then bt=$d; break; fi
+            done
+            [ -n "$bt" ] || { echo "::error::No apksigner in $ANDROID_HOME/build-tools" >&2; return 1; }
+            echo "$1, checked with $bt" >&2
+            "${bt}apksigner" verify --print-certs "$1" 2>&1 | tee /dev/stderr \
+              | grep -oiE 'SHA-256 digest: *[0-9a-f:]{64,95}' | head -1 | sed 's/.*: *//' | tr -d ':' | tr 'A-F' 'a-f'
+          }
+          # The same check as the release makes, so a broken check shows up here first.
+          for apk in out/*.apk; do
+            CERT=$(cert "$apk")
+            [ -n "$CERT" ] || { echo "::error::No certificate found in $apk"; exit 1; }
+            echo "$apk: $CERT"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -120,9 +137,19 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "out/tep-$VERSION.apk"
           cp zak/build/outputs/apk/release/zak-release.apk "out/tep-op-zak-$ZAK.apk"
           cp tijdlijn/build/outputs/apk/release/tijdlijn-release.apk "out/tijdlijn-$TIJDLIJN.apk"
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          # The SHA-256 of the certificate an APK is signed with. apksigner's own output goes to the log.
+          cert() {
+            local bt=""
+            for d in $(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -rV); do
+              if [ -x "$d/apksigner" ]; then bt=$d; break; fi
+            done
+            [ -n "$bt" ] || { echo "::error::No apksigner in $ANDROID_HOME/build-tools" >&2; return 1; }
+            echo "$1, checked with $bt" >&2
+            "${bt}apksigner" verify --print-certs "$1" 2>&1 | tee /dev/stderr \
+              | grep -oiE 'SHA-256 digest: *[0-9a-f:]{64,95}' | head -1 | sed 's/.*: *//' | tr -d ':' | tr 'A-F' 'a-f'
+          }
           for apk in out/*.apk; do
-            CERT=$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            CERT=$(cert "$apk")
             if [ "$CERT" != "$TEP_CERT_SHA256" ]; then
               echo "::error::$apk is signed with $CERT, not with Tep's own key. No release."
               exit 1
