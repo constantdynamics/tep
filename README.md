@@ -50,7 +50,8 @@ Android 8.
     bewegen of wandelen) met *waarom nu*, en zodra het bijna zover is ook de stappen. Je tikt op de tablet
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
-    *Gedaan* kun je het tien seconden ongedaan maken.
+    *Gedaan* kun je het tien seconden ongedaan maken. Eerder of later wakker geworden? Tik rechtsboven op
+    **Wakker 07:00** en kies de echte tijd: de rest van de dag schuift op je telefoon mee (vanaf Tep 1.8.0).
   - **Tijdlijn**: elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000 gebeurtenissen, die
     zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Om en om een tijdvak rond één
     bekende gebeurtenis (*Anno 1492: wat gebeurde er nog meer in de wereld?*) en een thema in een periode

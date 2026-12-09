@@ -432,6 +432,14 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         write(SourceId.POWERBOOSTER, listOf(PowerBooster.ACTIONS to PowerBooster.actionDoc(a)))
     }
 
+    /** Today started at [time] (woke up earlier or later): the phone moves the rest of the day along. */
+    fun pbWake(time: java.time.LocalTime) {
+        val day = _state.value.docs[SourceId.POWERBOOSTER]?.let { PowerBooster.day(it) } ?: return
+        val a = TabletAction(UUID.randomUUID().toString(), "wake", "wake", day.date, at = System.currentTimeMillis(),
+            time = "%02d:%02d".format(time.hour, time.minute))
+        write(SourceId.POWERBOOSTER, listOf(PowerBooster.ACTIONS to PowerBooster.actionDoc(a)))
+    }
+
     /**
      * Undo a tick. Always sent as its own step (never by dropping the tick): the phone may already have the tick,
      * and applying both in order gives the right result either way.

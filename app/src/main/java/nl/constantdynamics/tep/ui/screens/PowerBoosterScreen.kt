@@ -69,6 +69,8 @@ private fun hm(t: LocalDateTime) = "%02d:%02d".format(t.hour, t.minute)
 class PbTaps(
     val action: (type: String, momentId: String, minutes: Int, choiceId: String?) -> Unit,
     val undo: (momentId: String) -> Unit,
+    /** Today started at another time: the phone moves the rest of the day along. */
+    val wake: (java.time.LocalTime) -> Unit = {},
 )
 
 /**
@@ -125,6 +127,7 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
                 }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    WakeChip(view.wake, view.wakePending) { sheet = Sheet.Wake }
                     view.progress.forEach { ProgressRow(it) }
                     if (rest.isNotEmpty()) {
                         Small("STRAKS", style.dim, size = 15.sp, modifier = Modifier.padding(top = 28.dp, bottom = 6.dp))
@@ -171,14 +174,52 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
                     }
                 }
             }
+            Sheet.Wake -> Picker("Hoe laat werd je wakker?", onDismiss = { sheet = null }) {
+                OText("Wat je al deed blijft staan; de rest van de dag schuift mee.", style.dim, 20.sp, maxLines = 2,
+                    modifier = Modifier.padding(bottom = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    wakeOptions(view.wake, now).forEach { t ->
+                        val current = t == view.wake
+                        Text(
+                            hm(t), color = if (current) style.bg else style.text, fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 23.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(if (current) style.accent else style.bg)
+                                .clickable { if (!current) taps.wake(t.toLocalTime()); sheet = null }
+                                .padding(horizontal = 22.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+            }
             null -> {}
         }
+    }
+}
+
+/** Wake-up times to pick: every quarter of an hour from 1.5 hours before to 2 hours after, never in the future. */
+internal fun wakeOptions(wake: LocalDateTime, now: LocalDateTime): List<LocalDateTime> {
+    val base = wake.withMinute(wake.minute / 15 * 15).withSecond(0).withNano(0)
+    return (-6..8).map { base.plusMinutes(15L * it) }.let { if (wake !in it) (it + wake).sorted() else it }
+        .filter { !it.isAfter(now) && it.toLocalDate() == wake.toLocalDate() }
+}
+
+/** "Wakker 07:00": tap to say the day started earlier or later. */
+@Composable
+private fun WakeChip(wake: LocalDateTime, pending: Boolean, onClick: () -> Unit) {
+    val style = Styles.PowerBooster
+    Row(
+        Modifier.padding(bottom = 22.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, style.accent.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(OrbitIcons.get("alarm"), null, tint = style.accent, modifier = Modifier.size(22.dp))
+        OText("  Wakker ${hm(wake)}", style.text, 21.sp, FontWeight.Medium)
+        OText(if (pending) "  · wordt aangepast" else "  · aanpassen", style.dim, 19.sp)
     }
 }
 
 private sealed interface Sheet {
     data class Later(val momentId: String) : Sheet
     data class Options(val momentId: String, val choices: List<TabletChoice>) : Sheet
+    data object Wake : Sheet
 }
 
 @Composable
