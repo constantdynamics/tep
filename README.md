@@ -16,8 +16,8 @@ Android 8.
 | ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
-| ![Tijdlijn: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![Tijdlijn: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
-| ![Tijdlijn: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![Tijdlijn: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
+| ![HistoRoads: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![HistoRoads: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
+| ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 
 ## Wat het doet

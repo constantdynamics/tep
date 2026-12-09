@@ -2,6 +2,7 @@ package nl.constantdynamics.geschiedenis.shots
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import org.robolectric.shadows.ShadowDialog
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,16 @@ class ShotsTest {
         // Draw the window into a bitmap ourselves: captureToImage waits for a frame Robolectric never draws.
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(bitmap))
+        val canvas = Canvas(bitmap)
+        view.draw(canvas)
+        // A dialog (the phone's Verhaallijn and Ontdek) is a window of its own: over the dim, in the middle.
+        ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView?.let { d ->
+            canvas.drawColor(android.graphics.Color.argb(150, 0, 0, 0))
+            canvas.save()
+            canvas.translate((view.width - d.width) / 2f, (view.height - d.height) / 2f)
+            d.draw(canvas)
+            canvas.restore()
+        }
         val dir = File(System.getProperty("geschiedenis.shots") ?: "build/shots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
