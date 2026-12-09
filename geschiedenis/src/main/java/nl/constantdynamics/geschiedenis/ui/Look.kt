@@ -58,6 +58,8 @@ data class Palette(
     val accent: Color,
     /** Text on [accent]. */
     val onAccent: Color,
+    /** An event's icon, large: gold on the night, ink on the atlas's paper. */
+    val icon: Color = accent,
 ) {
     companion object {
         val Slate = Palette(

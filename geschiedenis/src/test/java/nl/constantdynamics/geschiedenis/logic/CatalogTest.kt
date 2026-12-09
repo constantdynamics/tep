@@ -4,6 +4,8 @@ import nl.constantdynamics.geschiedenis.model.Catalog
 import nl.constantdynamics.geschiedenis.model.Category
 import nl.constantdynamics.geschiedenis.model.Region
 import nl.constantdynamics.geschiedenis.model.formatYear
+import nl.constantdynamics.geschiedenis.ui.DICE_ICON
+import androidx.compose.ui.graphics.vector.addPathNodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -14,6 +16,7 @@ import java.io.File
 class CatalogTest {
     private val catalog = Catalog.parse(
         File("src/main/assets/geschiedenis/events.json").readText(), File("src/main/assets/geschiedenis/places.json").readText(),
+        File("src/main/assets/geschiedenis/icons.json").readText(),
     )
 
     @Test fun `all events of the web app are read`() {
@@ -68,5 +71,16 @@ class CatalogTest {
         val same = catalog.contemporaneous(e)
         assertTrue(same.isNotEmpty())
         assertTrue(same.all { it.start <= e.end && it.end >= e.start && it.id != e.id })
+    }
+
+    @Test fun `every event has a drawing of its own, and no emoji`() {
+        for (e in catalog.events) assertTrue(e.id, e.icon in catalog.icons)
+        for (c in Category.entries) assertTrue(c.id, c.icon in catalog.icons)
+        assertTrue(DICE_ICON in catalog.icons)
+        // Chosen per event: many different drawings, few events left with their theme's.
+        val drawings = catalog.events.map { it.icon }.toSet()
+        assertTrue("drawings: ${drawings.size}", drawings.size >= 400)
+        // Every drawing is path data Compose can read, in game-icons.net's 512 × 512 box.
+        for ((key, d) in catalog.icons) assertTrue(key, addPathNodes(d).size > 2)
     }
 }

@@ -72,6 +72,9 @@ import nl.constantdynamics.geschiedenis.ui.LocalLook
 import nl.constantdynamics.geschiedenis.ui.MapStyle
 import nl.constantdynamics.geschiedenis.ui.Look
 import nl.constantdynamics.geschiedenis.ui.StoryView
+import nl.constantdynamics.geschiedenis.ui.phone.APP_NAME
+import nl.constantdynamics.geschiedenis.ui.GameIcon
+import nl.constantdynamics.geschiedenis.ui.LocalGameIcons
 import nl.constantdynamics.geschiedenis.ui.TimelineState
 import nl.constantdynamics.geschiedenis.ui.rememberWorld
 import kotlin.math.roundToInt
@@ -107,7 +110,10 @@ fun TijdlijnPiece(
     modifier: Modifier = Modifier,
     random: Random = Random.Default,
 ) {
-    CompositionLocalProvider(LocalLook provides Look(1f, Atlas.Body, Atlas.palette, Atlas.Display, MapStyle.Atlas)) {
+    CompositionLocalProvider(
+        LocalLook provides Look(1f, Atlas.Body, Atlas.palette, Atlas.Display, MapStyle.Atlas),
+        LocalGameIcons provides (catalog?.icons ?: emptyMap()),
+    ) {
         Box(modifier.fillMaxSize().background(Atlas.Ground)) {
             if (catalog != null) PieceContent(catalog, turn, prefs, onBusy, onDone, random)
         }
@@ -237,7 +243,7 @@ private fun PieceContent(catalog: Catalog, turn: Int, prefs: TijdlijnPrefs, onBu
             ) {
                 CompositionLocalProvider(LocalLook provides LocalLook.current.copy(scale = 1.25f)) {
                 StoryView(
-                    chain, onClose = { story = null },
+                    chain, onClose = { story = null }, colorMode = filters.colorMode,
                     onShow = { e ->
                         story = null
                         open(e)
@@ -260,7 +266,7 @@ private fun Masthead(piece: Piece) {
         Spacer(Modifier.width(18.dp))
         val sub = if (piece.kind == Piece.Kind.AROUND) "Wat gebeurde er nog meer in de wereld?" else piece.subtitle.replaceFirstChar { it.uppercase() }
         AText(sub, 18f, Atlas.Sub, Modifier.weight(1f), italic = true, maxLines = 1)
-        AText("Tijdlijn", 15f, Atlas.Dim, caps = true)
+        AText(APP_NAME, 15f, Atlas.Dim, caps = true)
     }
 }
 
@@ -269,7 +275,11 @@ private fun Masthead(piece: Piece) {
 private fun FocusColumn(e: Event, fact: Int, modifier: Modifier, onOpen: () -> Unit, onNextFact: () -> Unit) {
     Column(modifier) {
         Column(Modifier.weight(1f, fill = false).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = onOpen)) {
-            Kicker(e, 26f, 17f)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GameIcon(e.icon, Atlas.Text, Modifier.size(40.dp))
+                Spacer(Modifier.width(14.dp))
+                Kicker(e, 26f, 17f)
+            }
             Spacer(Modifier.height(10.dp))
             val long = e.name.length > 30
             AText(e.name, if (long) 50f else 62f, display = true, weight = FontWeight.SemiBold, lineHeight = if (long) 56f else 66f, maxLines = 2)

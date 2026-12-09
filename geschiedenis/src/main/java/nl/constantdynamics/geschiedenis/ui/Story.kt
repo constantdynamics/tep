@@ -46,13 +46,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
+import nl.constantdynamics.geschiedenis.logic.ColorMode
 import nl.constantdynamics.geschiedenis.logic.weightedPick
 import nl.constantdynamics.geschiedenis.model.Event
 
-/** The web app's story mode: a chain of causes and effects, one event at a time, with "Vorige" and "Volgende". */
+/**
+ * The web app's story mode: a chain of causes and effects, one event at a time, with "Vorige" and "Volgende". The
+ * small icons of the chain are in the colour of their theme or region ([colorMode]).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StoryView(chain: List<Event>, onClose: () -> Unit, onShow: (Event) -> Unit, modifier: Modifier = Modifier) {
+fun StoryView(
+    chain: List<Event>,
+    onClose: () -> Unit,
+    onShow: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+    colorMode: ColorMode = ColorMode.THEMA,
+) {
     var index by remember(chain) { mutableIntStateOf(0) }
     val look = LocalLook.current
     val p = look.palette
@@ -75,14 +85,14 @@ fun StoryView(chain: List<Event>, onClose: () -> Unit, onShow: (Event) -> Unit, 
             val e = chain[i]
             Column(Modifier.verticalScroll(rememberScrollState()).padding(18.ld), verticalArrangement = Arrangement.spacedBy(14.ld)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    T(e.emoji, 38)
-                    Spacer(Modifier.width(12.ld))
+                    GameIcon(e.icon, p.icon, Modifier.padding(top = 2.ld).size(44.ld))
+                    Spacer(Modifier.width(14.ld))
                     Column {
                         Text(e.name, color = p.text, fontSize = 22.lsp, fontFamily = look.display, fontWeight = FontWeight.SemiBold, lineHeight = 27.lsp)
                         Spacer(Modifier.height(6.ld))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.ld), verticalArrangement = Arrangement.spacedBy(6.ld)) {
                             // The colours toned to the screen's text, so they sit well on any palette.
-                            Badge("${e.category.icon} ${e.category.label}", mix(Color(e.category.argb), p.text, 0.4f), alpha = 0.14f)
+                            Badge(e.category.label, mix(Color(e.category.argb), p.text, 0.4f), alpha = 0.14f)
                             Badge(e.region.label, mix(Color(e.region.argb), p.text, 0.4f), alpha = 0.14f)
                             T(e.span, 12, p.sub, modifier = Modifier.padding(top = 4.ld))
                         }
@@ -112,8 +122,8 @@ fun StoryView(chain: List<Event>, onClose: () -> Unit, onShow: (Event) -> Unit, 
                                     .clickable { index = j }.padding(horizontal = 9.ld, vertical = 5.ld),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                T(c.emoji, 12)
-                                Spacer(Modifier.width(4.ld))
+                                GameIcon(c.icon, mix(c.color(colorMode), p.text, 0.3f), Modifier.size(14.ld))
+                                Spacer(Modifier.width(5.ld))
                                 T(c.name, 11, if (on) p.accent else if (j < i) p.dim else p.sub, maxLines = 1, modifier = Modifier.width(72.ld))
                             }
                         }
@@ -170,10 +180,16 @@ fun DiscoveryView(events: List<Event>, onShow: (Event) -> Unit, onClose: () -> U
                 .padding(18.ld),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            T(e?.emoji ?: "🎲", 44)
+            GameIcon(e?.icon ?: DICE_ICON, p.icon, Modifier.size(52.ld))
             Spacer(Modifier.height(8.ld))
             T(e?.name ?: "…", 17, p.text, FontWeight.SemiBold, maxLines = 2)
-            if (e != null) T("${e.category.icon} ${e.category.label} · ${e.span}", 12, p.sub, maxLines = 1, modifier = Modifier.padding(top = 4.ld))
+            if (e != null) {
+                Row(Modifier.padding(top = 4.ld), verticalAlignment = Alignment.CenterVertically) {
+                    GameIcon(e.category.icon, mix(Color(e.category.argb), p.text, 0.3f), Modifier.size(13.ld))
+                    Spacer(Modifier.width(5.ld))
+                    T("${e.category.label} · ${e.span}", 12, p.sub, maxLines = 1)
+                }
+            }
         }
         Spacer(Modifier.height(16.ld))
         val r = result

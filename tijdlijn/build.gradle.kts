@@ -9,7 +9,7 @@ plugins {
 
 // Tijdlijn: the web app Tijdlijn (Geschiedeniskanalen) as a native phone app. The timeline itself lives in
 // :geschiedenis, which Tep's Tijdlijn screen uses too. Same version scheme as Tep (1.2.3 → 10203).
-val tijdlijnVersionName = "1.1.0"
+val tijdlijnVersionName = "1.2.0"
 val tijdlijnVersionCode = tijdlijnVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets), like Tep.

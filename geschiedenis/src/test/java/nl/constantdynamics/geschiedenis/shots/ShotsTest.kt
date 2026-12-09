@@ -37,6 +37,14 @@ import nl.constantdynamics.geschiedenis.ui.WorldMap
 import nl.constantdynamics.geschiedenis.ui.phone.TijdlijnPhone
 import nl.constantdynamics.geschiedenis.ui.tablet.Recent
 import nl.constantdynamics.geschiedenis.ui.tablet.TijdlijnPiece
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +65,7 @@ class ShotsTest {
 
     private val catalog = Catalog.parse(
         File("src/main/assets/geschiedenis/events.json").readText(), File("src/main/assets/geschiedenis/places.json").readText(),
+        File("src/main/assets/geschiedenis/icons.json").readText(),
     )
 
     init {
@@ -98,13 +107,13 @@ class ShotsTest {
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneMain() {
-        show { TijdlijnPhone(catalog, phonePrefs("p1"), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p1"), "1.2.0", {}, font = inter) }
         shot("phone-main")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneDetail() {
-        show { TijdlijnPhone(catalog, phonePrefs("p2"), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p2"), "1.2.0", {}, font = inter) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Zoeken").performClick()
         rule.waitForIdle()
@@ -116,10 +125,77 @@ class ShotsTest {
         shot("phone-detail")
     }
 
+    /** A connected event opens as a new page, from the top; back returns to the first page where it was. */
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneDetailNewPageFromTheTop() {
+        show { TijdlijnPhone(catalog, phonePrefs("p4"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Zoeken").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithContentDescription("Zoek een gebeurtenis").performTextInput("drukpers")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        val first = catalog["gutenberg"]!!
+        rule.onAllNodesWithText(first.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+
+        val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        fun scrolled() = rule.onAllNodes(page).fetchSemanticsNodes().single().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        val next = catalog.all(first.causes + first.related + first.effects).first()
+        rule.onNode(page).performScrollToNode(hasText(next.name, substring = true))
+        rule.waitForIdle()
+        val down = scrolled()
+        assertTrue("scrolled: $down", down > 100f)
+
+        rule.onAllNodes(hasText(next.name, substring = true) and hasAnyAncestor(page))[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        assertEquals(0f, scrolled(), 0.5f)
+        rule.onNode(hasText(next.name) and hasAnyAncestor(page)).assertExists()
+        shot("phone-detail-next")
+
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        assertEquals(down, scrolled(), 0.5f)
+        rule.onNode(hasText(first.name) and hasAnyAncestor(page)).assertExists()
+    }
+
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneStory() {
+        show { TijdlijnPhone(catalog, phonePrefs("p5"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Zoeken").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithContentDescription("Zoek een gebeurtenis").performTextInput("drukpers")
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(600)
+        rule.onAllNodesWithText(catalog["gutenberg"]!!.name)[0].performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(800)
+        val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        rule.onNode(page).performScrollToNode(hasText("Open als verhaallijn", substring = true))
+        rule.onNodeWithText("Open als verhaallijn", substring = true).performClick()
+        shot("phone-story")
+    }
+
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun phoneDiscover() {
+        show { TijdlijnPhone(catalog, phonePrefs("p6"), "1.2.0", {}, font = inter) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Ontdek een willekeurige gebeurtenis").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(4000)
+        shot("phone-discover")
+    }
+
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun phoneFilters() {
         val f = Filters().flip(Category.SPORT).flip(Category.NATUUR)
-        show { TijdlijnPhone(catalog, phonePrefs("p3", f), "1.1.0", {}, font = inter) }
+        show { TijdlijnPhone(catalog, phonePrefs("p3", f), "1.2.0", {}, font = inter) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Filters, 2 uit").performClick()
         shot("phone-filters")

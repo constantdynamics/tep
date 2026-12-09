@@ -3,7 +3,7 @@
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
 met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
 **Habit Battle**, **Daily Happy Drawing** en **Power Booster**, met daartussen elke keer een stukje geschiedenis op
-de **Tijdlijn**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
+**HistoRoads** (voorheen de Tijdlijn). Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
 Android 8.
 
 | | |
@@ -51,8 +51,9 @@ Android 8.
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
     *Gedaan* kun je het tien seconden ongedaan maken.
-  - **Tijdlijn**: elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000 gebeurtenissen, die
-    zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Om en om een tijdvak rond één
+  - **HistoRoads** (voorheen Tijdlijn): elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000
+    gebeurtenissen, die zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Elke
+    gebeurtenis heeft een eigen icoon in inkt, van [game-icons.net](https://game-icons.net). Om en om een tijdvak rond één
     bekende gebeurtenis (*Anno 1492: wat gebeurde er nog meer in de wereld?*) en een thema in een periode
     (*Uitvindingen in de 19e eeuw*). Bovenin die gebeurtenis groot, met een echte wereldkaart (Natural Earth) waarop
     de stad met een speld staat, of de streek zacht oplicht, en *Wist je dat…*: tik voor het volgende weetje.
@@ -103,20 +104,21 @@ door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat
   een aparte, afgeschermde inbox (bewust niet end-to-end versleuteld, zodat Claude het kan lezen). Alleen met een
   eenmalige sleutel per bericht is het op te halen, en na 7 dagen wordt het gewist.
 
-## Tijdlijn op je telefoon
+## HistoRoads op je telefoon
 
 Dezelfde geschiedenis als losse app voor je telefoon (gemaakt voor de Samsung A52), als *Nachtlijn*: de tijd
 loopt van boven naar beneden, met de gebeurtenissen als lichtpuntjes en lijnen op de nacht en hun namen ernaast.
 Sleep door de tijd en knijp om te zoomen; bovenin de tijdperken en *Lopend* (wat door het hele beeld loopt),
 onderin de hele geschiedenis als stippen om naartoe te springen. Tik op een naam voor de gebeurtenis op het hele
-scherm: de jaren groot in goud, een kaart met stippen, de weetjes een voor een, de denkprikkel, wat ermee
+scherm: de jaren groot in goud met het icoon van de gebeurtenis, een kaart met stippen, de weetjes een voor een, de denkprikkel, wat ermee
 verbonden is en de verhaallijn. Verder zoeken, filters op thema en regio, kleuren per thema of regio en de gouden
-knop *Ontdek*. Alles werkt zonder internet; alleen om te zien of er een nieuwe versie is, kijkt hij in de nieuwste
+knop *Ontdek*. Een gebeurtenis die je vanuit een andere opent, begint bovenaan; met terug kom je weer waar je was.
+Alles werkt zonder internet; alleen om te zien of er een nieuwe versie is, kijkt hij in de nieuwste
 release van Tep.
 
 | | | |
 |---|---|---|
-| ![Tijdlijn op de telefoon](docs/screenshots/tijdlijnPhone.png) | ![Een gebeurtenis op de telefoon](docs/screenshots/tijdlijnPhoneDetail.png) | ![Filters op de telefoon](docs/screenshots/tijdlijnPhoneFilters.png) |
+| ![HistoRoads op de telefoon](docs/screenshots/tijdlijnPhone.png) | ![Een gebeurtenis op de telefoon](docs/screenshots/tijdlijnPhoneDetail.png) | ![Filters op de telefoon](docs/screenshots/tijdlijnPhoneFilters.png) |
 
 De gebeurtenissen komen uit de web-app [Geschiedeniskanalen](https://github.com/constantdynamics/geschiedeniskanalen)
 (nu 2.13.1, 1027 gebeurtenissen; wat er dan nog dubbel in staat, met dezelfde naam in dezelfde tijd, laten de apps
@@ -133,6 +135,16 @@ zijn plaats (naam, breedte, lengte en `city`, `exact` of `region`) dan in `place
 
 ```bash
 node tools/tijdlijn-map.mjs pad/naar/ne_50m_admin_0_countries.geojson
+```
+
+Geen emoji: elke gebeurtenis heeft een eenkleurig icoon van [game-icons.net](https://game-icons.net) (CC BY 3.0),
+per gebeurtenis gekozen, met het icoon van zijn thema als reserve. Welke gebeurtenis welk icoon heeft, staat in
+`icons.json`, samen met de tekeningen die de apps gebruiken en hun makers. Na een nieuwe keuze of nieuwe
+gebeurtenissen maak je dat bestand zo opnieuw (een nieuwe gebeurtenis zonder eigen icoon krijgt dat van zijn thema):
+
+```bash
+git clone --depth 1 https://github.com/game-icons/icons.git /tmp/game-icons
+python3 tools/game-icons.py /tmp/game-icons [keuzes.json]
 ```
 
 ## Zuinig en zuinig op het scherm
@@ -169,7 +181,8 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 **Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
 installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
 
-**Tijdlijn** (de geschiedenis-app voor je telefoon) staat vanaf Tep 1.7.0 ook in die release: `tijdlijn-x.y.z.apk`.
+**HistoRoads** (de geschiedenis-app voor je telefoon, tot 1.1.0 *Tijdlijn*) staat vanaf Tep 1.8.0 in die release als
+`historoads-x.y.z.apk` (en voor Tijdlijn 1.1.0 ook nog als `tijdlijn-x.y.z.apk`, hetzelfde bestand).
 Staat er een nieuwere klaar, dan staat bovenin de app een groen knopje met het nieuwe versienummer; tik erop om hem
 te downloaden.
 

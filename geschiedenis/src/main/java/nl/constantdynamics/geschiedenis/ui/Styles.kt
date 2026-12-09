@@ -35,7 +35,7 @@ object Atlas {
         Font(R.font.source_serif_italic, FontWeight.Normal, FontStyle.Italic),
     )
 
-    val palette = Palette(Ground, Paper, Raised, Rule, Text, Sub, Dim, Gold, Ground)
+    val palette = Palette(Ground, Paper, Raised, Rule, Text, Sub, Dim, Gold, Ground, icon = Text)
 
     /** A theme's band: its colour faded towards parchment, so the timeline stays calm. */
     fun band(c: Category): Color = mix(Color(c.argb), Color(0xFFCDBF9F), 0.38f)

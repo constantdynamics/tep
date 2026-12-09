@@ -51,6 +51,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.toMutableStateList
+import nl.constantdynamics.geschiedenis.ui.LocalGameIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,8 +97,11 @@ import kotlin.math.roundToInt
 /** A newer version of the app, to download. */
 data class AppUpdate(val version: String, val url: String)
 
+/** The name of the timeline, on the phone and on Tep. */
+const val APP_NAME = "HistoRoads"
+
 /**
- * The phone app Tijdlijn, as Nachtlijn: history from top to bottom as lines of light on the night. On top the title,
+ * The phone app HistoRoads (formerly Tijdlijn), as Nachtlijn: history from top to bottom as lines of light on the night. On top the title,
  * search and filters, the eras and what runs through the view ("Lopend"); in the middle the timeline (drag, pinch,
  * tap); below the zoom and all of history as dots. A tap on a name opens the event full screen; the gold button
  * picks one at random. [font] is the text face (Inter); titles and years are in Space Grotesk.
@@ -107,7 +115,10 @@ fun TijdlijnPhone(
     update: AppUpdate? = null,
     font: FontFamily = FontFamily.Default,
 ) {
-    CompositionLocalProvider(LocalLook provides Look(1f, font, Night.palette, Night.Display, MapStyle.Night)) {
+    CompositionLocalProvider(
+        LocalLook provides Look(1f, font, Night.palette, Night.Display, MapStyle.Night),
+        LocalGameIcons provides (catalog?.icons ?: emptyMap()),
+    ) {
         Box(Modifier.fillMaxSize().background(Night.Sky)) {
             if (catalog == null) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center), color = Night.Gold)
@@ -127,7 +138,10 @@ private fun PhoneContent(catalog: Catalog, prefs: TijdlijnPrefs, version: String
     val state = remember { TimelineState(saved?.center ?: 1490.0, saved?.yearsPerDp ?: 0.14) }
     val shown = remember(catalog, filters) { catalog.events.filtered(filters) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var detailId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The events opened one after another (a connected event from an event); back goes to the one before, where it was.
+    val trail = rememberSaveable(saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf<String>() }
+    val scrolls = remember { HashMap<Int, ScrollState>() }
+    val detailId = trail.lastOrNull()
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     var searchFirst by remember { mutableStateOf(false) }
     var story by remember { mutableStateOf<List<Event>?>(null) }
@@ -141,14 +155,27 @@ private fun PhoneContent(catalog: Catalog, prefs: TijdlijnPrefs, version: String
         }
     }
 
+    fun closeDetail() {
+        trail.clear()
+        scrolls.clear()
+    }
+    fun back() {
+        if (trail.isEmpty()) return
+        scrolls.remove(trail.lastIndex)
+        trail.removeAt(trail.lastIndex)
+        trail.lastOrNull()?.let { selectedId = it }
+    }
     fun show(e: Event) {
         selectedId = e.id
-        detailId = null
+        closeDetail()
         scope.launch { state.goTo(e.id, e.start, e.end, maxYearsPerDp = 0.15) }
     }
+    /** A new page, from the top. */
     fun open(e: Event) {
         selectedId = e.id
-        detailId = e.id
+        if (trail.lastOrNull() == e.id) return
+        scrolls[trail.size] = ScrollState(0)
+        trail.add(e.id)
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -198,19 +225,23 @@ private fun PhoneContent(catalog: Catalog, prefs: TijdlijnPrefs, version: String
                 onPick = { e -> filtersOpen = false; show(e); open(e) },
                 onClose = { filtersOpen = false },
                 focusSearch = searchFirst,
-                footnote = "Gegevens uit Geschiedeniskanalen ${m.appVersion} (${m.dataUpdated}) · ${catalog.events.size} gebeurtenissen",
+                footnote = "Gegevens uit Geschiedeniskanalen ${m.appVersion} (${m.dataUpdated}) · ${catalog.events.size} gebeurtenissen\nIconen: game-icons.net (CC BY 3.0)",
             )
         }
 
         val detail = detailId?.let { catalog[it] }
         AnimatedVisibility(detail != null, enter = slideInHorizontally { it / 4 } + fadeIn(), exit = slideOutHorizontally { it / 4 } + fadeOut()) {
             var last by remember { mutableStateOf(detail) }
-            if (detail != null) last = detail
+            var lastScroll by remember { mutableStateOf(ScrollState(0)) }
+            if (detail != null) {
+                last = detail
+                lastScroll = scrolls.getOrPut(trail.lastIndex) { ScrollState(0) }
+            }
             val e = last ?: return@AnimatedVisibility
-            BackHandler { detailId = null }
+            BackHandler { back() }
             NightDetail(
-                e, catalog, world, filters.colorMode,
-                onBack = { detailId = null },
+                e, catalog, world, filters.colorMode, lastScroll,
+                onBack = ::back,
                 onShow = ::show,
                 onOpen = ::open,
                 onStory = { story = catalog.storyChain(it.id, among = shown.ifEmpty { catalog.events }) },
@@ -225,6 +256,7 @@ private fun PhoneContent(catalog: Catalog, prefs: TijdlijnPrefs, version: String
                 chain, onClose = { story = null },
                 onShow = { e -> story = null; show(e) },
                 modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f),
+                colorMode = filters.colorMode,
             )
         }
     }
@@ -241,11 +273,11 @@ private fun PhoneContent(catalog: Catalog, prefs: TijdlijnPrefs, version: String
     }
 }
 
-/** "Tijdlijn v1.1.0", a new version if there is one, search and filters. */
+/** "HistoRoads v1.2.0", a new version if there is one, search and filters. */
 @Composable
 private fun Header(version: String, update: AppUpdate?, count: Int, onOpenUrl: (String) -> Unit, onSearch: () -> Unit, onFilters: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        NText("Tijdlijn", 25f, Night.Text, display = true, weight = FontWeight.SemiBold)
+        NText(APP_NAME, 25f, Night.Text, display = true, weight = FontWeight.SemiBold)
         Spacer(Modifier.width(8.dp))
         NText("v$version", 12f, Night.Dim, Modifier.padding(top = 5.dp), display = true)
         Spacer(Modifier.weight(1f))

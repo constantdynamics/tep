@@ -11,10 +11,11 @@ import nl.constantdynamics.geschiedenis.logic.Filters
 import nl.constantdynamics.geschiedenis.model.Catalog
 import nl.constantdynamics.geschiedenis.model.World
 
-/** The events that come with the app (assets/geschiedenis/events.json and places.json), read once per process. */
+/** The events that come with the app (assets/geschiedenis/events.json, places.json and icons.json), read once per process. */
 object EventsAsset {
     const val PATH = "geschiedenis/events.json"
     const val PLACES = "geschiedenis/places.json"
+    const val ICONS = "geschiedenis/icons.json"
 
     @Volatile
     private var cached: Catalog? = null
@@ -27,7 +28,7 @@ object EventsAsset {
         cached ?: withContext(Dispatchers.IO) {
             val assets = context.applicationContext.assets
             fun read(path: String) = assets.open(path).use { it.readBytes().decodeToString() }
-            Catalog.parse(read(PATH), read(PLACES))
+            Catalog.parse(read(PATH), read(PLACES), read(ICONS))
         }.also { cached = it }
     }
 }

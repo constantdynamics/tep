@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,6 +45,7 @@ import nl.constantdynamics.geschiedenis.model.Event
 import nl.constantdynamics.geschiedenis.model.World
 import nl.constantdynamics.geschiedenis.model.formatYear
 import nl.constantdynamics.geschiedenis.ui.Atlas
+import nl.constantdynamics.geschiedenis.ui.GameIcon
 
 private val ROMAN = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII")
 
@@ -93,8 +94,12 @@ internal fun Plate(
             DoubleRule()
             Spacer(Modifier.height(22.dp))
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                // Each event its own scroll: a new plate starts at the top.
+                val scroll = remember(e.id) { ScrollState(0) }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        GameIcon(e.icon, Atlas.Text, Modifier.size(52.dp))
+                        Spacer(Modifier.width(16.dp))
                         AText(dashSpan(e), 30f, Atlas.Gold, display = true, italic = true, lineHeight = 34f, maxLines = 1)
                         yearsLong(e)?.let { AText(it, 18f, Atlas.Dim, Modifier.padding(start = 12.dp)) }
                     }

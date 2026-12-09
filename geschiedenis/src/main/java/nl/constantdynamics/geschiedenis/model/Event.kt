@@ -9,26 +9,29 @@ import kotlinx.serialization.json.Json
 import java.net.URLEncoder
 import java.util.Locale
 
-/** The themes of the web app Tijdlijn (CATEGORY_CONFIG), with their colour and icon. */
+/**
+ * The themes of the web app Tijdlijn (CATEGORY_CONFIG), with their colour and icon: a drawing of game-icons.net (see
+ * [Catalog.icons]), also the icon of an event that has none of its own.
+ */
 enum class Category(val id: String, val label: String, val argb: Long, val icon: String) {
-    KUNST("kunst", "Kunst & Cultuur", 0xFF8B5CF6, "🎨"),
-    OORLOGEN("oorlogen", "Oorlogen & Conflicten", 0xFFEF4444, "⚔️"),
-    UITVINDINGEN("uitvindingen", "Uitvindingen & Tech", 0xFF06B6D4, "🔧"),
-    WETENSCHAP("wetenschap", "Wetenschap", 0xFF0EA5E9, "🔬"),
-    ONTDEKKINGEN("ontdekkingen", "Ontdekkingen & Reizen", 0xFFF59E0B, "🧭"),
-    POLITIEK("politiek", "Politiek & Bestuur", 0xFF10B981, "🏛️"),
-    RELIGIE("religie", "Religie & Spiritualiteit", 0xFFA855F7, "🕊️"),
-    ECONOMIE("economie", "Economie & Handel", 0xFF6366F1, "💰"),
-    GEZONDHEID("gezondheid", "Gezondheid & Pandemie", 0xFFF43F5E, "🏥"),
-    NATUUR("natuur", "Natuur & Milieu", 0xFF22C55E, "🌿"),
-    SPORT("sport", "Sport & Evenementen", 0xFFF97316, "🏅"),
-    FILOSOFIE("filosofie", "Filosofie & Denkers", 0xFFD946EF, "💭"),
-    ARCHITECTUUR("architectuur", "Architectuur & Bouw", 0xFF78716C, "🏗️"),
-    SOCIALE_BEWEGINGEN("sociale-bewegingen", "Sociale Bewegingen", 0xFFEC4899, "✊"),
-    KOLONIALISME("kolonialisme", "Kolonialisme & Imperialisme", 0xFFB45309, "🚢"),
-    MEDIA("media", "Media & Communicatie", 0xFF14B8A6, "📡"),
-    LEIDERS("leiders", "Leiders & Heersers", 0xFF059669, "👑"),
-    PERSONEN("personen", "Personen & Figuren", 0xFF7C3AED, "🧑");
+    KUNST("kunst", "Kunst & Cultuur", 0xFF8B5CF6, "palette"),
+    OORLOGEN("oorlogen", "Oorlogen & Conflicten", 0xFFEF4444, "crossed-swords"),
+    UITVINDINGEN("uitvindingen", "Uitvindingen & Tech", 0xFF06B6D4, "gears"),
+    WETENSCHAP("wetenschap", "Wetenschap", 0xFF0EA5E9, "microscope"),
+    ONTDEKKINGEN("ontdekkingen", "Ontdekkingen & Reizen", 0xFFF59E0B, "compass"),
+    POLITIEK("politiek", "Politiek & Bestuur", 0xFF10B981, "capitol"),
+    RELIGIE("religie", "Religie & Spiritualiteit", 0xFFA855F7, "peace-dove"),
+    ECONOMIE("economie", "Economie & Handel", 0xFF6366F1, "coins"),
+    GEZONDHEID("gezondheid", "Gezondheid & Pandemie", 0xFFF43F5E, "caduceus"),
+    NATUUR("natuur", "Natuur & Milieu", 0xFF22C55E, "oak-leaf"),
+    SPORT("sport", "Sport & Evenementen", 0xFFF97316, "laurels-trophy"),
+    FILOSOFIE("filosofie", "Filosofie & Denkers", 0xFFD946EF, "philosopher-bust"),
+    ARCHITECTUUR("architectuur", "Architectuur & Bouw", 0xFF78716C, "ionic-column"),
+    SOCIALE_BEWEGINGEN("sociale-bewegingen", "Sociale Bewegingen", 0xFFEC4899, "fist--lorc"),
+    KOLONIALISME("kolonialisme", "Kolonialisme & Imperialisme", 0xFFB45309, "galleon"),
+    MEDIA("media", "Media & Communicatie", 0xFF14B8A6, "radio-tower"),
+    LEIDERS("leiders", "Leiders & Heersers", 0xFF059669, "queen-crown"),
+    PERSONEN("personen", "Personen & Figuren", 0xFF7C3AED, "person");
 
     /** The label without the second half ("Oorlogen & Conflicten" → "Oorlogen"), for small chips. */
     val short: String get() = label.substringBefore(" & ")
@@ -82,8 +85,8 @@ data class Event(
     val subCategory: String? = null,
     val region: Region,
     val description: String = "",
-    /** An emoji. */
-    val emoji: String = "",
+    /** Its drawing of game-icons.net (see [Catalog.icons]); its theme's if it has none of its own. */
+    val icon: String = "",
     val funFacts: List<String> = emptyList(),
     val teaser: String? = null,
     /** 0 … 100. */
@@ -131,7 +134,12 @@ private fun group(n: Int) = if (n >= 10_000) String.format(Locale.GERMANY, "%,d"
 data class Meta(val source: String = "", val appVersion: String = "", val dataUpdated: String = "", val count: Int = 0)
 
 @Immutable
-class Catalog(events: List<Event>, val meta: Meta = Meta()) {
+class Catalog(
+    events: List<Event>,
+    val meta: Meta = Meta(),
+    /** The drawings of game-icons.net (CC BY 3.0) the app uses, by key: SVG path data in a 512 × 512 box. */
+    val icons: Map<String, String> = emptyMap(),
+) {
     /** Hidden copies of an event (see [Duplicates]), and the id that stays. */
     val aliases: Map<String, String> = Duplicates.find(events)
 
@@ -152,29 +160,39 @@ class Catalog(events: List<Event>, val meta: Meta = Meta()) {
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
-         * The file from tools/tijdlijn-data.mjs, with the places of places.json. Events with a theme or region this app
-         * does not know are left out.
+         * The file from tools/tijdlijn-data.mjs, with the places of places.json and the icons of icons.json. Events with
+         * a theme or region this app does not know are left out.
          */
-        fun parse(text: String, placesText: String? = null): Catalog {
+        fun parse(text: String, placesText: String? = null, iconsText: String? = null): Catalog {
             val doc = json.decodeFromString(EventsDoc.serializer(), text)
             val places = placesText?.let { json.decodeFromString(PlacesSerializer, it) }.orEmpty()
+            val icons = iconsText?.let { json.decodeFromString(IconsDoc.serializer(), it) } ?: IconsDoc()
             val events = doc.events.mapNotNull { d ->
                 val cat = Category.of(d.category) ?: return@mapNotNull null
                 val reg = Region.of(d.region) ?: return@mapNotNull null
                 Event(
                     id = d.id, name = d.name, start = d.start, end = maxOf(d.start, d.end),
                     category = cat, extraCategories = d.categories.mapNotNull(Category::of).filter { it != cat },
-                    subCategory = d.subCategory, region = reg, description = d.description, emoji = d.image,
+                    subCategory = d.subCategory, region = reg, description = d.description,
+                    icon = icons.events[d.id]?.takeIf { it in icons.paths } ?: cat.icon,
                     funFacts = d.funFacts, teaser = d.teaserQuestion, popularity = d.popularityScore.coerceIn(0, 100),
                     uncertainty = Uncertainty.of(d.uncertaintyLevel), wikipediaUrl = d.wikipediaUrl,
                     related = d.relatedEvents, tags = d.tags, causes = d.causes, effects = d.effects,
                     place = places[d.id]?.let { Place(it.place, it.lat, it.lon, Precision.of(it.precision)) },
                 )
             }
-            return Catalog(events, doc.meta)
+            return Catalog(events, doc.meta, icons.paths)
         }
     }
 }
+
+/** icons.json: the drawing of each event, and the drawings with their makers on game-icons.net. */
+@Serializable
+internal data class IconsDoc(
+    val events: Map<String, String> = emptyMap(),
+    val paths: Map<String, String> = emptyMap(),
+    val authors: Map<String, String> = emptyMap(),
+)
 
 @Serializable
 internal data class PlaceDto(val place: String, val lat: Double, val lon: Double, val precision: String)

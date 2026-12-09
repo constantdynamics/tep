@@ -21,5 +21,5 @@ enum class Screen(val source: SourceId, val label: String, val weightKey: String
     WISDOM(SourceId.TEP, "Words of Wisdom", "wisdom"),
     PHOTOS(SourceId.TEP, "Fotolijst", "photos"),
     POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
-    TIJDLIJN(SourceId.TEP, "Tijdlijn", "tijdlijn"),
+    TIJDLIJN(SourceId.TEP, "HistoRoads", "tijdlijn"),
 }

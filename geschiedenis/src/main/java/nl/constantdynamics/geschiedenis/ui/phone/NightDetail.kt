@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -57,6 +57,7 @@ import nl.constantdynamics.geschiedenis.ui.MapStyle
 import nl.constantdynamics.geschiedenis.ui.Night
 import nl.constantdynamics.geschiedenis.ui.WorldMap
 import nl.constantdynamics.geschiedenis.ui.placeLabel
+import nl.constantdynamics.geschiedenis.ui.GameIcon
 import nl.constantdynamics.geschiedenis.ui.tablet.dashSpan
 import nl.constantdynamics.geschiedenis.ui.tablet.yearsLong
 
@@ -72,6 +73,8 @@ internal fun NightDetail(
     catalog: Catalog,
     world: World?,
     colorMode: ColorMode,
+    /** Its own for each page, so a new page starts at the top and back returns to where it was. */
+    scroll: ScrollState,
     onBack: () -> Unit,
     onShow: (Event) -> Unit,
     onOpen: (Event) -> Unit,
@@ -81,7 +84,7 @@ internal fun NightDetail(
     var fact by remember(e.id) { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(Night.Sky).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {}) {
         Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(scroll)
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 100.dp),
         ) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,9 +106,16 @@ internal fun NightDetail(
                 years.length <= 13 -> 44f
                 else -> 34f
             }
-            NText(years, big, Night.Gold, display = true, weight = FontWeight.SemiBold, lineHeight = big + 4, maxLines = 1, spacing = (-0.03).em)
-            Spacer(Modifier.height(4.dp))
-            NText(yearsLong(e) ?: " ", 14f, Night.Dim, display = true)
+            // The years, and the event's icon beside them, above its name.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    NText(years, big, Night.Gold, display = true, weight = FontWeight.SemiBold, lineHeight = big + 4, maxLines = 1, spacing = (-0.03).em)
+                    Spacer(Modifier.height(4.dp))
+                    NText(yearsLong(e) ?: " ", 14f, Night.Dim, display = true)
+                }
+                Spacer(Modifier.width(12.dp))
+                GameIcon(e.icon, Night.Gold, Modifier.size(64.dp))
+            }
             Spacer(Modifier.height(8.dp))
             NText(e.name, 30f, Night.Text, Modifier.semantics { heading() }, display = true, weight = FontWeight.SemiBold, lineHeight = 36f)
             Spacer(Modifier.height(12.dp))

@@ -38,6 +38,14 @@ variabele lettertypes, gemaakt met fontTools.
 Countries* (1:50m) van Natural Earth, vereenvoudigd en met de Nederlandse landnamen. Natural Earth is publiek
 domein (https://www.naturalearthdata.com/about/terms-of-use/).
 
+## game-icons.net (iconen van HistoRoads)
+
+De iconen van de gebeurtenissen en thema's in HistoRoads (op Tep en op de telefoon) komen van
+https://game-icons.net (https://github.com/game-icons/icons), van Lorc, Delapouite en de andere makers die per
+icoon in `geschiedenis/src/main/assets/geschiedenis/icons.json` (`authors`) staan. Licentie: Creative Commons
+Attribution 3.0 Unported (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). Ze zijn alleen omgezet naar
+paden (de zwarte achtergrond is weggelaten) en in de apps in één kleur getekend.
+
 ## Bebas Neue en Barlow Condensed (lettertypes)
 
 `app/src/main/res/font/bebas_neue_regular.ttf` en `barlow_condensed_{500,600,700}.ttf`, zoals HabitRacer 2.5 ze
