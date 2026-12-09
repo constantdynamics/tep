@@ -26,7 +26,7 @@ class UpdatesTest {
 
     @Test fun picksHistoRoadsUnderItsNewName() {
         val next = listOf(
-            "tep-1.8.0.apk" to "u/tep",
+            "tep-1.9.0.apk" to "u/tep",
             "tep-op-zak-1.2.1.apk" to "u/zak",
             "historoads-1.2.0.apk" to "u/historoads",
             "tijdlijn-1.2.0.apk" to "u/tijdlijn",

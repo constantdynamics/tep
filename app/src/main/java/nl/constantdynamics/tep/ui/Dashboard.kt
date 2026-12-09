@@ -109,6 +109,7 @@ class DashboardActions(
     val answerBattle: (Int, Map<String, String>) -> Unit,
     val pbAction: (type: String, momentId: String, minutes: Int, choiceId: String?) -> Unit,
     val pbUndo: (momentId: String) -> Unit,
+    val pbWake: (java.time.LocalTime) -> Unit = {},
     val imageFile: (String) -> File?,
     val photoFile: (String) -> File?,
     val openSettings: () -> Unit,
@@ -327,6 +328,7 @@ private fun ScreenContent(
             PbTaps(
                 action = { type, id, minutes, choice -> if (!demo) actions.pbAction(type, id, minutes, choice) },
                 undo = { if (!demo) actions.pbUndo(it) },
+                wake = { if (!demo) actions.pbWake(it) },
             ),
             onBusy,
         )

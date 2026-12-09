@@ -50,7 +50,8 @@ Android 8.
     bewegen of wandelen) met *waarom nu*, en zodra het bijna zover is ook de stappen. Je tikt op de tablet
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
-    *Gedaan* kun je het tien seconden ongedaan maken.
+    *Gedaan* kun je het tien seconden ongedaan maken. Eerder of later wakker geworden? Tik rechtsboven op
+    **Wakker 07:00** en kies de echte tijd: de rest van de dag schuift op je telefoon mee (vanaf Tep 1.8.0).
   - **HistoRoads** (voorheen Tijdlijn): elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000
     gebeurtenissen, die zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Elke
     gebeurtenis heeft een eigen icoon in inkt, van [game-icons.net](https://game-icons.net). Om en om een tijdvak rond één
@@ -181,7 +182,7 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 **Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
 installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
 
-**HistoRoads** (de geschiedenis-app voor je telefoon, tot 1.1.0 *Tijdlijn*) staat vanaf Tep 1.8.0 in die release als
+**HistoRoads** (de geschiedenis-app voor je telefoon, tot 1.1.0 *Tijdlijn*) staat vanaf Tep 1.9.0 in die release als
 `historoads-x.y.z.apk` (en voor Tijdlijn 1.1.0 ook nog als `tijdlijn-x.y.z.apk`, hetzelfde bestand).
 Staat er een nieuwere klaar, dan staat bovenin de app een groen knopje met het nieuwe versienummer; tik erop om hem
 te downloaden.
