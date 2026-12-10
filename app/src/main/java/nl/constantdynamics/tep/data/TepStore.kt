@@ -99,7 +99,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
     val host = TepHost(this, scope)
 
     fun load() {
-        val settings = (files.read("settings.json", TepSettings.serializer()) ?: TepSettings()).withNewApps()
+        val settings = files.read("settings.json", JsonObject.serializer())?.let(TepSettings::fromStored) ?: TepSettings()
         val links = (files.read("links.json", linkSer) ?: emptyMap()).mapNotNull { (k, v) -> SourceId.byId(k)?.let { it to v } }.toMap()
         val docs = links.keys.associateWith { files.read(docsFile(it), SourceDocs.serializer()) ?: SourceDocs() }
         _state.value = TepState(settings, links, docs, emptyMap())

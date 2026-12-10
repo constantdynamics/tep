@@ -292,10 +292,11 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
                 }
             }
         }
-        if (src == SourceId.ORBIT || src == SourceId.HABITBATTLE || src == SourceId.POWERBOOSTER) {
+        if (src == SourceId.ORBIT || src == SourceId.HABITRACER || src == SourceId.HABITBATTLE || src == SourceId.POWERBOOSTER) {
             Toggle(
                 when (src) {
                     SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
+                    SourceId.HABITRACER -> "Racescherm naar voren als een spookauto je inhaalt"
                     SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
                     else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
                 },

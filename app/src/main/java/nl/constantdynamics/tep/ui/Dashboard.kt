@@ -78,6 +78,7 @@ import nl.constantdynamics.tep.ui.screens.RacerScreen
 import nl.constantdynamics.tep.ui.screens.RacerStopwatchScreen
 import java.io.File
 import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.random.Random
 
 /** Whether [s] has something to show right now. */
@@ -135,6 +136,8 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     var kick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var gearUntil by remember { mutableLongStateOf(0L) }
+    // The turn on which an overtake brought the race screen to the front: that turn shows the day lap.
+    var racerDayTurn by remember { mutableIntStateOf(-1) }
 
     // Weights only change when data or settings do; checked once a minute via `now`.
     val weights = remember(state.docs, state.settings, state.links, state.imagesRev, now.toLocalDate(), now.hour, now.minute / 10) {
@@ -174,6 +177,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     }
 
     // Important moments jump to the front (once each; a Power Booster moment keeps coming back until it is done).
+    // HabitRacer: a ghost that passes you brings the race screen with the day lap (HabitRacer 2.8).
     val seen = remember { HashSet<String>() }
     var pbShownAt by remember { mutableLongStateOf(0L) }
     val latestState by rememberUpdatedState(state)
@@ -181,6 +185,17 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         while (true) {
             val st = latestState
             val t = LocalDateTime.now()
+            // First, so a moment below that comes up in the same round wins the screen.
+            if (st.settings.momentsFor(SourceId.HABITRACER) && st.settings.weight(SourceId.HABITRACER) > 0 && st.settings.screenOn(Screen.RACER)) {
+                st.docsFor(SourceId.HABITRACER)?.let { docs ->
+                    // A ghost that passed you (in the last 20 minutes, and still ahead): the day lap, once per overtake.
+                    val passed = RacerCircuit.jumps(RacerCircuit.day(docs, t), t.atZone(ZoneId.systemDefault()).toInstant())
+                    if (passed.count { seen.add("racer@${it.kind}@${it.at}") } > 0) {
+                        go(rotation.jump(Screen.RACER))
+                        racerDayTurn = turn
+                    }
+                }
+            }
             if (st.settings.momentsFor(SourceId.HABITBATTLE) && st.settings.weight(SourceId.HABITBATTLE) > 0 && st.settings.screenOn(Screen.BATTLE)) {
                 st.docsFor(SourceId.HABITBATTLE)?.let { docs ->
                     val due = Battle.today(docs, t).dueMinute
@@ -247,7 +262,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         Box(Modifier.fillMaxSize().offset(shift.first.dp, shift.second.dp)) {
             val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
             Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
-                ScreenContent(screen, t, state, now, actions, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) })
+                ScreenContent(screen, t, state, now, actions, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) }, racerDay = t == racerDayTurn)
             }
             BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
             Dots(
@@ -305,6 +320,8 @@ private fun ScreenContent(
     actions: DashboardActions,
     onBusy: (Boolean) -> Unit,
     onDone: () -> Unit,
+    /** The race screen shows the day lap whatever the turn: an overtake brought it to the front. */
+    racerDay: Boolean = false,
 ) {
     if (screen == Screen.TIJDLIJN) return TijdlijnScreen(turn, onBusy, onDone)
     val docs = screen?.let { state.docsFor(it.source) }
@@ -317,7 +334,7 @@ private fun ScreenContent(
         Screen.ORBIT_PLAN -> OrbitPlanScreen(docs, now)
         Screen.ORBIT_GOALS -> OrbitGoalsScreen(docs, now)
         Screen.ORBIT_COUNTDOWN -> OrbitCountdownScreen(docs, now)
-        Screen.RACER -> RacerScreen(docs, now, turn)
+        Screen.RACER -> RacerScreen(docs, now, turn, day = racerDay)
         Screen.RACER_STOPWATCH -> RacerStopwatchScreen(docs, now)
         Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
         Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)

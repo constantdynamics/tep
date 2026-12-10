@@ -34,9 +34,14 @@ Android 8.
       naar rood (5 minuten); in de laatste minuut staat er "begint nu".
   - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
-    de week, met het klassement ernaast. Loopt er een poging van een stopwatch-gewoonte (zoals "Niet roken" of
-    "Vasten"), dan komt er een eigen scherm bij: de tijd groot in dagen en uren ("3 d 4 u") in een ring die
-    volloopt naar je doel of je volgende mijlpaal.
+    de week, met het klassement ernaast. Vanaf Tep 1.10.0 (HabitRacer 2.8) staat het circuit in de kleur van je
+    plek: paars op P1, dan groen, geel en oranje, en rood als je laatste bent; de dag en de week hebben elk hun
+    eigen kleur. Onder het circuit hangen de kettingen van je gewoontes met een lopende reeks (hooguit vier): een
+    langzaam draaiende ring met een gouden kraal voor elke dag (of week) van je reeks en het aantal in het midden.
+    Is je reeks in gevaar en ben je later dan normaal, dan komt er een barst in de laatste kraal die met de dag
+    dieper wordt, tot hij in het laatste uur voor 23:00 bijna breekt. Loopt er een poging van een stopwatch-gewoonte
+    (zoals "Niet roken" of "Vasten"), dan komt er een eigen scherm bij: de tijd groot in dagen en uren ("3 d 4 u")
+    in een ring die volloopt naar je doel of je volgende mijlpaal.
   - **Habit Battle**: de stijl van Habit Battle v4. Vandaag met de dagring en je score, het weekduel tegen
     vorige week en je gevechten, elk in zijn eigen kleur en met zijn eigen icoon. Een verrassingscheck
     beantwoord je op de tablet (Ja links, Nee rechts) en daarna zie je je score omhoog of omlaag gaan. Tijdens
@@ -72,6 +77,10 @@ Android 8.
   te springen.
 - **Belangrijke momenten** springen naar voren (per app aan of uit te zetten):
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
+  - een spookauto van HabitRacer die je inhaalt (gisteren, vorige week, je beste dag of je gemiddelde). Dan komt
+    het racescherm met de race van vandaag, één keer per inhaalmoment, tot 20 minuten erna en alleen als hij je dan
+    nog voor is (vanaf Tep 1.10.0). Dit staat aan, ook op een tablet die je al had; uitzetten kan bij
+    Instellingen, HabitRacer;
   - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
     scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*;
   - een moment van Power Booster, van een paar minuten ervoor (net als de herinnering op je telefoon) tot je
@@ -244,7 +253,8 @@ Wat Tep van elke app krijgt:
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
   Habit Battle-schema, -scores en -iconen).
 - `racer/`: het circuit van HabitRacer 2.5 (geometrie, plaatsing, tekenen), overgenomen uit de app, plus
-  `RacerCircuit` dat de dag- en weekrace uit de gesynchroniseerde gegevens opbouwt.
+  `RacerCircuit` dat de dag- en weekrace uit de gesynchroniseerde gegevens opbouwt (met de inhaalmomenten van 2.8),
+  `RacerChains` voor de reeksen en kettingen, en `Nudges` met de plekkleur, de gewone tijd en de barst uit 2.8.
 - `rotation/`: de gewogen rotatie met geschiedenis.
 - Protocol voor HabitRacer, Habit Battle en Daily Happy Drawing: [`docs/PROTOCOL.md`](docs/PROTOCOL.md), met de
   JS-referentieclient in `clients/js/` en de servermigratie in `supabase/migrations/`.

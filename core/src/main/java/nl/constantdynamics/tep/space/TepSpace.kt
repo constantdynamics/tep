@@ -89,9 +89,11 @@ object TepSpace {
         val doc = docs.coll(SETTINGS)[TABLET]?.takeIf { it.isLive() } ?: return null
         val remote = doc.o("settings") ?: return null
         val mine = json.encodeToJsonElement(TepSettings.serializer(), local).jsonObject
-        val merged = JsonObject(mine + (remote - LOCAL_ONLY))
+        // Settings written by a Tep before 1.10.0 say nothing about the moments it did not offer yet: those get their
+        // default once ([TepSettings.withNewApps]), also over a local choice that already knew them.
+        val merged = JsonObject(mine + TepSettings.olderMomentsUnknown(JsonObject(remote - LOCAL_ONLY)))
         return try {
-            json.decodeFromJsonElement(TepSettings.serializer(), merged)
+            json.decodeFromJsonElement(TepSettings.serializer(), merged).withNewApps()
         } catch (e: Exception) {
             null
         }
