@@ -41,6 +41,10 @@ data class TepSettings(
     // ---- battery ----
     val batteryThreshold: Int = 20,
 
+    // ---- Memorytrimmert ----
+    /** Challenges per day ("Onthoud dit", a few minutes later "Wat was het?"), spread over the screen time; 0 = none. */
+    val memoryPerDay: Int = 8,
+
     // ---- other ----
     /** SHA-256 hex of the settings PIN; null = no PIN. */
     val pinHash: String? = null,

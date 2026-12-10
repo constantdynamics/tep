@@ -59,6 +59,9 @@ object Styles {
     /** The Tijdlijn: the slate of the web app Geschiedeniskanalen with its blue and violet. */
     val Tijdlijn = AppStyle(bg = Color(0xFF0F172A), card = Color(0xFF1E293B), accent = Color(0xFF60A5FA), accent2 = Color(0xFFA78BFA))
 
+    /** Memorytrimmert: near-black with a calm mint and a soft violet. */
+    val Memory = AppStyle(bg = Color(0xFF070A0C), card = Color(0xFF10171A), accent = Color(0xFF4FBFA8), accent2 = Color(0xFF9C8AE0))
+
     /** A screen's style: its app's, except the Tijdlijn, which has its own. */
     fun of(s: Screen) = if (s == Screen.TIJDLIJN) Tijdlijn else of(s.source)
 
@@ -69,6 +72,7 @@ object Styles {
         SourceId.DHD -> Dhd
         SourceId.POWERBOOSTER -> PowerBooster
         SourceId.TEP -> Sunrise
+        SourceId.MEMORYTRIMMERT -> Memory
     }
 }
 

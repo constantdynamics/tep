@@ -22,4 +22,15 @@ enum class Screen(val source: SourceId, val label: String, val weightKey: String
     PHOTOS(SourceId.TEP, "Fotolijst", "photos"),
     POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
     TIJDLIJN(SourceId.TEP, "HistoRoads", "tijdlijn"),
+
+    /**
+     * Memorytrimmert's two screens. They are not in the rotation: they come up as important moments only, "Onthoud dit"
+     * when a challenge starts and "Wat was het?" a few minutes later (see geheugen/logic/TepPlan.kt).
+     */
+    MEMORY_REMEMBER(SourceId.MEMORYTRIMMERT, "Memorytrimmert · onthoud dit"),
+    MEMORY_ASK(SourceId.MEMORYTRIMMERT, "Memorytrimmert · wat was het?"),
+    ;
+
+    /** Shown only as an important moment, never drawn in the rotation or offered as a dot. */
+    val momentOnly: Boolean get() = source == SourceId.MEMORYTRIMMERT
 }

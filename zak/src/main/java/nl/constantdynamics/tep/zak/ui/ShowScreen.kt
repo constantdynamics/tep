@@ -38,7 +38,8 @@ fun ShowScreen(docs: SourceDocs, onBack: () -> Unit, onShow: (Screen) -> Unit) {
     Page("Toon nu", onBack) {
         Hint("Tik op een scherm: de tablet laat het binnen een paar seconden zien en gaat daarna gewoon verder met de rij.")
         sent?.let { Hint("Verstuurd: de tablet toont zo ${it.label}.", Tep.Green) }
-        Screen.entries.forEach { s ->
+        // Memorytrimmert's screens come up by themselves, with a challenge; they cannot be shown on request.
+        Screen.entries.filterNot { it.momentOnly }.forEach { s ->
             val now = status?.screen == s
             val off = settings?.screenOn(s) == false || settings?.weight(s.weightKey) == 0
             Row(

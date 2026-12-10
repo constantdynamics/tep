@@ -288,6 +288,30 @@ pull, live seintje). De vormen staan in `core/…/space/TepSpace.kt`.
   Let op: de bevestiging zit in de apps, niet in de versleuteling. Wie de sleutel van de `tep`-ruimte heeft, kan
   ook zelf een `ok` schrijven.
 
+### 6.6 `memorytrimmert` (Memorytrimmert ↔ Tep, beide kanten op)
+
+De ruimte van de telefoon-app **Memorytrimmert** (geheugentraining). Memorytrimmert maakt de ruimte en toont de
+QR-code (`app=memorytrimmert`); de tablet scant hem zoals bij de andere apps. Daarna synchroniseren beide volledig.
+Elk toestel schrijft alleen zijn eigen dagen, zodat laatste-schrijver-wint nooit een uitslag kwijtraakt. De vormen
+staan in `geheugen/…/logic/Records.kt`.
+
+| coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
+|---|---|---|---|
+| `days` | `phone-JJJJ-MM-DD` of `tep-JJJJ-MM-DD` (de lokale datum) | `ctx: "phone"\|"tep"`, `date` (`JJJJ-MM-DD`), `results`: lijst van `{g, t, l, ok, n, d, dc}`, oudste eerst. `g` is het spel (`cijfers`, `cijfers-terug`, `blokjes`, `patroon`, `kleuren`, `letters`, `op-volgorde`, `veranderd`, `waar`, `kleur-vorm`, `afleiding`), `t` het moment van antwoorden (epoch-ms), `l` het niveau, `ok` goed/fout of `null` (op Tep niet op tijd beantwoord: telt niet mee), `n` hoeveel dingen te onthouden, `d` (Tep) de minuten tussen zien en vragen, `dc` (telefoon) deel van de uitdaging van de dag. `n`, `d` en `dc` vallen weg als ze 0 of `false` zijn | `phone-…` de telefoon, `tep-…` de tablet |
+| `meta` | `"app"` | `app: "memorytrimmert", format: 1`. Zo is de ruimte nooit leeg | telefoon, bij het maken van de ruimte |
+| `meta` | `"tep"` | `pairedAt` (ISO-tijd). Zo weet de telefoon dat de tablet de code heeft gescand | tablet, na de eerste geslaagde sync |
+
+- Een uitslag voegt het toestel toe aan het dagdocument van die dag en schrijft het hele document opnieuw. Onbekende
+  spellen en kapotte uitslagen slaan beide kanten over.
+- Het **niveau** bewaart niemand: elk toestel speelt de uitslagen van zijn eigen kant (`ctx`) opnieuw af met een
+  trap per spel (2 goed op rij: een stap omhoog, 1 fout: een stap omlaag). Op Tep gaan het aantal dingen en de
+  wachttijd (1 tot 15 minuten) samen omhoog.
+- **Op Tep** toont de tablet per dag een vast aantal uitdagingen (instelling `memoryPerDay`, standaard 8, 0 is uit),
+  verspreid over de schermtijden: eerst *Onthoud dit*, minuten later *Wat was het?*. Wie niet binnen 10 minuten
+  antwoordt, krijgt `ok: null`.
+- Ontkoppelen op de telefoon wist de ruimte op de server; de uitslagen blijven op de telefoon, en bij opnieuw
+  koppelen gaan ze mee naar de nieuwe ruimte.
+
 ## 7. Testwaarden
 
 ```

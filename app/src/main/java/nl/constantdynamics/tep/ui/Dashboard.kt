@@ -23,11 +23,19 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Settings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import nl.constantdynamics.geheugen.logic.Phase
+import nl.constantdynamics.geheugen.logic.TepMemory
+import nl.constantdynamics.geheugen.logic.TepPlan
+import nl.constantdynamics.geheugen.ui.tablet.AskScreen
+import nl.constantdynamics.geheugen.ui.tablet.RememberScreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -101,6 +109,8 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).any { photoFile(it.id) != null }
         Screen.POWERBOOSTER -> PowerBooster.view(docs)?.current(now) == true
         Screen.TIJDLIJN -> true
+        // Memorytrimmert's screens are moments only: never drawn in the rotation (see the Dashboard below).
+        Screen.MEMORY_REMEMBER, Screen.MEMORY_ASK -> false
     }
 }
 
@@ -124,6 +134,10 @@ class DashboardActions(
     val openVoice: (() -> Unit)? = null,
     /** Check in for HabitRacer, offered on its screens. Null while HabitRacer is not paired. */
     val openCheckIn: (() -> Unit)? = null,
+    /** Memorytrimmert: today's open challenge and the last outcome; a step of its plan; an answer (null: "Niet gezien"). */
+    val memory: StateFlow<TepMemory> = MutableStateFlow(TepMemory()),
+    val memoryTick: () -> Unit = {},
+    val memoryAnswer: (List<String>?) -> Unit = {},
 )
 
 @Composable
@@ -155,20 +169,24 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     LaunchedEffect(current) { actions.onScreen(current) }
     val context = LocalContext.current
     LaunchedEffect(Unit) { if (settings.weight(Screen.TIJDLIJN.weightKey) > 0) warmTijdlijn(context) }
-    LaunchedEffect(actions.show) { actions.show.collect { go(rotation.jump(it)) } }
+    LaunchedEffect(actions.show) { actions.show.collect { if (!it.momentOnly) go(rotation.jump(it)) } }
 
-    // The very first screen, and recovery when the current screen was switched off.
+    // The very first screen, and recovery when the current screen was switched off. Memorytrimmert's screens have
+    // no weight by design: they leave by themselves.
     LaunchedEffect(weights) {
         val cur = current
-        if (cur == null || (weights[cur] ?: 0.0) <= 0.0) go(rotation.next(weights))
+        if (cur == null || (!cur.momentOnly && (weights[cur] ?: 0.0) <= 0.0)) go(rotation.next(weights))
     }
 
     // A Power Booster moment at hand holds its screen until it is ticked off (or swiped away for a while).
     val pbHold = current == Screen.POWERBOOSTER && pbAtHand(state, now) != null
 
+    // A Memorytrimmert screen stays until its moment is over (see below).
+    val memHold = current?.momentOnly == true
+
     // Calm automatic rotation; any manual step restarts the timer.
-    LaunchedEffect(kick, settings.intervalSec, busy, pbHold) {
-        if (busy || pbHold) return@LaunchedEffect
+    LaunchedEffect(kick, settings.intervalSec, busy, pbHold, memHold) {
+        if (busy || pbHold || memHold) return@LaunchedEffect
         delay(settings.intervalSec.coerceAtLeast(10) * 1000L)
         go(rotation.next(latestWeights))
     }
@@ -225,6 +243,40 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         }
     }
 
+    // Memorytrimmert: "Onthoud dit" when a challenge starts, "Wat was het?" when its time has come (again after a
+    // while when swiped away unanswered). "Onthoud dit" leaves after the picture and "Houd het vast"; "Wat was het?"
+    // after the answer and a few seconds of how it went, or when the question expires.
+    val memory by actions.memory.collectAsState()
+    LaunchedEffect(Unit) {
+        var askShownAt = 0L
+        while (true) {
+            actions.memoryTick()
+            val m = actions.memory.value
+            val a = m.active
+            val nowMs = System.currentTimeMillis()
+            when (a?.phase(nowMs)) {
+                Phase.SHOW -> if (seen.add("mem@${a.id}")) go(rotation.jump(Screen.MEMORY_REMEMBER))
+                Phase.ASK -> {
+                    val first = seen.add("ask@${a.id}")
+                    val away = current != Screen.MEMORY_ASK && nowMs - askShownAt > latestState.settings.intervalSec * 1000L
+                    if (first || away) {
+                        go(rotation.jump(Screen.MEMORY_ASK))
+                        askShownAt = nowMs
+                    }
+                }
+                else -> {}
+            }
+            val phase = a?.phase(System.currentTimeMillis())
+            val leave = when (current) {
+                Screen.MEMORY_REMEMBER -> phase != Phase.SHOW && phase != Phase.HOLD
+                Screen.MEMORY_ASK -> phase != Phase.ASK && m.last?.let { nowMs - it.at <= TepPlan.FEEDBACK_MS } != true
+                else -> false
+            }
+            if (leave) go(rotation.next(latestWeights))
+            delay(1_000)
+        }
+    }
+
     // Pixel shift: the whole picture wanders a few pixels every two minutes, so nothing sits still for hours.
     val shift = remember(now.hour, now.minute / 2) {
         if (settings.pixelShift) Random.nextInt(-6, 7) to Random.nextInt(-5, 6) else 0 to 0
@@ -247,7 +299,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         Box(Modifier.fillMaxSize().offset(shift.first.dp, shift.second.dp)) {
             val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
             Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
-                ScreenContent(screen, t, state, now, actions, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) })
+                ScreenContent(screen, t, state, now, actions, memory, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) })
             }
             BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
             Dots(
@@ -303,6 +355,7 @@ private fun ScreenContent(
     state: TepState,
     now: LocalDateTime,
     actions: DashboardActions,
+    memory: TepMemory,
     onBusy: (Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -333,6 +386,8 @@ private fun ScreenContent(
             onBusy,
         )
         Screen.TIJDLIJN -> TijdlijnScreen(turn, onBusy, onDone)
+        Screen.MEMORY_REMEMBER -> RememberScreen(memory.active)
+        Screen.MEMORY_ASK -> AskScreen(memory.active, memory.last, actions.memoryAnswer)
     }
 }
 
