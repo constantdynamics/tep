@@ -19,11 +19,11 @@ data class TepSettings(
     val appWeight: Map<String, Int> = DEFAULT_WEIGHTS,
     /** Screens switched off ([Screen.name]). */
     val screensOff: Set<String> = emptySet(),
-    /** Apps whose important moments may jump to the front ([SourceId.id]); HabitRacer's since Tep 1.10.0 (an overtake). */
+    /** Apps whose important moments may jump to the front ([SourceId.id]); HabitRacer's since Tep 1.11.0 (an overtake). */
     val momentsOn: Set<String> = setOf("orbit", "habitracer", "habitbattle", "powerbooster"),
     /**
      * Apps whose moments switch these settings have met ([SourceId.id]). A moment Tep got later than the app itself
-     * (HabitRacer's overtake, Tep 1.10.0) is switched on once for settings that did not know it yet ([withNewApps]);
+     * (HabitRacer's overtake, Tep 1.11.0) is switched on once for settings that did not know it yet ([withNewApps]);
      * after that the choice stays. Absent in the settings of an older Tep, which read as none known ([fromStored],
      * `TepSpace.settings`); new settings know them all.
      */
@@ -50,6 +50,10 @@ data class TepSettings(
 
     // ---- battery ----
     val batteryThreshold: Int = 20,
+
+    // ---- Memorytrimmert ----
+    /** Challenges per day ("Onthoud dit", a few minutes later "Wat was het?"), spread over the screen time; 0 = none. */
+    val memoryPerDay: Int = 8,
 
     // ---- other ----
     /** SHA-256 hex of the settings PIN; null = no PIN. */
@@ -119,7 +123,7 @@ data class TepSettings(
         )
         private val NEW_MOMENTS = setOf("powerbooster")
 
-        /** Moments Tep got after the app itself: HabitRacer's overtake (Tep 1.10.0). */
+        /** Moments Tep got after the app itself: HabitRacer's overtake (Tep 1.11.0). */
         private val LATER_MOMENTS = setOf("habitracer")
 
         /** The key of [momentsKnown] in the JSON of the settings. */
@@ -129,7 +133,7 @@ data class TepSettings(
 
         /**
          * Settings read back from their JSON [o] and brought up to date ([withNewApps]); null when they do not read.
-         * JSON without [MOMENTS_KNOWN] was written by a Tep before 1.10.0: it knew none of the later moments.
+         * JSON without [MOMENTS_KNOWN] was written by a Tep before 1.11.0: it knew none of the later moments.
          */
         fun fromStored(o: JsonObject): TepSettings? = try {
             stored.decodeFromJsonElement(serializer(), olderMomentsUnknown(o)).withNewApps()
@@ -137,7 +141,7 @@ data class TepSettings(
             null
         }
 
-        /** [o] with an empty [MOMENTS_KNOWN] when it has none (settings of a Tep before 1.10.0). */
+        /** [o] with an empty [MOMENTS_KNOWN] when it has none (settings of a Tep before 1.11.0). */
         fun olderMomentsUnknown(o: JsonObject): JsonObject =
             if (MOMENTS_KNOWN in o) o else JsonObject(o + (MOMENTS_KNOWN to JsonArray(emptyList())))
 

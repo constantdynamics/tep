@@ -3,7 +3,8 @@
 Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals een TRMNL, maar dan donker en
 met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
 **Habit Battle**, **Daily Happy Drawing** en **Power Booster**, met daartussen elke keer een stukje geschiedenis op
-**HistoRoads** (voorheen de Tijdlijn). Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
+**HistoRoads** (voorheen de Tijdlijn). En een paar keer per dag vraagt hij je iets te onthouden voor
+**Memorytrimmert**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
 Android 8.
 
 | | |
@@ -19,6 +20,7 @@ Android 8.
 | ![HistoRoads: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![HistoRoads: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
 | ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
+| ![Memorytrimmert: onthoud dit](docs/screenshots/memoryRemember.png) | ![Memorytrimmert: wat was het?](docs/screenshots/memoryAsk.png) |
 
 ## Wat het doet
 
@@ -34,7 +36,7 @@ Android 8.
       naar rood (5 minuten); in de laatste minuut staat er "begint nu".
   - **HabitRacer**: het circuit van HabitRacer 2.5 in de Grand Prix-stijl. Om en om de race van vandaag (jij
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
-    de week, met het klassement ernaast. Vanaf Tep 1.10.0 (HabitRacer 2.8) staat het circuit in de kleur van je
+    de week, met het klassement ernaast. Vanaf Tep 1.11.0 (HabitRacer 2.8) staat het circuit in de kleur van je
     plek: paars op P1, dan groen, geel en oranje, en rood als je laatste bent; de dag en de week hebben elk hun
     eigen kleur. Onder het circuit hangen de kettingen van je gewoontes met een lopende reeks (hooguit vier): een
     langzaam draaiende ring met een gouden kraal voor elke dag (of week) van je reeks en het aantal in het midden.
@@ -79,7 +81,7 @@ Android 8.
   - een verrassingscheck van Habit Battle, die je meteen met ja of nee beantwoordt;
   - een spookauto van HabitRacer die je inhaalt (gisteren, vorige week, je beste dag of je gemiddelde). Dan komt
     het racescherm met de race van vandaag, één keer per inhaalmoment, tot 20 minuten erna en alleen als hij je dan
-    nog voor is (vanaf Tep 1.10.0). Dit staat aan, ook op een tablet die je al had; uitzetten kan bij
+    nog voor is (vanaf Tep 1.11.0). Dit staat aan, ook op een tablet die je al had; uitzetten kan bij
     Instellingen, HabitRacer;
   - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
     scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*;
@@ -157,6 +159,37 @@ git clone --depth 1 https://github.com/game-icons/icons.git /tmp/game-icons
 python3 tools/game-icons.py /tmp/game-icons [keuzes.json]
 ```
 
+## Memorytrimmert
+
+Een app voor je telefoon die je **kortetermijn- en werkgeheugen** traint, met Tep erbij voor het vasthouden. Het gaat
+niet om dingen blijvend onthouden, maar om hoeveel je even kunt vasthouden en hoe lang.
+
+| | | |
+|---|---|---|
+| ![Memorytrimmert: vandaag](docs/screenshots/memoryToday.png) | ![Memorytrimmert: een ronde cijfers](docs/screenshots/memoryPlay.png) | ![Memorytrimmert: voortgang](docs/screenshots/memoryProgress.png) |
+
+- **Op de telefoon: snel onthouden.** Tien spellen: *Cijfers* (vooruit en achterstevoren), *Blokjes* (Corsi),
+  *Kleuren*, *Letters*, *Op volgorde* (letters en cijfers door elkaar), *Wat is er veranderd?*, *Wat stond waar?*,
+  *Kleur bij vorm* en *Met afleiding* (letters onthouden terwijl je tussendoor sommen controleert). Een ronde is
+  12 keer. Elke dag is er een **uitdaging van de dag**: steeds een ander spel. Daarnaast speel je vrij.
+- **Op Tep: vasthouden.** Een paar keer per dag (standaard 8, verspreid over de schermtijden) toont de tablet
+  *Onthoud dit*. Een paar minuten en schermen later vraagt hij *Wat was het?*. Je antwoordt op de tablet zelf. Na
+  10 minuten vervalt de vraag; dat telt niet mee. Het aantal stel je in op de tablet (tandwiel → Memorytrimmert) of
+  in Tep op zak, met 0 als uit.
+- **Het niveau past zich aan**, per spel: twee keer goed op rij is een stap moeilijker, één fout is een stap
+  makkelijker. Zo zit je steeds rond 70 % goed, waar je het meeste leert. Op Tep worden het aantal dingen en de
+  wachttijd (1 tot 15 minuten) samen langer.
+- **Voortgang** per dag, week, maand en jaar: een geheugenscore (100 is waar je begon) met een stippellijn voor de
+  trend, en per spel je niveau, je beste en een lijntje. Snel onthouden (telefoon) en Vasthouden (Tep) staan los,
+  of samen.
+- **Lessen en tips**: zeven korte lessen over hoe je werkgeheugen werkt (groeperen, herhalen in je hoofd, zien in
+  plaatjes, verbinden, afleiding de baas, en eerlijk: wat training wel en niet doet) en een tip per spel.
+- Alles staat op je telefoon. Met Tep gekoppeld gaan de uitslagen end-to-end versleuteld heen en weer
+  ([protocol §6.6](docs/PROTOCOL.md)).
+
+Koppelen: open Memorytrimmert → tandwiel → *Koppel met Tep* → *Toon QR-code*, en scan die op de tablet (tandwiel →
+*Koppelen met QR-code*). Ontkoppelen wist de gegevens op de server; je uitslagen blijven op je telefoon.
+
 ## Zuinig en zuinig op het scherm
 
 - Donkere achtergrond, nergens puur wit, en een helderheidsschuif (standaard 35 %).
@@ -196,6 +229,9 @@ installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
 Staat er een nieuwere klaar, dan staat bovenin de app een groen knopje met het nieuwe versienummer; tik erop om hem
 te downloaden.
 
+**Memorytrimmert** (geheugentraining voor je telefoon) staat vanaf Tep 1.10.0 in die release als
+`memorytrimmert-x.y.z.apk`. Is er een nieuwe versie, dan zie je dat in de app bij het tandwiel → *Over*.
+
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
 
@@ -211,6 +247,7 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | Habit Battle (vanaf 4.4, alleen via wifi) | Instellingen → *Tep-dashboard* → *Koppelen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Memorytrimmert | Tandwiel → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Power Booster (vanaf 1.1, alleen via wifi thuis) | Instellingen → *Tablet (Tep)* → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
 Power Booster gebruikt geen server: telefoon en tablet praten rechtstreeks met elkaar, alleen als ze op
@@ -234,6 +271,8 @@ Wat Tep van elke app krijgt:
   zijn en laat op een pauzedag de checks weg. Staat er een check open, dan synct Tep elke minuut.
 - **Daily Happy Drawing**: alleen de titel en de tekening van elk moment. Nooit het gesprek, de samenvatting of
   audio.
+- **Memorytrimmert**: alleen de uitslagen van de spellen (welk spel, wanneer, niveau, goed of fout). Tep schrijft
+  zijn eigen uitslagen terug, zodat je ze in de app ziet.
 - **Power Booster**: alleen de dag van vandaag zoals de app hem toont (momenten, voortgang, dagtype), elke
   minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Tep stuurt alleen *Gedaan*,
   *Later*, *Andere optie* en *ongedaan maken* terug.

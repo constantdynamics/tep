@@ -280,6 +280,18 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
             }
             return@Column
         }
+        if (src == SourceId.MEMORYTRIMMERT) {
+            // Not in the rotation: a number of challenges a day, each "Onthoud dit" and minutes later "Wat was het?".
+            Text(
+                if (paired) "Een paar keer per dag iets onthouden en het minuten later teruggeven. Je voortgang zie je in de app."
+                else "Koppel de telefoon-app Memorytrimmert: daar staat bij Instellingen → Koppel met Tep een QR-code.",
+                color = Tep.Dim, fontSize = 13.sp,
+            )
+            LabeledSlider("Uitdagingen per dag", if (s.memoryPerDay == 0) "uit" else "${s.memoryPerDay}", s.memoryPerDay.toFloat(), 0f..16f, 15) { v ->
+                a.update { it.copy(memoryPerDay = Math.round(v)) }
+            }
+            return@Column
+        }
         LabeledSlider("Hoe vaak", WEIGHT_LABELS[s.weight(src)], s.weight(src).toFloat(), 0f..5f, 4) { v -> a.update { it.withWeight(src, v.toInt()) } }
         val screens = Screen.entries.filter { it.source == src }
         if (screens.size > 1) {

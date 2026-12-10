@@ -42,7 +42,7 @@ import nl.constantdynamics.tep.zak.data.Ago
 import nl.constantdynamics.tep.zak.data.ZakState
 
 /** The apps the tablet can show (Tep's own space excluded). */
-val TABLET_APPS = listOf(SourceId.ORBIT, SourceId.HABITRACER, SourceId.HABITBATTLE, SourceId.DHD)
+val TABLET_APPS = listOf(SourceId.ORBIT, SourceId.HABITRACER, SourceId.HABITBATTLE, SourceId.DHD, SourceId.MEMORYTRIMMERT)
 
 /** The phone's own sync line: "Bijgewerkt zojuist", or what went wrong. */
 fun syncLine(st: ZakState, now: Long): String = when {

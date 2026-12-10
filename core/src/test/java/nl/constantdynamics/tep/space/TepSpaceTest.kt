@@ -47,14 +47,14 @@ class TepSpaceTest {
     @Test
     fun `shared settings of Tep 1_9 switch the HabitRacer jump on once, newer ones keep their choice`() {
         val racer = SourceId.HABITRACER
-        // Written by Tep 1.9: no momentsKnown, HabitRacer had no moments yet.
+        // Written by Tep 1.10: no momentsKnown, HabitRacer had no moments yet.
         val written = TepSpace.settingsDoc(TepSettings(momentsOn = setOf("orbit", "habitbattle", "powerbooster")), null, t0)
         val settings = written.getValue("settings").jsonObject
         val old = JsonObject(written + ("settings" to JsonObject(settings - "momentsKnown")))
         val tablet = TepSettings().withNewApps().withMoments(racer, false)
         assertTrue(TepSpace.settings(docs(TepSpace.SETTINGS to old), tablet)!!.momentsFor(racer))
 
-        // Written by Tep 1.10 with the jump switched off: it stays off.
+        // Written by Tep 1.11 with the jump switched off: it stays off.
         val chosen = TepSpace.settingsDoc(tablet, null, t0)
         assertFalse(TepSpace.settings(docs(TepSpace.SETTINGS to chosen), TepSettings().withNewApps())!!.momentsFor(racer))
     }

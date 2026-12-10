@@ -402,6 +402,9 @@ class MainActivity : ComponentActivity() {
                     show = store.host.show,
                     openVoice = if (state.paired(SourceId.ORBIT)) ({ voice = true }) else null,
                     openCheckIn = if (state.paired(SourceId.HABITRACER)) ({ checkIn = true }) else null,
+                    memory = store.memory.memory,
+                    memoryTick = { store.memory.tick() },
+                    memoryAnswer = { store.memory.answer(it) },
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }
