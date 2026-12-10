@@ -1,6 +1,9 @@
 package nl.constantdynamics.tep.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import nl.constantdynamics.tep.domain.parseHm
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
@@ -16,8 +19,15 @@ data class TepSettings(
     val appWeight: Map<String, Int> = DEFAULT_WEIGHTS,
     /** Screens switched off ([Screen.name]). */
     val screensOff: Set<String> = emptySet(),
-    /** Apps whose important moments may jump to the front ([SourceId.id]). */
-    val momentsOn: Set<String> = setOf("orbit", "habitbattle", "powerbooster"),
+    /** Apps whose important moments may jump to the front ([SourceId.id]); HabitRacer's since Tep 1.11.0 (an overtake). */
+    val momentsOn: Set<String> = setOf("orbit", "habitracer", "habitbattle", "powerbooster"),
+    /**
+     * Apps whose moments switch these settings have met ([SourceId.id]). A moment Tep got later than the app itself
+     * (HabitRacer's overtake, Tep 1.11.0) is switched on once for settings that did not know it yet ([withNewApps]);
+     * after that the choice stays. Absent in the settings of an older Tep, which read as none known ([fromStored],
+     * `TepSpace.settings`); new settings know them all.
+     */
+    val momentsKnown: Set<String> = LATER_MOMENTS,
     /** Seconds of the crossfade. */
     val fadeSec: Float = 2.5f,
 
@@ -53,13 +63,18 @@ data class TepSettings(
     fun weight(s: SourceId) = weight(s.id)
     fun weight(key: String) = (appWeight[key] ?: DEFAULT_WEIGHTS[key] ?: 0).coerceIn(0, 5)
 
-    /** Settings saved by an older Tep: apps it did not know yet get their default weight and moments setting. */
+    /**
+     * Settings saved by an older Tep: apps it did not know yet get their default weight and moments setting, and a
+     * moment it did not offer yet for an app it knew ([LATER_MOMENTS]) is switched on once.
+     */
     fun withNewApps(): TepSettings {
         val missing = DEFAULT_WEIGHTS.keys - appWeight.keys
-        if (missing.isEmpty()) return this
+        val laterMoments = LATER_MOMENTS - momentsKnown
+        if (missing.isEmpty() && laterMoments.isEmpty()) return this
         return copy(
             appWeight = appWeight + DEFAULT_WEIGHTS.filterKeys { it in missing },
-            momentsOn = momentsOn + missing.filter { it in NEW_MOMENTS },
+            momentsOn = momentsOn + missing.filter { it in NEW_MOMENTS } + laterMoments,
+            momentsKnown = momentsKnown + LATER_MOMENTS,
         )
     }
     fun screenOn(s: Screen) = s.name !in screensOff
@@ -68,7 +83,8 @@ data class TepSettings(
     fun withWeight(s: SourceId, w: Int) = withWeight(s.id, w)
     fun withWeight(key: String, w: Int) = copy(appWeight = appWeight + (key to w.coerceIn(0, 5)))
     fun withScreen(s: Screen, on: Boolean) = copy(screensOff = if (on) screensOff - s.name else screensOff + s.name)
-    fun withMoments(s: SourceId, on: Boolean) = copy(momentsOn = if (on) momentsOn + s.id else momentsOn - s.id)
+    fun withMoments(s: SourceId, on: Boolean) =
+        copy(momentsOn = if (on) momentsOn + s.id else momentsOn - s.id, momentsKnown = momentsKnown + s.id)
 
     val onMin get() = parseHm(onTime) ?: 9 * 60
     val offMin get() = parseHm(offTime) ?: 17 * 60
@@ -106,6 +122,28 @@ data class TepSettings(
             "powerbooster" to 3, "tijdlijn" to 2,
         )
         private val NEW_MOMENTS = setOf("powerbooster")
+
+        /** Moments Tep got after the app itself: HabitRacer's overtake (Tep 1.11.0). */
+        private val LATER_MOMENTS = setOf("habitracer")
+
+        /** The key of [momentsKnown] in the JSON of the settings. */
+        const val MOMENTS_KNOWN = "momentsKnown"
+
+        private val stored = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+        /**
+         * Settings read back from their JSON [o] and brought up to date ([withNewApps]); null when they do not read.
+         * JSON without [MOMENTS_KNOWN] was written by a Tep before 1.11.0: it knew none of the later moments.
+         */
+        fun fromStored(o: JsonObject): TepSettings? = try {
+            stored.decodeFromJsonElement(serializer(), olderMomentsUnknown(o)).withNewApps()
+        } catch (e: Exception) {
+            null
+        }
+
+        /** [o] with an empty [MOMENTS_KNOWN] when it has none (settings of a Tep before 1.11.0). */
+        fun olderMomentsUnknown(o: JsonObject): JsonObject =
+            if (MOMENTS_KNOWN in o) o else JsonObject(o + (MOMENTS_KNOWN to JsonArray(emptyList())))
 
         fun hashPin(pin: String): String =
             MessageDigest.getInstance("SHA-256").digest("tep-pin:$pin".toByteArray()).joinToString("") { "%02x".format(it) }

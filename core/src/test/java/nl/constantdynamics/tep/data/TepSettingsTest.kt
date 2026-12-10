@@ -24,6 +24,35 @@ class TepSettingsTest {
     }
 
     @Test
+    fun `settings of Tep 1_9 get the jump for a HabitRacer overtake once, a later choice stays`() {
+        val old = TepSettings(momentsOn = setOf("orbit", "habitbattle", "powerbooster"), momentsKnown = emptySet())
+        val now = old.withNewApps()
+        assertTrue(now.momentsFor(nl.constantdynamics.tep.sync.SourceId.HABITRACER))
+        assertEquals(setOf("orbit", "habitbattle", "powerbooster", "habitracer"), now.momentsOn)
+        assertEquals(now, now.withNewApps())
+
+        val off = now.withMoments(nl.constantdynamics.tep.sync.SourceId.HABITRACER, false)
+        assertFalse(off.momentsFor(nl.constantdynamics.tep.sync.SourceId.HABITRACER))
+        assertEquals(off, off.withNewApps())
+        // A switch flipped before the migration ran counts as a choice too.
+        val choseOff = old.withMoments(nl.constantdynamics.tep.sync.SourceId.HABITRACER, false)
+        assertEquals(choseOff, choseOff.withNewApps())
+        // New settings already know it.
+        assertEquals(TepSettings(), TepSettings().withNewApps())
+    }
+
+    @Test
+    fun `a settings file of Tep 1_9 reads with the HabitRacer jump on, one of 1_10 as it was`() {
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        val racer = nl.constantdynamics.tep.sync.SourceId.HABITRACER
+        val off = TepSettings().withMoments(racer, false)
+        val file = json.encodeToJsonElement(TepSettings.serializer(), off) as kotlinx.serialization.json.JsonObject
+        assertEquals(off, TepSettings.fromStored(file))
+        val older = kotlinx.serialization.json.JsonObject(file - TepSettings.MOMENTS_KNOWN)
+        assertTrue(TepSettings.fromStored(older)!!.momentsFor(racer))
+    }
+
+    @Test
     fun `awake inside screen times on weekdays only`() {
         assertTrue(s.awakeAt(LocalDateTime.parse("2026-12-08T09:00"), 0))
         assertTrue(s.awakeAt(LocalDateTime.parse("2026-12-08T16:59"), 0))

@@ -1,5 +1,5 @@
-// Copied from HabitRacer 2.5 (ui/theme/Color.kt, ui/circuit/CircuitPalette.kt, domain/logic/Formatting.kt) so Tep
-// draws HabitRacer in its own Grand Prix look; keep in step with the app.
+// Copied from HabitRacer 2.5 (ui/theme/Color.kt, ui/circuit/CircuitPalette.kt, domain/logic/Formatting.kt), with 2.8's
+// place colours, so Tep draws HabitRacer in its own Grand Prix look; keep in step with the app.
 package nl.constantdynamics.tep.racer
 
 import android.content.Context
@@ -119,6 +119,19 @@ object GrandPrix {
         Color(0xFF5E8A1E),
         Color(0xFF2A7A4C),
     )
+}
+
+/**
+ * The flat ground behind the circuit in the colour of your standing (HabitRacer 2.8, [PlaceColors]): P1 purple, then
+ * green, yellow (an ochre), orange, the last place red. Deep tones on which the circuit's cream edges and cream text
+ * read (cream on the ochre still 4:1); its dark asphalt stands out on each of them.
+ */
+fun PlaceColor.ground(): Color = when (this) {
+    PlaceColor.PURPLE -> Color(0xFF4A2C7A)
+    PlaceColor.GREEN -> Color(0xFF1E6A44)
+    PlaceColor.YELLOW -> Color(0xFF8A6A0C)
+    PlaceColor.ORANGE -> Color(0xFF9A4A14)
+    PlaceColor.RED -> Color(0xFF8A2A20)
 }
 
 /** The Dutch number formats the circuit texts need (HabitRacer's Fmt). */

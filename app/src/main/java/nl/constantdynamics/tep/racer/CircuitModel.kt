@@ -1,4 +1,5 @@
-// Copied from HabitRacer 2.5 (branch ccr-0384ca4d-uixvkw) so Tep draws the same circuit; keep in step with the app.
+// Copied from HabitRacer 2.5 (branch ccr-0384ca4d-uixvkw), with 2.8's overtakes and place colour, so Tep draws the
+// same circuit; keep in step with the app.
 package nl.constantdynamics.tep.racer
 
 import java.time.Instant
@@ -25,11 +26,23 @@ enum class CircuitCarKind {
     AVERAGE_30,
 }
 
+/**
+ * A moment today at which the ghost [kind] gets ahead of you (since 2.8): it has done more than you by then, to one
+ * decimal as the standings compare. In the past it happened; in the future it will, unless you check in before.
+ */
+data class CircuitOvertake(val kind: CircuitCarKind, val at: Instant)
+
 /** Where a car stands relative to you, which picks its colour: red ahead of you, gold you, green behind you. */
 enum class CircuitRelation { AHEAD, YOU, BEHIND }
 
 /** The colour of a done sector, as in F1 timing; [NONE] for a sector that is not driven yet. */
 enum class SectorColor { PURPLE, GREEN, YELLOW, NONE }
+
+/**
+ * The colour of your standing in a circuit view (since 2.8), the ground behind the circuit: [PURPLE] at P1, [RED] at
+ * the last place, the places between spread over [GREEN], [YELLOW] and [ORANGE]. See [PlaceColors].
+ */
+enum class PlaceColor { PURPLE, GREEN, YELLOW, ORANGE, RED }
 
 /** What [CircuitCar.progress] counts: sectors of today's lap (day view) or laps of the week (week view). */
 enum class CircuitUnit { SECTOR, LAP }
@@ -121,8 +134,9 @@ sealed interface CircuitView {
  * The day view: one lap is today. Every habit of today's lap is one sector of equal length; a car's
  * [CircuitCar.progress] is in sectors.
  *
- * @property yesterdayOvertakeAt the earliest moment later today at which "Gisteren" gets ahead of you, given your
- *   progress now; null when it never does today, when it is ahead already, or when there is no such ghost.
+ * @property overtakes every moment today at which a ghost gets ahead of you, earliest first (since 2.8): those that
+ *   happened (from your own check-in times today) and those still to come if you check in nothing more. A ghost that
+ *   passes you again after you got ahead of it is a new one.
  */
 data class CircuitDayView(
     override val today: LocalDate,
@@ -130,7 +144,7 @@ data class CircuitDayView(
     override val cars: List<CircuitCar>,
     override val nextGhostChange: Instant?,
     override val nextChange: Instant,
-    val yesterdayOvertakeAt: Instant?,
+    val overtakes: List<CircuitOvertake> = emptyList(),
 ) : CircuitView {
     override val unit: CircuitUnit get() = CircuitUnit.SECTOR
 
