@@ -177,6 +177,7 @@ fun howTo(src: SourceId): String = when (src) {
     SourceId.HABITBATTLE -> "Open Habit Battle: Instellingen → Tep-dashboard → Koppelen met Tep → Toon QR-code, en scan hem."
     SourceId.DHD -> "Open Daily Happy Drawing: Instellingen → Tep-dashboard → Delen met Tep → Toon QR-code, en scan hem."
     SourceId.POWERBOOSTER -> "Open Power Booster: Instellingen → Tablet (Tep) → Koppel met Tep → Toon QR-code. Staat Power Booster op deze telefoon, scan de code dan met de tablet zelf: tandwiel → Koppelen met QR-code."
+    SourceId.MEMORYTRIMMERT -> "Open Memorytrimmert: tandwiel → Koppel met Tep → Toon QR-code. Staat Memorytrimmert op deze telefoon, scan de code dan met de tablet zelf: tandwiel → Koppelen met QR-code."
     SourceId.TEP -> ""
 }
 

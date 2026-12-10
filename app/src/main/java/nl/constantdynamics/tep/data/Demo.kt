@@ -63,6 +63,8 @@ object Demo {
         SourceId.DHD -> dhd(now.toLocalDate())
         SourceId.POWERBOOSTER -> powerBooster(now)
         SourceId.TEP -> tep()
+        // Memorytrimmert's challenges run in demo mode too; the history simply starts empty.
+        SourceId.MEMORYTRIMMERT -> SourceDocs()
     }
 
     /**

@@ -78,7 +78,8 @@ class Rotation(private val random: Random = Random.Default, private val maxHisto
          */
         fun weights(weight: (String) -> Int, enabled: (Screen) -> Boolean, hasContent: (Screen) -> Boolean): Map<Screen, Double> {
             val out = LinkedHashMap<Screen, Double>()
-            for ((key, screens) in Screen.entries.groupBy { it.weightKey }) {
+            // Moment-only screens (Memorytrimmert) come up by themselves, never in the draw.
+            for ((key, screens) in Screen.entries.filterNot { it.momentOnly }.groupBy { it.weightKey }) {
                 val w = weight(key)
                 if (w <= 0) continue
                 val live = screens.filter { enabled(it) && hasContent(it) }

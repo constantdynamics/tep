@@ -42,6 +42,14 @@ class RotationTest {
     }
 
     @Test
+    fun `Memorytrimmert's screens are never drawn, whatever its weight`() {
+        val w = Rotation.weights({ 5 }, { true }, { true })
+        assertTrue(w.keys.none { it.momentOnly })
+        assertTrue(Screen.MEMORY_REMEMBER.momentOnly && Screen.MEMORY_ASK.momentOnly)
+        assertTrue(Screen.entries.filter { it.source == SourceId.MEMORYTRIMMERT }.all { it.momentOnly })
+    }
+
+    @Test
     fun `weights steer how often a screen comes by`() {
         val r = Rotation(Random(4))
         val w = mapOf(Screen.RACER to 5.0, Screen.BATTLE to 1.0, Screen.DHD to 1.0)

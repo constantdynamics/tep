@@ -116,6 +116,17 @@ fun TabletSettingsScreen(s: TepSettings, shared: Boolean, onBack: () -> Unit, up
             }
         }
 
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Dot(Styles.of(SourceId.MEMORYTRIMMERT).accent)
+                Text(SourceId.MEMORYTRIMMERT.label, color = Tep.Text, fontFamily = TepFonts.Outfit, fontSize = 18.sp, modifier = Modifier.padding(start = 10.dp))
+            }
+            Hint("Niet in de rij: een paar keer per dag \"Onthoud dit\", en minuten later \"Wat was het?\", verspreid over de schermtijd.")
+            LabeledSlider("Uitdagingen per dag", if (s.memoryPerDay == 0) "uit" else "${s.memoryPerDay}", s.memoryPerDay.toFloat(), 0f..16f, 15) { v ->
+                update { it.copy(memoryPerDay = Math.round(v)) }
+            }
+        }
+
         Section("Schermtijden")
         Toggle("Scherm volgens tijden aan en uit", null, s.scheduleOn) { v -> update { it.copy(scheduleOn = v) } }
         if (s.scheduleOn) {

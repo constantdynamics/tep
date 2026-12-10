@@ -25,5 +25,7 @@ class UpdatesTest {
         assertNull(Updates.pickApk(listOf("tijdlijn-1.0.0.apk", "tep-op-zak-1.2.0.apk"), "1.7.0"))
         assertEquals("tep-1.9.0.apk", Updates.pickApk(listOf("historoads-1.2.0.apk", "tep-1.9.0.apk", "tijdlijn-1.2.0.apk"), "1.9.0"))
         assertNull(Updates.pickApk(listOf("historoads-1.2.0.apk", "tijdlijn-1.2.0.apk", "tep-op-zak-1.2.1.apk"), "1.9.0"))
+        assertEquals("tep-1.10.0.apk", Updates.pickApk(listOf("memorytrimmert-1.0.0.apk", "tep-1.10.0.apk"), "1.10.0"))
+        assertNull(Updates.pickApk(listOf("memorytrimmert-1.0.0.apk", "historoads-1.2.0.apk", "tep-op-zak-1.2.2.apk"), "1.10.0"))
     }
 }
