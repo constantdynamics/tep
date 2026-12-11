@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -155,6 +156,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
     val rotation = remember { Rotation() }
     var current by remember { mutableStateOf<Screen?>(null) }
     var turn by remember { mutableIntStateOf(0) }
+    val screenTurns = remember { mutableStateMapOf<Screen, Int>() }
     var kick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var gearUntil by remember { mutableLongStateOf(0L) }
@@ -176,6 +178,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         busy = false
         current = s
         turn++
+        screenTurns[s] = (screenTurns[s] ?: 0) + 1
         kick++
     }
 
@@ -322,7 +325,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
             val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
             Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
                 ScreenContent(
-                    screen, t, state, now, actions, memory, onBusy = { busy = it },
+                    screen, t, screenTurns, state, now, actions, memory, onBusy = { busy = it },
                     // Only the screen that is up may move on (the one fading out may still call this).
                     onDone = { if (t == turn) go(rotation.next(latestWeights)) },
                     onPbActed = { pbUndo = it },
@@ -393,6 +396,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
 private fun ScreenContent(
     screen: Screen?,
     turn: Int,
+    screenTurns: Map<Screen, Int>,
     state: TepState,
     now: LocalDateTime,
     actions: DashboardActions,
@@ -404,6 +408,7 @@ private fun ScreenContent(
     /** The race screen shows the day lap whatever the turn: an overtake brought it to the front. */
     racerDay: Boolean = false,
 ) {
+    val sTurn = screen?.let { screenTurns[it] } ?: 0
     if (screen == Screen.TIJDLIJN) return TijdlijnScreen(turn, onBusy, onDone)
     val docs = screen?.let { state.docsFor(it.source) }
     if (screen == null || docs == null) return Welcome(state)
@@ -418,9 +423,9 @@ private fun ScreenContent(
         Screen.RACER -> RacerScreen(docs, now, turn, day = racerDay)
         Screen.RACER_STOPWATCH -> RacerStopwatchScreen(docs, now)
         Screen.BATTLE -> BattleScreen(docs, now, { m, a -> if (!demo) actions.answerBattle(m, a) }, onBusy)
-        Screen.DHD -> DhdScreen(docs, now, turn, state.imagesRev, actions.imageFile)
-        Screen.WISDOM -> WisdomScreen(docs, turn)
-        Screen.PHOTOS -> PhotoScreen(docs, turn, state.imagesRev, actions.photoFile)
+        Screen.DHD -> DhdScreen(docs, now, sTurn, state.imagesRev, actions.imageFile)
+        Screen.WISDOM -> WisdomScreen(docs, sTurn)
+        Screen.PHOTOS -> PhotoScreen(docs, sTurn, state.imagesRev, actions.photoFile)
         Screen.POWERBOOSTER -> PowerBoosterScreen(
             docs, now,
             PbTaps(
