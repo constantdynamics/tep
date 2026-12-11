@@ -286,6 +286,17 @@ te downloaden.
 **Ffeerder** (levenslessen voor je telefoon) staat vanaf Tep 1.12.0 in die release als `ffeerder-x.y.z.apk`. Een
 nieuwe versie zie je in de app onder *Profiel* → *Over*.
 
+**Vaste links** (vanaf Tep 1.14.1): deze geven altijd de nieuwste versie, handig als bladwijzer op de tablet of je
+telefoon.
+
+| App | Link |
+|---|---|
+| Tep (tablet) | <https://github.com/constantdynamics/tep/releases/latest/download/tep.apk> |
+| Tep op zak | <https://github.com/constantdynamics/tep/releases/latest/download/tep-op-zak.apk> |
+| HistoRoads | <https://github.com/constantdynamics/tep/releases/latest/download/historoads.apk> |
+| Memorytrimmert | <https://github.com/constantdynamics/tep/releases/latest/download/memorytrimmert.apk> |
+| Ffeerder | <https://github.com/constantdynamics/tep/releases/latest/download/ffeerder.apk> |
+
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
 

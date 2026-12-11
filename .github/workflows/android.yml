@@ -185,3 +185,13 @@ jobs:
           gh release upload "v$VERSION" "out/tijdlijn-$TIJDLIJN.apk"
           gh release upload "v$VERSION" "out/memorytrimmert-$TRIMMERT.apk"
           gh release upload "v$VERSION" "out/ffeerder-$FFEERDER.apk"
+          # The same APKs under a fixed name, so one link always gives the newest:
+          # https://github.com/<repo>/releases/latest/download/tep.apk (and tep-op-zak.apk, historoads.apk, ...).
+          # The apps' own update checks look for the names with a version and pass these by.
+          mkdir -p fixed
+          cp "out/tep-$VERSION.apk" fixed/tep.apk
+          cp "out/tep-op-zak-$ZAK.apk" fixed/tep-op-zak.apk
+          cp "out/historoads-$TIJDLIJN.apk" fixed/historoads.apk
+          cp "out/memorytrimmert-$TRIMMERT.apk" fixed/memorytrimmert.apk
+          cp "out/ffeerder-$FFEERDER.apk" fixed/ffeerder.apk
+          for f in fixed/*.apk; do gh release upload "v$VERSION" "$f"; done
