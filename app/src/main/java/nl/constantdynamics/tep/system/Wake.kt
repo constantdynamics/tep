@@ -19,6 +19,7 @@ import java.time.ZoneId
  */
 object Wake {
     private const val REQ = 4711
+    private const val REQ_RELAUNCH = 4712
 
     private fun intent(context: Context): PendingIntent = PendingIntent.getActivity(
         context, REQ,
@@ -27,6 +28,23 @@ object Wake {
             .putExtra(MainActivity.EXTRA_WAKE, true),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    /**
+     * Opens Tep again a moment after it updated itself. An app may not start an activity from the background, but an
+     * alarm-clock alarm may (the same way as the wake-up).
+     */
+    fun relaunch(context: Context) {
+        if (!canSchedule(context)) return
+        val pi = PendingIntent.getActivity(
+            context, REQ_RELAUNCH,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val am = context.getSystemService(AlarmManager::class.java)
+        val ms = System.currentTimeMillis() + 2_000
+        am.setAlarmClock(AlarmManager.AlarmClockInfo(ms, pi), pi)
+    }
 
     fun canSchedule(context: Context): Boolean {
         val am = context.getSystemService(AlarmManager::class.java)
@@ -47,12 +65,13 @@ object Wake {
     }
 }
 
-/** Alarms do not survive a reboot: set the wake-up again. */
+/** Alarms do not survive a reboot or an update: set the wake-up again. After an update Tep installed itself, open Tep. */
 class BootReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val app = context.applicationContext as? nl.constantdynamics.tep.TepApp ?: return
         Wake.schedule(context, app.store.state.value.settings)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && SelfUpdate.justUpdated(context)) Wake.relaunch(context)
     }
 }
 

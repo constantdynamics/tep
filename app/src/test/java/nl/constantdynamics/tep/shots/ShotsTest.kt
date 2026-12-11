@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.flow.flowOf
@@ -11,6 +12,10 @@ import nl.constantdynamics.tep.data.TepSettings
 import nl.constantdynamics.tep.data.TepState
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
+import nl.constantdynamics.tep.system.Done
+import nl.constantdynamics.tep.system.InstallState
+import nl.constantdynamics.tep.system.News
+import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.Dashboard
 import nl.constantdynamics.tep.ui.DashboardActions
 import nl.constantdynamics.tep.ui.TepTheme
@@ -56,7 +61,7 @@ class ShotsTest {
      * The demo dashboard, opened on [screen]. HistoRoads is off (it would load its events), and so are the moments
      * of the other apps: the demo's surprise check would jump to the front.
      */
-    private fun dashboard(screen: Screen) {
+    private fun dashboard(screen: Screen, update: Update? = null, install: InstallState = InstallState.Idle, done: Done? = null) {
         val settings = TepSettings(demo = true, pixelShift = false, momentsOn = setOf(SourceId.POWERBOOSTER.id))
             .withWeight(Screen.TIJDLIJN.weightKey, 0)
         val actions = DashboardActions(
@@ -64,7 +69,7 @@ class ShotsTest {
             imageFile = { null }, photoFile = { null }, openSettings = {}, openUpdate = {}, show = flowOf(screen),
         )
         rule.mainClock.autoAdvance = false
-        rule.setContent { TepTheme { Dashboard(TepState(settings = settings), LocalDateTime.now(), null, null, actions) } }
+        rule.setContent { TepTheme { Dashboard(TepState(settings = settings), LocalDateTime.now(), null, update, actions, install, done) } }
     }
 
     private fun tap(text: String) {
@@ -109,5 +114,30 @@ class ShotsTest {
         rule.mainClock.advanceTimeBy(1500)
         shot("pb-9-volgende-scherm-ongedaan")
         rule.onNodeWithText("Ongedaan maken").assertExists()
+    }
+
+    private val circled = Update(
+        "1.15.1", "tep-1.15.1.apk", "p",
+        listOf(News("Words of Wisdom laat weer steeds een andere tekst zien", true), News("Een duidelijke update-banner", false)),
+    )
+
+    /** A new version with something you circled: the banner bottom right, above the dots and the buttons. */
+    @Test fun updateBanner() {
+        dashboard(Screen.ORBIT_NOW, update = circled)
+        shot("update-1-banner")
+    }
+
+    @Test fun updateDownloading() {
+        dashboard(Screen.BATTLE, update = Update("1.15.0", "tep-1.15.0.apk", "p"), install = InstallState.Downloading(42))
+        shot("update-2-downloaden")
+    }
+
+    /** After the update: a green check by the pen; a tap shows what was done. */
+    @Test fun doneCheck() {
+        dashboard(Screen.ORBIT_NOW, done = Done("1.15.1", listOf("Words of Wisdom laat weer steeds een andere tekst zien")))
+        shot("update-3-vinkje")
+        rule.onNodeWithContentDescription("Je omcirkeling is verwerkt").performClick()
+        rule.mainClock.advanceTimeBy(1000)
+        shot("update-4-vinkje-open")
     }
 }

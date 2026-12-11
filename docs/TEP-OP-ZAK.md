@@ -8,7 +8,8 @@ omcirkelen en naar Claude sturen. Android 8 of nieuwer, staand.
 
 - **Omcirkel**: de tablet maakt een schermafbeelding van wat hij nu laat zien. Daarop omcirkel je met je vinger
   wat je bedoelt, in rood, geel, groen of blauw, met per cirkel een getypte of ingesproken notitie. Met
-  **Stuur naar Claude** gaat het naar je Claude-taak (zie *Claude koppelen*). Antwoordt de tablet niet binnen een
+  **Stuur naar Claude** gaat het naar je Claude-taak (zie *Claude koppelen*), die het doorvoert tot een nieuwe
+  versie op de tablet. Antwoordt de tablet niet binnen een
   minuut, dan zegt Tep op zak dat ("Staat hij aan en heeft hij internet?").
 - **Words of Wisdom**: korte teksten (tot 500 tekens) die de tablet om de beurt groot laat zien. Je kunt ze
   typen, een lijst plakken (elke regel wordt een tekst; je vinkt uit wat niet mee moet) of **uit een foto**
@@ -95,7 +96,8 @@ instellingen en de rest gaan altijd meteen.
 Voor **Omcirkel** heeft Tep op zak een Claude-taak nodig die hij kan wekken:
 
 1. Vraag Claude in je chat om een geplande taak met een **API-trigger** die Tep-feedback verwerkt. Claude geeft
-   je daarna een URL (of alleen de code die met `trig_` begint) en een token.
+   je daarna een URL (of alleen de code die met `trig_` begint) en een token. (De taak *Omcirkelen* bestaat al: die
+   voert je cirkels zelf door tot een nieuwe versie, zie de README, *Omcirkelen: van cirkel tot nieuwe versie*.)
 2. Open in Tep op zak **Claude**, plak de URL en de token, en tik op **Bewaar**. De tablet krijgt ze ook, zodat
    omcirkelen op de tablet dezelfde taak gebruikt.
 3. Tik op **Test**: Claude krijgt dan het bericht "Test vanuit Tep op zak: de koppeling werkt."

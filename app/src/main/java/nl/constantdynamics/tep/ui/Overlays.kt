@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Power
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,12 +82,4 @@ fun Dots(screens: List<Screen>, current: Screen?, accent: Color, onTap: (Screen)
             }
         }
     }
-}
-
-@Composable
-fun UpdateBadge(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Icon(
-        Icons.Rounded.SystemUpdate, contentDescription = "Update beschikbaar", tint = Color(0xFF5C86C9).copy(alpha = 0.7f),
-        modifier = modifier.size(40.dp).clickable(onClick = onClick).padding(8.dp),
-    )
 }

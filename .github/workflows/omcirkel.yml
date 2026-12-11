@@ -1,0 +1,107 @@
+name: Omcirkelen
+
+# A pull request from circling (label "omcirkel", made by the Claude task "Omcirkelen") goes into the default branch by
+# itself as soon as its build is green, and then the release starts. So a fix reaches the tablet without anyone merging:
+# a Claude session itself may not push to the default branch, this robot may, but only when all of this holds:
+#
+#   * the pull request has the label "omcirkel", comes from a branch claude/... in this repository (not a fork) and
+#     goes into the default branch;
+#   * the build (workflow Android, job "build") is green for exactly the commit that is merged;
+#   * it leaves alone what needs the owner's eye: the workflows, Claude's settings (.claude/), the database
+#     (supabase/), the Gradle wrapper and the root build files, and anything about signing in a build file.
+#
+# Anything else gets a comment and waits for the owner. This workflow never checks out or runs code of a pull request.
+# Every run looks at all open pull requests with the label, so a run that is skipped or cancelled loses nothing.
+
+on:
+  workflow_run:
+    workflows: [Android]
+    types: [completed]
+  pull_request:
+    types: [labeled, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  checks: read
+
+concurrency:
+  group: omcirkel
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'omcirkel'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Merge the green pull requests from circling, then release
+        run: |
+          set -euo pipefail
+          DEFAULT=$(gh api "repos/$GH_REPO" --jq .default_branch)
+          merged=0
+
+          # A comment on pull request $1, once per key $2.
+          say() {
+            if ! gh api "repos/$GH_REPO/issues/$1/comments?per_page=100" --jq '.[].body' | grep -qF "omcirkel-robot:$2 "; then
+              gh api "repos/$GH_REPO/issues/$1/comments" -f body="<!-- omcirkel-robot:$2 -->
+          $3" >/dev/null
+            fi
+          }
+
+          for n in $(gh api "repos/$GH_REPO/issues?state=open&labels=omcirkel&per_page=100" --jq '.[] | select(.pull_request) | .number'); do
+            pr=$(gh api "repos/$GH_REPO/pulls/$n")
+            head_repo=$(jq -r '.head.repo.full_name // ""' <<<"$pr")
+            head_ref=$(jq -r .head.ref <<<"$pr")
+            head_sha=$(jq -r .head.sha <<<"$pr")
+            base=$(jq -r .base.ref <<<"$pr")
+            draft=$(jq -r .draft <<<"$pr")
+
+            if [ "$head_repo" != "$GH_REPO" ] || [[ "$head_ref" != claude/* ]] || [ "$base" != "$DEFAULT" ]; then
+              say "$n" scope "Niet automatisch gemerged: alleen een branch \`claude/…\` uit deze repository naar \`$DEFAULT\` gaat vanzelf. Kijk er zelf naar en merge hem als het goed is."
+              continue
+            fi
+
+            files=$(gh api "repos/$GH_REPO/pulls/$n/files?per_page=100" --paginate --jq '.[].filename')
+            blocked=$(grep -E '^(\.github/|\.claude/|supabase/|gradle/|gradlew|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$)' <<<"$files" || true)
+            signing=$(gh api "repos/$GH_REPO/pulls/$n/files?per_page=100" --paginate \
+              --jq '.[] | select(.filename | endswith(".gradle.kts")) | .patch // ""' \
+              | grep -E '^[+-]' | grep -iE 'sign|keystore|keyalias|keypassword|storepassword' || true)
+            if [ -n "$blocked" ] || [ -n "$signing" ]; then
+              what=$(printf '%s\n' "$blocked" | grep -v '^$' | head -5 | sed 's/^/`/; s/$/`/' | paste -sd, - || true)
+              [ -n "$signing" ] && what="${what:+$what, }de ondertekening in een build-bestand"
+              say "$n" "files-$head_sha" "Niet automatisch gemerged: deze PR verandert $what. Dat merget de robot nooit vanzelf. Kijk er zelf naar en merge hem als het goed is."
+              continue
+            fi
+
+            # The build must be green for exactly this commit (latest run of each "build" check).
+            runs=$(gh api "repos/$GH_REPO/commits/$head_sha/check-runs?check_name=build&per_page=100" --jq '[.check_runs[] | {status, conclusion}]')
+            total=$(jq length <<<"$runs")
+            running=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            failed=$(jq '[.[] | select(.status == "completed" and .conclusion != "success")] | length' <<<"$runs")
+            if [ "$total" = 0 ] || [ "$running" != 0 ]; then echo "#$n: the build is still running"; continue; fi
+            if [ "$failed" != 0 ]; then echo "#$n: the build failed; Claude fixes it on the branch"; continue; fi
+
+            if [ "$draft" = true ]; then gh pr ready "$n" -R "$GH_REPO"; fi
+            if out=$(gh api -X PUT "repos/$GH_REPO/pulls/$n/merge" -f merge_method=squash -f sha="$head_sha" 2>&1); then
+              merged=1
+              echo "#$n merged"
+              say "$n" merged "Automatisch gemerged: de build was groen. De release met de nieuwe APK start nu. Over een kwartier of zo staat hij op https://github.com/$GH_REPO/releases/latest/download/tep.apk, en de tablet laat hem vanzelf zien."
+            else
+              echo "#$n: merge failed: $out"
+              say "$n" "merge-$head_sha" "Automatisch mergen lukte niet: $out"
+            fi
+          done
+
+          # A merge with this workflow's own token starts no workflow by itself (GitHub's rule); asking for one does.
+          if [ "$merged" = 1 ]; then
+            gh workflow run android.yml --ref "$DEFAULT" -R "$GH_REPO"
+            echo "Release started on $DEFAULT"
+          fi

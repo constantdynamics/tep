@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,6 +72,8 @@ import nl.constantdynamics.tep.rotation.Rotation
 import nl.constantdynamics.tep.rotation.Screen
 import nl.constantdynamics.tep.sync.SourceId
 import nl.constantdynamics.tep.system.BatteryState
+import nl.constantdynamics.tep.system.Done
+import nl.constantdynamics.tep.system.InstallState
 import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.ui.screens.BattleScreen
 import nl.constantdynamics.tep.ui.screens.DhdScreen
@@ -148,10 +151,22 @@ class DashboardActions(
     val memoryAnswer: (List<String>?) -> Unit = {},
     /** Ffeerder: Bewaar and Niet interessant on Tep, written into its space. */
     val ffeerderWrite: (List<Pair<String, JsonObject>>) -> Unit = {},
+    /** "Gezien" on the card of the check by the pen. */
+    val dismissDone: () -> Unit = {},
 )
 
 @Composable
-fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, update: Update?, actions: DashboardActions) {
+fun Dashboard(
+    state: TepState,
+    now: LocalDateTime,
+    battery: BatteryState?,
+    update: Update?,
+    actions: DashboardActions,
+    /** How far Tep is with fetching and installing [update]. */
+    install: InstallState = InstallState.Idle,
+    /** Something circled that is in the version that runs now: a check by the pen. */
+    done: Done? = null,
+) {
     val settings = state.settings
     val rotation = remember { Rotation() }
     var current by remember { mutableStateOf<Screen?>(null) }
@@ -351,40 +366,48 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                 onTap = { go(rotation.jump(it)) },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
             )
-            Row(Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (update != null) UpdateBadge(actions.openUpdate)
-                val gearVisible = gearUntil > System.currentTimeMillis()
-                LaunchedEffect(gearUntil) {
-                    if (gearUntil > System.currentTimeMillis()) {
-                        delay(gearUntil - System.currentTimeMillis())
-                        gearUntil = 0
-                    }
+            Column(Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 12.dp), horizontalAlignment = Alignment.End) {
+                var doneOpen by remember { mutableStateOf(false) }
+                if (done != null && doneOpen) {
+                    DoneCard(done, onSeen = { doneOpen = false; actions.dismissDone() }, Modifier.padding(bottom = 10.dp))
                 }
-                AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val checkIn = actions.openCheckIn
-                        if (checkIn != null && current?.source == SourceId.HABITRACER) {
-                            Text(
-                                "INCHECKEN",
-                                color = GrandPrix.Ink, fontSize = 26.sp, fontFamily = TepFonts.Bebas, letterSpacing = 1.sp,
-                                modifier = Modifier.padding(end = 16.dp).clip(RoundedCornerShape(10.dp)).background(GrandPrix.Gold)
-                                    .clickable { gearUntil = 0; checkIn() }.padding(horizontal = 22.dp, vertical = 10.dp),
-                            )
+                // A new version: a banner above the row of buttons (so it never covers the dots), until it is installed.
+                if (update != null) UpdateBanner(update, install, actions.openUpdate, Modifier.padding(bottom = 8.dp))
+                Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (done != null) DoneCheck(onClick = { doneOpen = !doneOpen })
+                    val gearVisible = gearUntil > System.currentTimeMillis()
+                    LaunchedEffect(gearUntil) {
+                        if (gearUntil > System.currentTimeMillis()) {
+                            delay(gearUntil - System.currentTimeMillis())
+                            gearUntil = 0
                         }
-                        actions.openVoice?.let { open ->
+                    }
+                    AnimatedVisibility(gearVisible, enter = fadeIn(tween(400)), exit = fadeOut(tween(800))) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val checkIn = actions.openCheckIn
+                            if (checkIn != null && current?.source == SourceId.HABITRACER) {
+                                Text(
+                                    "INCHECKEN",
+                                    color = GrandPrix.Ink, fontSize = 26.sp, fontFamily = TepFonts.Bebas, letterSpacing = 1.sp,
+                                    modifier = Modifier.padding(end = 16.dp).clip(RoundedCornerShape(10.dp)).background(GrandPrix.Gold)
+                                        .clickable { gearUntil = 0; checkIn() }.padding(horizontal = 22.dp, vertical = 10.dp),
+                                )
+                            }
+                            actions.openVoice?.let { open ->
+                                Icon(
+                                    Icons.Rounded.Mic, contentDescription = "Inspreken voor Orbit", tint = Tep.Dim,
+                                    modifier = Modifier.size(56.dp).clickable { gearUntil = 0; open() }.padding(12.dp),
+                                )
+                            }
                             Icon(
-                                Icons.Rounded.Mic, contentDescription = "Inspreken voor Orbit", tint = Tep.Dim,
-                                modifier = Modifier.size(56.dp).clickable { gearUntil = 0; open() }.padding(12.dp),
+                                Icons.Rounded.Edit, contentDescription = "Omcirkel en stuur naar Claude", tint = Tep.Dim,
+                                modifier = Modifier.size(56.dp).clickable { gearUntil = 0; actions.openMark() }.padding(12.dp),
+                            )
+                            Icon(
+                                Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
+                                modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
                             )
                         }
-                        Icon(
-                            Icons.Rounded.Edit, contentDescription = "Omcirkel en stuur naar Claude", tint = Tep.Dim,
-                            modifier = Modifier.size(56.dp).clickable { gearUntil = 0; actions.openMark() }.padding(12.dp),
-                        )
-                        Icon(
-                            Icons.Rounded.Settings, contentDescription = "Instellingen", tint = Tep.Dim,
-                            modifier = Modifier.size(56.dp).clickable { actions.openSettings() }.padding(12.dp),
-                        )
                     }
                 }
             }

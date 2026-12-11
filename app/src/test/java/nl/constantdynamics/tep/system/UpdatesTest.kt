@@ -34,4 +34,29 @@ class UpdatesTest {
             Updates.pickApk(listOf("historoads-1.2.0.apk", "memorytrimmert-1.0.0.apk", "tep-op-zak-1.2.2.apk", "tep-1.11.0.apk", "tijdlijn-1.2.0.apk"), "1.11.0"),
         )
     }
+
+    @Test
+    fun `what is new comes from the lines under Nieuw, circled ones marked`() {
+        val body = """
+            Nieuw in Tep 1.15.1:
+            - Words of Wisdom laat weer steeds een andere tekst zien (omcirkeld)
+            - Een duidelijke update-banner
+            -  
+
+            Installeer tep-1.15.1.apk op de tablet. Nieuw: dit hoort er niet bij.
+            - ook dit niet
+        """.trimIndent().replace("\n", "\r\n")
+        assertEquals(
+            listOf(News("Words of Wisdom laat weer steeds een andere tekst zien", true), News("Een duidelijke update-banner", false)),
+            Updates.news(body),
+        )
+        assertTrue(Update("1.15.1", "x.apk", "p", Updates.news(body)).circled)
+    }
+
+    @Test
+    fun `no Nieuw section, nothing new`() {
+        assertEquals(emptyList<News>(), Updates.news("Installeer tep-1.14.0.apk op de tablet."))
+        assertEquals(emptyList<News>(), Updates.news(""))
+        assertFalse(Update("1.14.0", "x.apk", "p").circled)
+    }
 }

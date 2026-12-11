@@ -203,7 +203,7 @@ fun MarkEditor(
             }
             when (sendState) {
                 SendState.Sent -> {
-                    Text("Verstuurd. Claude bekijkt het en vraagt je in de chat per kleur wat je bedoelt.", color = Tep.Green, fontSize = 14.sp)
+                    Text("Verstuurd. Claude voert het door en maakt zo nodig een nieuwe versie; die verschijnt dan rechtsonder op de tablet. Alleen als iets echt onduidelijk is, vraagt Claude het je eerst in de chat.", color = Tep.Green, fontSize = 14.sp)
                     TextButton(onClick = onClose) { Text("Klaar", color = Tep.Text) }
                 }
                 is SendState.Failed -> Text(sendState.message, color = Tep.Red, fontSize = 14.sp)
