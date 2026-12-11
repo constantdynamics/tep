@@ -4,7 +4,8 @@
 #
 #   tools/wacht-op-release.sh <versie> [<pr-nummer>]
 #
-# Exit codes: 0 the release is there (prints the links) · 1 not yet, run it again · 2 the build of the pull request
+# Exit codes: 0 the release is there with tep.apk, the fixed name that is uploaded last (prints the links) · 1 not
+# yet, run it again · 2 the build of the pull request
 # failed · 3 the pull request was closed without a merge · 4 the robot (.github/workflows/omcirkel.yml) did not merge
 # it, see its comment · 5 the release run on the default branch failed.
 # Only `gh api` (REST) is used, nothing else.
@@ -16,7 +17,7 @@ PR=${2:-}
 end=$((SECONDS + 540))
 
 while :; do
-  if gh api "repos/$REPO/releases/tags/v$V" --jq '.assets[].name' 2>/dev/null | grep -qxF -e tep.apk -e "tep-$V.apk"; then
+  if gh api "repos/$REPO/releases/tags/v$V" --jq '.assets[].name' 2>/dev/null | grep -qx tep.apk; then
     echo "KLAAR: Tep $V is uitgebracht."
     echo "Tablet:  https://github.com/$REPO/releases/latest/download/tep.apk"
     echo "Release: https://github.com/$REPO/releases/tag/v$V"
