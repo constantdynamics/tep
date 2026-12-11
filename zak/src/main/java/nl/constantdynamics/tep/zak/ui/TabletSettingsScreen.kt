@@ -108,7 +108,7 @@ fun TabletSettingsScreen(s: TepSettings, shared: Boolean, onBack: () -> Unit, up
                             when (w.source) {
                                 SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
                                 SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
-                                else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
+                                else -> "Moment als banner linksboven, van vlak ervoor tot je het afvinkt"
                             },
                             null, s.momentsFor(w.source),
                         ) { v -> update { it.withMoments(w.source, v) } }

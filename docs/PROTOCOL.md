@@ -476,7 +476,8 @@ Verzoek (`req`), de dag zoals de telefoon hem toont, met alle teksten al in het 
 - `kind`: `coffee`, `water`, `tea`, `movement` of `walk`. `icon`: een Phosphor-naam. `status`: `open`, `done`,
   `skipped` of `missed`. Tijden zijn lokale datum-tijden zonder zone.
 - `lead`: zoveel minuten vóór een moment telt het als "nu"; `grace`: zoveel minuten erna schuift een gemist
-  moment op. Tep zet een moment in die periode naar voren (tot het is afgevinkt).
+  moment op. Tep toont een moment in die periode als banner linksboven (tot het is afgevinkt); vóór 1.13.0
+  sprong het scherm ernaartoe.
 - `choices` staan alleen bij de eerstvolgende open momenten.
 
 Antwoord (`res`), wat er op de tablet is aangetikt en wat de telefoon nog niet heeft bevestigd:

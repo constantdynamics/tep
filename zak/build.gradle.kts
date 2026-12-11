@@ -9,7 +9,7 @@ plugins {
 
 // Tep op zak: the phone companion of Tep (PROTOCOL.md §6.5). Same version scheme as the tablet app: the version
 // code follows from the name (1.2.3 → 10203), so every release installs over the previous one.
-val zakVersionName = "1.2.3"
+val zakVersionName = "1.2.4"
 val zakVersionCode = zakVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets), like the tablet app.

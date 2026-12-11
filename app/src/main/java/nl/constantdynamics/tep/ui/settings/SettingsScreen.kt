@@ -317,7 +317,7 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
                     SourceId.ORBIT -> "Afspraak of taak over 10 min naar voren"
                     SourceId.HABITRACER -> "Racescherm naar voren als een spookauto je inhaalt"
                     SourceId.HABITBATTLE -> "Verrassingscheck naar voren"
-                    else -> "Moment naar voren, van vlak ervoor tot je het afvinkt"
+                    else -> "Moment als banner linksboven, van vlak ervoor tot je het afvinkt"
                 },
                 null, s.momentsFor(src),
             ) { v -> a.update { it.withMoments(src, v) } }

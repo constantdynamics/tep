@@ -9,7 +9,7 @@ plugins {
 
 // Version: one source of truth. The version code follows from it (1.2.3 → 10203), so every release installs
 // over the previous one and the in-app update check can compare versions.
-val tepVersionName = "1.12.1"
+val tepVersionName = "1.13.0"
 val tepVersionCode = tepVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets).
@@ -69,6 +69,7 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
     packaging {
         resources {
@@ -103,4 +104,21 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation(composeBom)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation(composeBom)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Screenshots of the dashboard (./gradlew :app:testDebugUnitTest -Pshots): Robolectric draws them on the JVM into
+// build/shots. Without -Pshots they are skipped, so the normal test run downloads no Android images.
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("shots")) {
+        systemProperty("tep.shots", layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        maxHeapSize = "3g"
+    } else {
+        exclude("**/shots/**")
+    }
 }
