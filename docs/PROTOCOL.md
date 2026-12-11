@@ -322,7 +322,7 @@ ruimte bewaart alleen wat je ermee deed. De vormen staan in `lessen/…/logic/Re
 
 | coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
 |---|---|---|---|
-| `profile` | `"me"` | `categories` (lijst van 1–10; leeg is alles), `notifyOn`, `notifyTime` (`UU:MM`) | telefoon |
+| `profile` | `"me"` | `categories` (ids van categorieën; leeg is alles), `notifyOn`, `notifyTime` (`UU:MM`), `offered` (vanaf 1.1: de categorieën die je hebt kunnen kiezen; ontbreekt het, dan 1–10) | telefoon |
 | `tips` | het nummer van de tip (`"42"`) | `saved` (ISO-tijd of `null`), `feedback: "relevant"\|"irrelevant"\|null` (duim omhoog of *niet interessant*), `feedbackAt` (ISO-tijd of `null`), `via: "phone"\|"tep"` | beide |
 | `actions` | `act-…` | `tipId`, `note` (of `null`), `createdAt`, `completed`, `completedAt` (of `null`) | telefoon |
 | `days` | `JJJJ-MM-DD` (de lokale datum) | `date`, `tipId` (de tip van de dag), `more` (de extra tips van die dag, *Nog een tip*) | telefoon |
@@ -338,6 +338,9 @@ ruimte bewaart alleen wat je ermee deed. De vormen staan in `lessen/…/logic/Re
 - **Op Tep** toont het Ffeerder-scherm de eerste keer op een dag de tip van de dag van de telefoon (`days`), en daarna
   elke keer een andere tip uit je categorieën, gewogen naar wat Ffeerder geleerd heeft. Tep schrijft alleen `tips`
   (met `via: "tep"`).
+- **Nieuwe categorieën** (zoals *Ouders & zorg* in 1.1) komen niet vanzelf bij je onderwerpen: de telefoon vraagt
+  het één keer (*Nieuw onderwerp*) en zet het id daarna in `offered`. Wie *alles* koos (`categories` leeg), krijgt
+  ze meteen.
 - Ontkoppelen op de telefoon wist de ruimte op de server; alles blijft op de telefoon, en bij opnieuw koppelen gaat
   het mee naar de nieuwe ruimte.
 - De Claude-sleutel (optioneel, voor *Vraag Claude hoe dit voor jou werkt*) staat nooit in de ruimte: alleen

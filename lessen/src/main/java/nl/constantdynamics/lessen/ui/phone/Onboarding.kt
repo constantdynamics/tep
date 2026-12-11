@@ -59,7 +59,7 @@ fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
 
     fun finish() {
         val all = model.catalog.categories.map { it.id }
-        actions.setProfile(Profile(categories = all.filter { it in chosen }, notifyOn = notifyOn, notifyTime = time))
+        actions.setProfile(Profile(categories = all.filter { it in chosen }, notifyOn = notifyOn, notifyTime = time, offered = all))
         if (notifyOn) actions.allowNotifications()
     }
 

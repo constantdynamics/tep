@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,9 @@ import nl.constantdynamics.lessen.logic.Feedback
 import nl.constantdynamics.lessen.logic.Taste
 import nl.constantdynamics.lessen.logic.Tip
 import nl.constantdynamics.lessen.ui.Body
+import nl.constantdynamics.lessen.logic.Category
 import nl.constantdynamics.lessen.ui.Card
+import nl.constantdynamics.lessen.ui.CategoryBadge
 import nl.constantdynamics.lessen.ui.IconPill
 import nl.constantdynamics.lessen.ui.Kicker
 import nl.constantdynamics.lessen.ui.Les
@@ -65,6 +68,14 @@ fun TodayScreen(model: PhoneModel, actions: PhoneActions, askClaude: (Int) -> Un
         Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp)) {
             Title("Ffeerder", size = 26.sp)
             Body(model.today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("nl"))).replaceFirstChar { it.uppercase() }, size = 15.sp)
+        }
+
+        // A category that came with an update: offered once, above the tip.
+        model.book.profile?.let { p ->
+            p.notOffered(model.catalog).firstOrNull()?.let { fresh ->
+                NewSubject(fresh) { take -> actions.setProfile(p.answer(model.catalog, fresh.id, take)) }
+                Spacer(Modifier.height(14.dp))
+            }
         }
 
         if (current == null) {
@@ -177,6 +188,26 @@ private fun LearnedNote(tip: Tip, model: PhoneModel, actions: PhoneActions) {
         )
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill("Ongedaan maken", { actions.feedback(tip.id, null) }, size = 14.sp)
+        }
+    }
+}
+
+/** "Nieuw onderwerp": a category that came with an update, with Ja and Nee. */
+@Composable
+private fun NewSubject(cat: Category, onAnswer: (Boolean) -> Unit) {
+    val col = Les.color(cat)
+    Card {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CategoryBadge(cat, 36.dp)
+            Column(Modifier.padding(start = 12.dp)) {
+                Kicker("Nieuw onderwerp", color = col)
+                Text(cat.name, color = Les.Text, fontSize = 18.sp, fontFamily = Les.Font, fontWeight = FontWeight.Medium)
+            }
+        }
+        Body("Wil je hier ook tips over krijgen? Je kunt het later altijd aanpassen in je profiel.", size = 15.sp, modifier = Modifier.padding(top = 10.dp))
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill("Ja, graag", { onAnswer(true) }, primary = true, size = 15.sp)
+            Pill("Nee, dank je", { onAnswer(false) }, size = 15.sp)
         }
     }
 }
