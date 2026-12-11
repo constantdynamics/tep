@@ -61,6 +61,7 @@ import nl.constantdynamics.tep.domain.OrbitPlus
 import nl.constantdynamics.tep.racer.GrandPrix
 import nl.constantdynamics.tep.domain.PowerBooster
 import nl.constantdynamics.tep.ui.screens.PbTaps
+import nl.constantdynamics.tep.ui.screens.PbUndo
 import nl.constantdynamics.tep.ui.screens.PowerBoosterBanner
 import nl.constantdynamics.tep.ui.screens.PowerBoosterScreen
 import nl.constantdynamics.tep.racer.RacerCircuit
@@ -171,6 +172,8 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
 
     fun go(s: Screen?) {
         if (s == null) return
+        // A screen that held the rotation (an open sheet, a touch) lets go when another one comes up.
+        busy = false
         current = s
         turn++
         kick++
@@ -196,6 +199,15 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         if (busy || memHold) return@LaunchedEffect
         delay(settings.intervalSec.coerceAtLeast(10) * 1000L)
         go(rotation.next(latestWeights))
+    }
+
+    // What was just ticked off for Power Booster: ten seconds to undo it, top left.
+    var pbUndo by remember { mutableStateOf<PbUndo?>(null) }
+    LaunchedEffect(pbUndo) {
+        if (pbUndo != null) {
+            delay(10_000)
+            pbUndo = null
+        }
     }
 
     // Important moments jump to the front, once each. HabitRacer: a ghost that passes you brings the race screen with
@@ -310,12 +322,16 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
             val fadeMs = (settings.fadeSec * 1000).toInt().coerceIn(300, 5000)
             Crossfade(targetState = current to turn, animationSpec = tween(fadeMs), label = "screen") { (screen, t) ->
                 ScreenContent(
-                    screen, t, state, now, actions, memory, onBusy = { busy = it }, onDone = { go(rotation.next(latestWeights)) },
+                    screen, t, state, now, actions, memory, onBusy = { busy = it },
+                    // Only the screen that is up may move on (the one fading out may still call this).
+                    onDone = { if (t == turn) go(rotation.next(latestWeights)) },
+                    onPbActed = { pbUndo = it },
                     racerDay = t == racerDayTurn,
                 )
             }
             // Power Booster: the moment at hand as a small banner top left, over every screen but its own (that one has
             // the buttons already). The rotation goes on; a tap on the banner opens Gedaan, Later and Andere optie.
+            // After Gedaan or Andere optie (here or on the Power Booster screen) the same place offers to undo it.
             val pbDemo = !state.paired(SourceId.POWERBOOSTER)
             PowerBoosterBanner(
                 pbAtHand(state, now)?.takeIf { current != Screen.POWERBOOSTER }, now,
@@ -323,6 +339,7 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                     action = { type, id, minutes, choice -> if (!pbDemo) actions.pbAction(type, id, minutes, choice) },
                     undo = { if (!pbDemo) actions.pbUndo(it) },
                 ),
+                pbUndo, { pbUndo = it },
                 Modifier.align(Alignment.TopStart).padding(start = 32.dp, top = 22.dp),
             )
             BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
@@ -382,6 +399,8 @@ private fun ScreenContent(
     memory: TepMemory,
     onBusy: (Boolean) -> Unit,
     onDone: () -> Unit,
+    /** Power Booster: something was tapped there; the dashboard moves on and offers the undo top left. */
+    onPbActed: (PbUndo?) -> Unit = {},
     /** The race screen shows the day lap whatever the turn: an overtake brought it to the front. */
     racerDay: Boolean = false,
 ) {
@@ -410,6 +429,10 @@ private fun ScreenContent(
                 wake = { if (!demo) actions.pbWake(it) },
             ),
             onBusy,
+            onActed = { undo ->
+                if (undo != null) onPbActed(undo)
+                onDone()
+            },
         )
         Screen.TIJDLIJN -> TijdlijnScreen(turn, onBusy, onDone)
         Screen.FFEERDER -> FfeerderTepScreen(docs, turn, now.toLocalDate(), { if (!demo) actions.ffeerderWrite(it) }, onBusy, onDone)

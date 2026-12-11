@@ -43,23 +43,27 @@ import nl.constantdynamics.tep.ui.OrbitIcons
 import nl.constantdynamics.tep.ui.Styles
 import java.time.LocalDateTime
 
+/** Something ticked off on Tep that can still be undone: the moment's id and what was done ("Schouders los"). */
+data class PbUndo(val momentId: String, val title: String)
+
 /**
  * A Power Booster moment at hand, as a small banner top left over whatever screen is up: the rotation goes on.
- * A tap opens Gedaan, Later and Andere optie below it (Later and Andere optie show their choices in the same place);
- * after Gedaan or another option it offers to undo for ten seconds. Left open, it folds back after half a minute.
+ * A tap opens Gedaan, Later and Andere optie below it (Later and Andere optie show their choices in the same place).
+ * Left open, it folds back after half a minute. In the same place, [undo] offers to undo what was just ticked off,
+ * here or on the Power Booster screen; [onUndo] changes it (null when it is gone).
  */
 @Composable
-fun PowerBoosterBanner(moment: PowerBooster.Moment?, now: LocalDateTime, taps: PbTaps, modifier: Modifier = Modifier) {
+fun PowerBoosterBanner(
+    moment: PowerBooster.Moment?,
+    now: LocalDateTime,
+    taps: PbTaps,
+    undo: PbUndo?,
+    onUndo: (PbUndo?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val style = Styles.PowerBooster
     var open by remember(moment?.id) { mutableStateOf(false) }
     var panel by remember(moment?.id) { mutableStateOf(BannerPanel.BUTTONS) }
-    var undo by remember { mutableStateOf<Pair<String, String>?>(null) }
-    LaunchedEffect(undo) {
-        if (undo != null) {
-            delay(10_000)
-            undo = null
-        }
-    }
     LaunchedEffect(open, panel) {
         if (open) {
             delay(30_000)
@@ -73,9 +77,8 @@ fun PowerBoosterBanner(moment: PowerBooster.Moment?, now: LocalDateTime, taps: P
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val u = undo
-        if (u != null) {
-            UndoPill(u.second) { taps.undo(u.first); undo = null }
+        if (undo != null) {
+            UndoPill(undo.title) { taps.undo(undo.momentId); onUndo(null) }
         } else if (moment != null) {
             val m = moment
             MomentPill(m, now, open) { if (open) close() else open = true }
@@ -89,7 +92,7 @@ fun PowerBoosterBanner(moment: PowerBooster.Moment?, now: LocalDateTime, taps: P
                     BannerPanel.BUTTONS -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BannerButton("Gedaan", "check", filled = true) {
                             taps.action("done", m.id, 0, null)
-                            undo = m.id to m.title
+                            onUndo(PbUndo(m.id, m.title))
                             close()
                         }
                         BannerButton("Later", "clock") { panel = BannerPanel.LATER }
@@ -110,7 +113,7 @@ fun PowerBoosterBanner(moment: PowerBooster.Moment?, now: LocalDateTime, taps: P
                                 Modifier.fillMaxWidth().widthIn(max = 560.dp).heightIn(min = 60.dp).clip(RoundedCornerShape(16.dp)).background(style.bg)
                                     .clickable {
                                         taps.action("choose", m.id, 0, c.id)
-                                        undo = m.id to c.title
+                                        onUndo(PbUndo(m.id, c.title))
                                         close()
                                     }
                                     .padding(horizontal = 18.dp, vertical = 10.dp),

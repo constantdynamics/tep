@@ -73,26 +73,32 @@ class PbTaps(
     val wake: (java.time.LocalTime) -> Unit = {},
 )
 
+/** What was just tapped, shown with a tick for [ACTED_MS] before the dashboard moves on. */
+private data class Acted(val title: String, val line: String, val undo: PbUndo?)
+
+/** How long the tick stays after Gedaan, Later or Andere optie (Tep 1.14.0). */
+internal const val ACTED_MS = 2_000L
+
 /**
  * Power Booster: the next moment big, with Gedaan, Later and Andere optie; on the right how far the day is and
  * what comes next. It takes its turn like any screen; a moment at hand shows on the others as a small banner
- * ([PowerBoosterBanner]).
+ * ([PowerBoosterBanner]). After Gedaan, Later or Andere optie it shows a tick for two seconds and then calls
+ * [onActed], with what can still be undone (nothing after Later): the dashboard moves on and offers the undo there.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBusy: (Boolean) -> Unit) {
+fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBusy: (Boolean) -> Unit, onActed: (PbUndo?) -> Unit = {}) {
     val style = Styles.PowerBooster
     val view = PowerBooster.view(docs)
     if (view == null) return EmptyFocus(style, "Power Booster", "Open Power Booster op je telefoon om je dag hier te zien.")
 
     var sheet by remember { mutableStateOf<Sheet?>(null) }
-    var undo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var acted by remember { mutableStateOf<Acted?>(null) }
     LaunchedEffect(sheet) { onBusy(sheet != null) }
-    LaunchedEffect(undo) {
-        if (undo != null) {
-            delay(10_000)
-            undo = null
-        }
+    LaunchedEffect(acted) {
+        val a = acted ?: return@LaunchedEffect
+        delay(ACTED_MS)
+        onActed(a.undo)
     }
 
     val focus = view.focus(now)
@@ -107,7 +113,10 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
                 // Steps only where they fit with the buttons below them (the Tab P11 has room; a small tablet not).
                 val roomy = maxHeight >= 620.dp
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                    if (focus == null) {
+                    val a = acted
+                    if (a != null) {
+                        ActedTick(a, big = roomy)
+                    } else if (focus == null) {
                         Big("Klaar voor vandaag", style.text, size = 60.sp)
                         Small(
                             if (view.doneCount > 0) "Alles wat gepland stond is gedaan. Mooi zo." else "Er staat vandaag niets meer gepland.",
@@ -119,9 +128,9 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             PbButton("Gedaan", filled = true, icon = "check") {
                                 taps.action("done", focus.id, 0, null)
-                                undo = focus.id to focus.title
+                                acted = Acted(focus.title, "Afgevinkt", PbUndo(focus.id, focus.title))
                             }
-                            PbButton("Later", icon = "clock") { sheet = Sheet.Later(focus.id) }
+                            PbButton("Later", icon = "clock") { sheet = Sheet.Later(focus.id, focus.title) }
                             if (focus.choices.isNotEmpty()) PbButton("Andere optie", icon = "arrows-clockwise") { sheet = Sheet.Options(focus.id, focus.choices) }
                         }
                     }
@@ -143,35 +152,22 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
             }
         }
 
-        undo?.let { (id, title) ->
-            Row(
-                Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 44.dp)
-                    .background(style.card, RoundedCornerShape(28.dp)).padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(OrbitIcons.get("check"), null, tint = style.good, modifier = Modifier.size(22.dp))
-                Text("  $title afgevinkt", color = style.text, fontFamily = Outfit, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 520.dp))
-                Text(
-                    "Ongedaan maken", color = style.accent, fontFamily = Outfit, fontWeight = FontWeight.Medium, fontSize = 20.sp,
-                    modifier = Modifier.padding(start = 12.dp).clip(RoundedCornerShape(20.dp)).clickable { taps.undo(id); undo = null }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
-        }
-
         when (val s = sheet) {
             is Sheet.Later -> Picker("Hoeveel later?", onDismiss = { sheet = null }) {
                 listOf(15 to "15 minuten", 30 to "30 minuten", 60 to "1 uur").forEach { (min, label) ->
-                    PickRow(label, "clock") { taps.action("later", s.momentId, min, null); sheet = null }
+                    PickRow(label, "clock") {
+                        taps.action("later", s.momentId, min, null)
+                        sheet = null
+                        acted = Acted(s.title, "Later · $label", null)
+                    }
                 }
             }
             is Sheet.Options -> Picker("Liever iets anders?", onDismiss = { sheet = null }) {
                 s.choices.forEach { c ->
                     PickRow(c.title, c.icon, c.sub) {
                         taps.action("choose", s.momentId, 0, c.id)
-                        undo = s.momentId to c.title
                         sheet = null
+                        acted = Acted(c.title, "Gekozen en afgevinkt", PbUndo(s.momentId, c.title))
                     }
                 }
             }
@@ -218,9 +214,25 @@ private fun WakeChip(wake: LocalDateTime, pending: Boolean, onClick: () -> Unit)
 }
 
 private sealed interface Sheet {
-    data class Later(val momentId: String) : Sheet
+    data class Later(val momentId: String, val title: String) : Sheet
     data class Options(val momentId: String, val choices: List<TabletChoice>) : Sheet
     data object Wake : Sheet
+}
+
+/** The tick after a tap: a green check, what it was about and what happened ("Afgevinkt", "Later · 15 minuten"). */
+@Composable
+private fun ActedTick(a: Acted, big: Boolean) {
+    val style = Styles.PowerBooster
+    val tile = if (big) 96.dp else 80.dp
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(tile).background(style.good.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(OrbitIcons.get("check"), null, tint = style.good, modifier = Modifier.size(tile * 0.54f))
+        }
+        Column(Modifier.padding(start = 28.dp)) {
+            OText(a.title, style.text, if (big) 58.sp else 46.sp, FontWeight.Medium, maxLines = 2)
+            OText(a.line, style.good, 26.sp, FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
 }
 
 @Composable

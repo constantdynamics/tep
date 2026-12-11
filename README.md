@@ -99,6 +99,11 @@ Android 8.
   zover is. Tik op de banner en eronder komen **Gedaan**, **Later** en **Andere optie**. *Later* en *Andere optie*
   tonen hun keuzes op dezelfde plek; na *Gedaan* kun je het tien seconden ongedaan maken. Tik je niets, dan klapt
   hij na een halve minuut weer in. Op het Power Booster-scherm zelf staat geen banner, daar staan de knoppen al.
+
+  Tik je op het Power Booster-scherm **Gedaan**, **Later** of **Andere optie**, dan staat er twee seconden een groen
+  vinkje en gaat Tep door naar het volgende scherm; *Ongedaan maken* staat dan tien seconden linksboven, op de plek
+  van de banner (vanaf Tep 1.14.0). Je telefoon neemt een tik binnen een paar seconden over zolang zijn scherm aan
+  staat, en de herinnering daar verdwijnt vanzelf (vanaf Power Booster 1.4.0, zie hieronder).
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Inchecken voor HabitRacer** (vanaf HabitRacer 2.7): tik op een HabitRacer-scherm en kies *Inchecken*. Per
@@ -327,8 +332,9 @@ Wat Tep van elke app krijgt:
   tip van elke dag). De tips zelf zitten in beide apps. Tep schrijft alleen bewaren en *niet interessant* terug
   (`via: "tep"`). Je Claude-sleutel gaat nooit mee.
 - **Power Booster**: alleen de dag van vandaag zoals de app hem toont (momenten, voortgang, dagtype), elke
-  minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Tep stuurt alleen *Gedaan*,
-  *Later*, *Andere optie* en *ongedaan maken* terug.
+  minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Zolang er een moment "nu" is, vraagt
+  de telefoon (vanaf Power Booster 1.4.0) elke 10 seconden met het scherm aan en elke minuut met het scherm uit of
+  er iets is aangetikt. Tep stuurt alleen *Gedaan*, *Later*, *Andere optie*, *ongedaan maken* en de wektijd terug.
 
 ## Voor ontwikkelaars
 

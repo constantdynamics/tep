@@ -39,6 +39,11 @@ class ShotsTest {
     private fun shot(name: String) {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(3000)
+        shotNow(name)
+    }
+
+    /** As it is now, without letting the clock run first. */
+    private fun shotNow(name: String) {
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -90,5 +95,19 @@ class ShotsTest {
     @Test fun noBannerOnItsOwnScreen() {
         dashboard(Screen.POWERBOOSTER)
         shot("pb-7-powerbooster-zonder-banner")
+    }
+
+    /** Gedaan on the Power Booster screen: a tick for two seconds, then the next screen with the undo top left. */
+    @Test fun doneMovesOn() {
+        dashboard(Screen.POWERBOOSTER)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(3000)
+        rule.onNodeWithText("Gedaan").performClick()
+        rule.mainClock.advanceTimeBy(1000)
+        rule.onNodeWithText("Afgevinkt").assertExists()
+        shotNow("pb-8-gedaan-vinkje")
+        rule.mainClock.advanceTimeBy(1500)
+        shot("pb-9-volgende-scherm-ongedaan")
+        rule.onNodeWithText("Ongedaan maken").assertExists()
     }
 }
