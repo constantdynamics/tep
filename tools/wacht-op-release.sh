@@ -5,9 +5,9 @@
 #   tools/wacht-op-release.sh <versie> [<pr-nummer>]
 #
 # Exit codes: 0 the release is there with tep.apk, the fixed name that is uploaded last (prints the links) · 1 not
-# yet, run it again · 2 the build of the pull request
-# failed · 3 the pull request was closed without a merge · 4 the robot (.github/workflows/omcirkel.yml) did not merge
-# it, see its comment · 5 the release run on the default branch failed.
+# yet, run it again · 2 the build of the pull request failed · 3 the pull request was closed without a merge · 4 the
+# robot (.github/workflows/omcirkel.yml) did not merge it, see its comment · 5 the release run on the default branch
+# failed.
 # Only `gh api` (REST) is used, nothing else.
 set -uo pipefail
 
