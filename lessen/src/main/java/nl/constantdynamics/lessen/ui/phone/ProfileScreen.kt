@@ -50,7 +50,7 @@ import nl.constantdynamics.lessen.ui.Pill
 import nl.constantdynamics.lessen.ui.Section
 import nl.constantdynamics.lessen.ui.Title
 
-/** What you read and kept, what Ffeerder learned, and the settings: categories, reminder, look, Tep, Claude. */
+/** What you read and kept, what Ffeerder learned, and the settings: categories, reminder, Tep, Claude. */
 @Composable
 fun ProfileScreen(model: PhoneModel, actions: PhoneActions) {
     val profile = model.book.profile ?: Profile()
@@ -79,12 +79,6 @@ fun ProfileScreen(model: PhoneModel, actions: PhoneActions) {
 
         Section("Herinnering")
         Reminder(model, profile, actions, ::update)
-
-        Section("Stijl")
-        Card {
-            LookChooser(model.catalog, profile.look) { update(profile.copy(look = it)) }
-            Body(profile.look.about + ". Tep neemt deze stijl over.", size = 14.sp, modifier = Modifier.padding(top = 10.dp))
-        }
 
         Section("Tep")
         TepCard(model, actions)

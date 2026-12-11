@@ -54,7 +54,7 @@ class LogicTest {
 
     @Test
     fun `the profile goes round through its document`() {
-        val p = Profile(listOf(1, 3), notifyOn = false, notifyTime = "07:45", look = Look.INK)
+        val p = Profile(listOf(1, 3), notifyOn = false, notifyTime = "07:45")
         val docs = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), p, t)))
         assertEquals(p, Records.book(docs).profile)
         assertEquals(7 * 60 + 45, Records.book(docs).profile!!.notifyMin)

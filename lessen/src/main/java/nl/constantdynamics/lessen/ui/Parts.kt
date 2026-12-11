@@ -44,7 +44,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, fill: Col
 
 @Composable
 fun Title(text: String, size: TextUnit = 26.sp, color: Color = Les.Text, modifier: Modifier = Modifier, font: FontFamily = Les.Font, align: TextAlign? = null) {
-    Text(text, color = color, fontSize = size, fontFamily = font, fontWeight = if (font == Les.Serif) FontWeight.SemiBold else FontWeight.Medium, lineHeight = size * 1.18f, modifier = modifier, textAlign = align)
+    Text(text, color = color, fontSize = size, fontFamily = font, fontWeight = FontWeight.Medium, lineHeight = size * 1.18f, modifier = modifier, textAlign = align)
 }
 
 @Composable
@@ -64,10 +64,10 @@ fun Section(text: String, modifier: Modifier = Modifier) {
 
 /** A category's icon in a softly tinted circle. */
 @Composable
-fun CategoryBadge(c: Category, size: Dp = 40.dp, filled: Boolean = true) {
+fun CategoryBadge(c: Category, size: Dp = 40.dp) {
     val col = Les.color(c)
     Box(
-        Modifier.size(size).clip(CircleShape).background(if (filled) Les.tint(col, 0.22f) else Color.Transparent),
+        Modifier.size(size).clip(CircleShape).background(Les.tint(col, 0.22f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Les.icon(c), contentDescription = null, tint = col, modifier = Modifier.size(size * 0.55f))

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import nl.constantdynamics.lessen.logic.Look
 import nl.constantdynamics.lessen.logic.Tip
 import nl.constantdynamics.lessen.ui.BackBar
 import nl.constantdynamics.lessen.ui.Body
@@ -103,7 +102,7 @@ fun TipScreen(id: Int, model: PhoneModel, actions: PhoneActions, onBack: () -> U
     Column(Modifier.fillMaxSize()) {
         BackBar("Tip", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-            TipCard(tip, model.catalog.categoryOf(tip), model.book.profile?.look ?: Look.DEFAULT, null, expanded, { expanded = !expanded }) {
+            TipCard(tip, model.catalog.categoryOf(tip), null, expanded, { expanded = !expanded }) {
                 TipButtons(tip, model, actions) { askClaude() }
             }
             Spacer(Modifier.height(24.dp))

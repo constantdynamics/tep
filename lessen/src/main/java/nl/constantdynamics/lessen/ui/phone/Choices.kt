@@ -10,13 +10,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,11 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.constantdynamics.lessen.logic.Catalog
-import nl.constantdynamics.lessen.logic.Look
 import nl.constantdynamics.lessen.ui.CategoryBadge
 import nl.constantdynamics.lessen.ui.Les
 import nl.constantdynamics.lessen.ui.Pill
-import nl.constantdynamics.lessen.ui.tipBackdrop
 import java.util.Locale
 
 /** The ten categories in two columns; a chosen one has a ring and a check in its own colour. */
@@ -75,41 +69,6 @@ fun CategoryGrid(catalog: Catalog, selected: Set<Int>, onToggle: (Int) -> Unit) 
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** The three looks side by side, each as a small tip. */
-@Composable
-fun LookChooser(catalog: Catalog, selected: Look, onPick: (Look) -> Unit) {
-    val cat = catalog.categories.firstOrNull { it.id == 3 } ?: catalog.categories.firstOrNull()
-    val col = cat?.let { Les.color(it) } ?: Les.Accent
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Look.entries.forEach { look ->
-            val on = look == selected
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onPick(look) }
-                    .border(1.5.dp, if (on) Les.Accent else Color.Transparent, RoundedCornerShape(16.dp)).padding(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // On the app's own background, so the preview also reads inside a card.
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Les.Bg).padding(5.dp).height(88.dp).tipBackdrop(look, col, 12f)) {
-                    if (look == Look.BAND) Box(Modifier.width(4.dp).fillMaxHeight().background(col))
-                    Column(Modifier.padding(10.dp)) {
-                        if (cat != null) CategoryBadge(cat, 22.dp, filled = look != Look.INK)
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth(0.9f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(if (look == Look.INK) Les.Accent2 else Les.Text))
-                        Spacer(Modifier.height(5.dp))
-                        Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(if (look == Look.INK) Les.Accent2 else Les.Text))
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Les.Faint))
-                    }
-                }
-                Text(
-                    look.label, color = if (on) Les.Text else Les.Dim, fontSize = 15.sp, fontFamily = Les.Font,
-                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp),
-                )
             }
         }
     }

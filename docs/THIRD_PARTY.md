@@ -24,8 +24,6 @@ Licensed under the SIL Open Font License, Version 1.1; see `licenses/Inter-OFL-1
 `geschiedenis/src/main/res/font/` voor de Tijdlijn: Fraunces (400, 600 en cursief 400) en Source Serif 4 (400, 600
 en cursief 400) voor de atlas op Tep, Space Grotesk (500, 600, 700) voor de telefoon-app. Vaste gewichten van de
 variabele lettertypes, gemaakt met fontTools.
-`lessen/src/main/res/font/fraunces_{regular,semibold}.ttf` zijn dezelfde Fraunces-bestanden (400 en 600), voor
-Ffeerder.
 
 - Fraunces: Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces). SIL Open Font
   License 1.1; see `licenses/Fraunces-OFL.txt`.

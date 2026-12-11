@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonObject
 import nl.constantdynamics.lessen.logic.Catalog
 import nl.constantdynamics.lessen.logic.Day
 import nl.constantdynamics.lessen.logic.Feedback
-import nl.constantdynamics.lessen.logic.Look
 import nl.constantdynamics.lessen.logic.Profile
 import nl.constantdynamics.lessen.logic.Records
 import nl.constantdynamics.lessen.ui.Les
@@ -41,7 +40,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /**
- * Pictures of the phone app (in its three looks) and Tep's screen, to look at (not compared). Run with
+ * Pictures of the phone app and Tep's screen, to look at (not compared). Run with
  * `./gradlew :lessen:testDebugUnitTest -Pshots`; they land in lessen/build/shots.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -77,8 +76,8 @@ class ShotsTest {
     }
 
     /** Three weeks of Ffeerder: a tip most days, a few saved, some actions, a few "niet interessant" about the garden. */
-    private fun docs(look: Look, todayTip: Int = 11, feedback: Feedback? = null): SourceDocs {
-        var d = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), Profile(listOf(1, 2, 3, 6, 7, 9), look = look), t)))
+    private fun docs(todayTip: Int = 11, feedback: Feedback? = null): SourceDocs {
+        var d = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), Profile(listOf(1, 2, 3, 6, 7, 9)), t)))
         val past = listOf(4, 104, 22, 117, 63, 185, 1, 52, 123, 115, 9, 88, 102, 25)
         past.forEachIndexed { i, id -> d = apply(d, listOf(Records.dayDoc(d, Day(today.minusDays(14L - i), id), t))) }
         d = apply(d, listOf(Records.dayDoc(d, Day(today, todayTip), t)))
@@ -95,8 +94,8 @@ class ShotsTest {
         return d
     }
 
-    private fun model(look: Look = Look.DEFAULT, tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true) = PhoneModel(
-        catalog = catalog, book = Records.book(docs(look, tip, feedback)), today = today, paired = true, linked = true,
+    private fun model(tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true) = PhoneModel(
+        catalog = catalog, book = Records.book(docs(tip, feedback)), today = today, paired = true, linked = true,
         syncLine = "Bijgewerkt om 08:02", claude = claude, version = "1.0.0",
     )
 
@@ -118,46 +117,28 @@ class ShotsTest {
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
-    @Test fun chooseLook() {
-        show { Onboarding(PhoneModel(catalog, Records.book(SourceDocs()), today), actions, startStep = 2) }
-        shot("phone-0c-stijl")
-    }
-
-    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun reminder() {
-        show { Onboarding(PhoneModel(catalog, Records.book(SourceDocs()), today), actions, startStep = 3) }
-        shot("phone-0d-herinnering")
+        show { Onboarding(PhoneModel(catalog, Records.book(SourceDocs()), today), actions, startStep = 2) }
+        shot("phone-0c-herinnering")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
-    @Test fun todayGlow() {
-        show { FfeerderApp(model(Look.GLOW), actions) }
-        shot("phone-1a-vandaag-gloed")
-    }
-
-    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
-    @Test fun todayBand() {
-        show { FfeerderApp(model(Look.BAND), actions) }
-        shot("phone-1b-vandaag-band")
-    }
-
-    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
-    @Test fun todayInk() {
-        show { FfeerderApp(model(Look.INK), actions) }
-        shot("phone-1c-vandaag-inkt")
+    @Test fun today() {
+        show { FfeerderApp(model(), actions) }
+        shot("phone-1a-vandaag")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h1700dp-port-xxhdpi")
     @Test fun todayOpen() {
         show { FfeerderApp(model(), actions) }
         rule.onNodeWithText("Waarom, hoe en let op").performClick()
-        shot("phone-1d-vandaag-open")
+        shot("phone-1b-vandaag-open")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun todayNotInteresting() {
         show { FfeerderApp(model(tip = 57, feedback = Feedback.NOT_INTERESTING), actions) }
-        shot("phone-1e-niet-interessant")
+        shot("phone-1c-niet-interessant")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
@@ -195,39 +176,39 @@ class ShotsTest {
 
     // ---- Tep: 1333 × 800 dp, landscape ----
 
-    private fun tep(look: Look, id: Int, saved: Boolean = false, learned: List<String>? = null, kicker: String = "Tip van vandaag") {
+    private fun tep(id: Int, saved: Boolean = false, learned: List<String>? = null, kicker: String = "Tip van vandaag") {
         val tip = catalog.tip(id)!!
-        show { LessonScreen(tip, catalog.categoryOf(tip), look, kicker, saved, {}, {}, learned) }
+        show { LessonScreen(tip, catalog.categoryOf(tip), kicker, saved, {}, {}, learned) }
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
-    @Test fun tepGlow() {
-        tep(Look.GLOW, 11)
-        shot("tep-1a-gloed")
+    @Test fun tepDaily() {
+        tep(11)
+        shot("tep-1a-tip-van-vandaag")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
-    @Test fun tepBand() {
-        tep(Look.BAND, 104, saved = true, kicker = "Ffeerder")
-        shot("tep-1b-band")
+    @Test fun tepSaved() {
+        tep(104, saved = true, kicker = "Ffeerder")
+        shot("tep-1b-bewaard")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
-    @Test fun tepInk() {
-        tep(Look.INK, 186, kicker = "Ffeerder")
-        shot("tep-1c-inkt")
+    @Test fun tepOther() {
+        tep(186, kicker = "Ffeerder")
+        shot("tep-1c-andere-tip")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
     @Test fun tepLongest() {
         val longest = catalog.tips.maxBy { it.why.length + it.how.sumOf { s -> s.length } + it.watch.length }
-        tep(Look.DEFAULT, longest.id, kicker = "Ffeerder")
+        tep(longest.id, kicker = "Ffeerder")
         shot("tep-1d-langste-tip")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
     @Test fun tepNotInteresting() {
-        tep(Look.DEFAULT, 57, learned = listOf("tuin", "tuinieren"), kicker = "Ffeerder")
+        tep(57, learned = listOf("tuin", "tuinieren"), kicker = "Ffeerder")
         shot("tep-2-niet-interessant")
     }
 }

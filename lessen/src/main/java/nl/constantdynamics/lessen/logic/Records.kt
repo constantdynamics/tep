@@ -20,27 +20,11 @@ import nl.constantdynamics.tep.sync.SourceDocs
 import java.time.Instant
 import java.time.LocalDate
 
-/** How the tips look, on the phone and on Tep: chosen in the phone's profile and synced with it. */
-enum class Look(val id: String, val label: String, val about: String) {
-    GLOW("gloed", "Gloed", "Donker, met een gloed in de kleur van de categorie"),
-    BAND("band", "Band", "Een kaart met een kleurband, zoals de webapp"),
-    INK("inkt", "Inkt", "Rustig als een almanak: alleen het icoon in kleur"),
-    ;
-
-    companion object {
-        /** The look for anyone who has not chosen one yet. */
-        val DEFAULT = BAND
-
-        fun byId(id: String?) = entries.firstOrNull { it.id == id } ?: DEFAULT
-    }
-}
-
-/** What you chose: the categories (empty: all), the daily reminder on working days, and the look. */
+/** What you chose: the categories (empty: all) and the daily reminder on working days. */
 data class Profile(
     val categories: List<Int> = emptyList(),
     val notifyOn: Boolean = true,
     val notifyTime: String = "08:00",
-    val look: Look = Look.DEFAULT,
 ) {
     val notifyMin: Int get() = parseHm(notifyTime) ?: (8 * 60)
 }
@@ -127,7 +111,6 @@ object Records {
                 categories = p.a("categories")?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }.orEmpty(),
                 notifyOn = p.b("notifyOn") ?: true,
                 notifyTime = p.s("notifyTime")?.takeIf { parseHm(it) != null } ?: "08:00",
-                look = Look.byId(p.s("look")),
             )
         }
         val marks = docs.live(TIPS).mapNotNull { d ->
@@ -162,7 +145,6 @@ object Records {
                 "categories" to JsonArray(p.categories.sorted().map { JsonPrimitive(it) }),
                 "notifyOn" to JsonPrimitive(p.notifyOn),
                 "notifyTime" to JsonPrimitive(p.notifyTime),
-                "look" to JsonPrimitive(p.look.id),
             ),
         )
     }

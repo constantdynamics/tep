@@ -314,7 +314,7 @@ staan in `geheugen/…/logic/Records.kt`.
 
 ### 6.7 `ffeerder` (Ffeerder ↔ Tep, beide kanten op)
 
-De ruimte van de telefoon-app **Ffeerder** (levenslessen, de tips van de web-app *Te Laat Geleerd*). Ffeerder maakt
+De ruimte van de telefoon-app **Ffeerder** (levenslessen; voorheen de web-app *Te Laat Geleerd*). Ffeerder maakt
 de ruimte en toont de QR-code (`app=ffeerder`); de tablet scant hem zoals bij de andere apps. Daarna synchroniseren
 beide volledig. De tips zelf staan niet in de ruimte: beide apps hebben dezelfde lijst ingebouwd
 (`lessen/src/main/assets/lessen/tips.json`, gemaakt met `tools/ffeerder-data.mjs` uit de repo van Ffeerder), en de
@@ -322,7 +322,7 @@ ruimte bewaart alleen wat je ermee deed. De vormen staan in `lessen/…/logic/Re
 
 | coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
 |---|---|---|---|
-| `profile` | `"me"` | `categories` (lijst van 1–10; leeg is alles), `notifyOn`, `notifyTime` (`UU:MM`), `look: "gloed"\|"band"\|"inkt"` | telefoon |
+| `profile` | `"me"` | `categories` (lijst van 1–10; leeg is alles), `notifyOn`, `notifyTime` (`UU:MM`) | telefoon |
 | `tips` | het nummer van de tip (`"42"`) | `saved` (ISO-tijd of `null`), `feedback: "relevant"\|"irrelevant"\|null` (duim omhoog of *niet interessant*), `feedbackAt` (ISO-tijd of `null`), `via: "phone"\|"tep"` | beide |
 | `actions` | `act-…` | `tipId`, `note` (of `null`), `createdAt`, `completed`, `completedAt` (of `null`) | telefoon |
 | `days` | `JJJJ-MM-DD` (de lokale datum) | `date`, `tipId` (de tip van de dag), `more` (de extra tips van die dag, *Nog een tip*) | telefoon |

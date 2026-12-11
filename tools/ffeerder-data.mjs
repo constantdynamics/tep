@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies the tips of Ffeerder (the web app "Te Laat Geleerd") into the Android apps as one JSON file.
+// Copies the tips of Ffeerder (formerly the web app "Te Laat Geleerd") into the Android apps as one JSON file.
 //
 //   node tools/ffeerder-data.mjs <path to a Ffeerder checkout>
 //

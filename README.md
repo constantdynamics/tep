@@ -22,7 +22,7 @@ Android 8.
 | ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 | ![Memorytrimmert: onthoud dit](docs/screenshots/memoryRemember.png) | ![Memorytrimmert: wat was het?](docs/screenshots/memoryAsk.png) |
-| ![Ffeerder: een levensles in de stijl Band](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
+| ![Ffeerder: een levensles, bewaard](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
 
 ## Wat het doet
 
@@ -55,8 +55,8 @@ Android 8.
     sterrenhemel. Je eigen levenslessen en losse quotes; elke keer een andere, en pas als ze allemaal geweest zijn
     komt er een terug. Je voegt ze toe in Tep op zak: typen, een lijst plakken of een foto van een tekst.
   - **Fotolijst**: foto's die je in Tep op zak uit je galerij kiest, zo groot als past.
-  - **Ffeerder**: een levensles uit de telefoon-app Ffeerder, met *waarom*, *hoe* en *let op*, in de stijl die je
-    daar koos. De eerste keer op een dag de tip van de dag, daarna elke keer een andere. Tik op het hart om hem te
+  - **Ffeerder**: een levensles uit de telefoon-app Ffeerder, met *waarom*, *hoe* en *let op*, op een donkere
+    achtergrond met een band in de kleur van de categorie. De eerste keer op een dag de tip van de dag, daarna elke keer een andere. Tik op het hart om hem te
     bewaren, of op *Niet interessant*: dan komt hij nooit terug en krijg je minder van dat soort tips (vanaf Tep
     1.12.0, zie [Ffeerder](#ffeerder)).
   - **Power Booster**: je energiedag van de telefoon. Links groot het volgende moment (koffie, water, thee,
@@ -198,14 +198,14 @@ Koppelen: open Memorytrimmert → tandwiel → *Koppel met Tep* → *Toon QR-cod
 
 ## Ffeerder
 
-De telefoon-app bij de web-app [Te Laat Geleerd](https://constantdynamics.github.io/Ffeerder/): **levenslessen** die
-je liever niet te laat leert, over geld en later, wonen, gezondheid, vervoer, opvoeding, de tuin, werk, sport,
+Een app voor je telefoon met **levenslessen** die je liever niet te laat leert (voorheen de web-app *Te Laat
+Geleerd*), over geld en later, wonen, gezondheid, vervoer, opvoeding, de tuin, werk, sport,
 juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *let op*; de lijst groeit.
 
 | | | |
 |---|---|---|
 | ![Ffeerder: de tip van vandaag](docs/screenshots/ffeerderToday.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderNotInteresting.png) | ![Ffeerder: je acties](docs/screenshots/ffeerderActions.png) |
-| ![Ffeerder: stijl Gloed](docs/screenshots/ffeerderTodayGlow.png) | ![Ffeerder: stijl Inkt](docs/screenshots/ffeerderTodayInk.png) | ![Ffeerder: Vraag Claude](docs/screenshots/ffeerderClaude.png) |
+| ![Ffeerder: welkom](docs/screenshots/ffeerderWelcome.png) | ![Ffeerder: kies je onderwerpen](docs/screenshots/ffeerderCategories.png) | ![Ffeerder: Vraag Claude](docs/screenshots/ffeerderClaude.png) |
 
 - **Elke dag een tip** uit de onderwerpen die je koos, met een melding op werkdagen (standaard om 8:00, zelf in te
   stellen of uit te zetten). Wil je meer, dan tik je op *Nog een tip*.
@@ -215,9 +215,8 @@ juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *l
   ervan. Elke tip heeft een categorie en onderwerpen (koophuis, kinderen, auto, pensioen, …); wat je bewaart,
   oppakt of nuttig vindt komt vaker, wat je overslaat minder. Bij *Profiel → Wat Ffeerder van je leert* zie je
   waarvan je meer en minder krijgt, en daar kun je ook opnieuw beginnen.
-- **Drie stijlen**: *Band* (standaard: een kaart met een kleurband, zoals de web-app), *Gloed* (donker met een
-  gloed in de kleur van de categorie) en *Inkt* (rustig, alleen het icoon in kleur). Overal iconen in één kleur, geen
-  emoji. De stijl geldt ook op Tep.
+- **Eén rustige stijl**, op de telefoon en op Tep: een donkere kaart met een band in de kleur van de categorie.
+  Overal iconen in één kleur, geen emoji.
 - **Op Tep** krijgt Ffeerder een eigen scherm (met een eigen schuif voor hoe vaak). De eerste keer op een dag is het
   de tip van de dag van je telefoon, daarna elke keer een andere. Met het hartje bewaar je hem, met *Niet
   interessant* leert Ffeerder het ook van de tablet.
@@ -317,7 +316,7 @@ Wat Tep van elke app krijgt:
   audio.
 - **Memorytrimmert**: alleen de uitslagen van de spellen (welk spel, wanneer, niveau, goed of fout). Tep schrijft
   zijn eigen uitslagen terug, zodat je ze in de app ziet.
-- **Ffeerder**: je onderwerpen, je stijl en wat je met tips deed (bewaard, nuttig, niet interessant, acties en de
+- **Ffeerder**: je onderwerpen en wat je met tips deed (bewaard, nuttig, niet interessant, acties en de
   tip van elke dag). De tips zelf zitten in beide apps. Tep schrijft alleen bewaren en *niet interessant* terug
   (`via: "tep"`). Je Claude-sleutel gaat nooit mee.
 - **Power Booster**: alleen de dag van vandaag zoals de app hem toont (momenten, voortgang, dagtype), elke

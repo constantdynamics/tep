@@ -38,8 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +55,6 @@ import kotlinx.serialization.json.JsonObject
 import nl.constantdynamics.lessen.logic.Catalog
 import nl.constantdynamics.lessen.logic.Category
 import nl.constantdynamics.lessen.logic.Feedback
-import nl.constantdynamics.lessen.logic.Look
 import nl.constantdynamics.lessen.logic.Picker
 import nl.constantdynamics.lessen.logic.Records
 import nl.constantdynamics.lessen.logic.Taste
@@ -111,7 +108,6 @@ fun FfeerderTepScreen(
     if (pick == null) return NoTips()
     val book = Records.book(docs)
     val tip = pick.tip
-    val look = book.profile?.look ?: Look.DEFAULT
     var savedHere by remember(turn) { mutableStateOf<Boolean?>(null) }
     var dismissed by remember(turn) { mutableStateOf(false) }
     val saved = savedHere ?: book.mark(tip.id).saved
@@ -136,7 +132,6 @@ fun FfeerderTepScreen(
     LessonScreen(
         tip = tip,
         cat = catalog.categoryOf(tip),
-        look = look,
         kicker = if (pick.daily) "Tip van vandaag" else "Ffeerder",
         saved = saved,
         onSave = {
@@ -155,7 +150,7 @@ fun FfeerderTepScreen(
 }
 
 /**
- * One tip across Tep's screen in [look]: left the category, the title, the short version and the two buttons; right
+ * One tip across Tep's screen, with the colour band of its category along the left edge: left the category, the title, the short version and the two buttons; right
  * why it matters, how to do it and what to watch out for, set as large as fits. [learned] (after Niet interessant)
  * lays a quiet note over it: what Ffeerder now shows less of.
  */
@@ -163,7 +158,6 @@ fun FfeerderTepScreen(
 fun LessonScreen(
     tip: Tip,
     cat: Category,
-    look: Look,
     kicker: String,
     saved: Boolean,
     onSave: () -> Unit,
@@ -171,8 +165,7 @@ fun LessonScreen(
     learned: List<String>? = null,
 ) {
     val col = Les.color(cat)
-    val serif = look == Look.INK
-    BoxWithConstraints(Modifier.fillMaxSize().background(Les.Bg).backdrop(look, col)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Les.Bg).drawBehind { drawRect(col, size = size.copy(width = 12.dp.toPx())) }) {
         val pad = 56.dp
         val leftW = (maxWidth - pad * 2) * 0.46f
         val rightW = maxWidth - pad * 2 - leftW - 48.dp
@@ -181,8 +174,7 @@ fun LessonScreen(
             Column(Modifier.width(leftW).fillMaxHeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(56.dp).clip(CircleShape).background(if (look == Look.INK) Color.Transparent else Les.tint(col, 0.22f))
-                            .then(if (look == Look.INK) Modifier.border(1.5.dp, Les.tint(col, 0.6f, Les.Bg), CircleShape) else Modifier),
+                        Modifier.size(56.dp).clip(CircleShape).background(Les.tint(col, 0.22f)),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Les.icon(cat), contentDescription = null, tint = col, modifier = Modifier.size(30.dp)) }
                     Column(Modifier.padding(start = 16.dp)) {
@@ -194,10 +186,10 @@ fun LessonScreen(
                     val titleSize = if (tip.title.length > 44) 44.sp else 50.sp
                     Text(
                         tip.title, color = Les.Text, fontSize = titleSize, lineHeight = titleSize * 1.12f,
-                        fontFamily = if (serif) Les.Serif else Les.Font, fontWeight = if (serif) FontWeight.SemiBold else FontWeight.Medium,
+                        fontFamily = Les.Font, fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        tip.shortText, color = if (look == Look.BAND) Les.Dim else Les.Text.copy(alpha = 0.86f), fontSize = 25.sp, lineHeight = 35.sp,
+                        tip.shortText, color = Les.Dim, fontSize = 25.sp, lineHeight = 35.sp,
                         fontFamily = Les.Font, modifier = Modifier.padding(top = 20.dp),
                     )
                 }
@@ -207,25 +199,12 @@ fun LessonScreen(
                 }
             }
             Spacer(Modifier.width(48.dp))
-            Details(tip, col, look, rightW, h)
+            Details(tip, col, rightW, h)
         }
         AnimatedVisibility(learned != null, enter = fadeIn(tween(500)), exit = fadeOut(tween(500)), modifier = Modifier.align(Alignment.Center)) {
             Learned(learned.orEmpty())
         }
     }
-}
-
-private fun Modifier.backdrop(look: Look, col: Color): Modifier = when (look) {
-    Look.GLOW -> drawBehind {
-        drawRect(
-            Brush.radialGradient(
-                listOf(col.copy(alpha = 0.22f), col.copy(alpha = 0.06f), Color.Transparent),
-                center = Offset(size.width * 0.08f, size.height * 0.05f), radius = size.maxDimension * 0.75f,
-            ),
-        )
-    }
-    Look.BAND -> drawBehind { drawRect(col, size = size.copy(width = 12.dp.toPx())) }
-    Look.INK -> this
 }
 
 @Composable
@@ -243,7 +222,7 @@ private fun BigButton(icon: ImageVector, label: String, on: Boolean, onTint: Col
 
 /** Why, how and watch out, at the largest size from 23 down to 15 sp at which all of it fits [w] by [h]. */
 @Composable
-private fun Details(tip: Tip, col: Color, look: Look, w: Dp, h: Dp) {
+private fun Details(tip: Tip, col: Color, w: Dp, h: Dp) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val size: TextUnit = remember(tip.id, w, h) {
@@ -263,28 +242,25 @@ private fun Details(tip: Tip, col: Color, look: Look, w: Dp, h: Dp) {
         }
     }
     Column(Modifier.width(w).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-        Head("Waarom het ertoe doet", col, look, size, first = true)
+        Head("Waarom het ertoe doet", size, first = true)
         Body(tip.why, size)
         if (tip.how.isNotEmpty()) {
-            Head("Zo doe je het", col, look, size)
+            Head("Zo doe je het", size)
             tip.how.forEachIndexed { i, s -> Step(i + 1, s, col, size) }
         }
         if (tip.watch.isNotBlank()) {
-            Head("Let op", col, look, size)
+            Head("Let op", size)
             Body(tip.watch, size, Les.Dim)
         }
     }
 }
 
 @Composable
-private fun Head(text: String, col: Color, look: Look, size: TextUnit, first: Boolean = false) {
-    Column(Modifier.padding(top = if (first) 0.dp else 22.dp, bottom = 8.dp)) {
-        if (look == Look.INK && !first) Box(Modifier.fillMaxWidth().height(1.dp).background(Les.Line))
-        Text(
-            text.uppercase(Locale("nl")), color = if (look == Look.BAND) Les.Dim else col, fontSize = size * 0.78f, fontFamily = Les.Font,
-            fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = if (look == Look.INK && !first) 10.dp else 0.dp),
-        )
-    }
+private fun Head(text: String, size: TextUnit, first: Boolean = false) {
+    Text(
+        text.uppercase(Locale("nl")), color = Les.Dim, fontSize = size * 0.78f, fontFamily = Les.Font,
+        fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = if (first) 0.dp else 22.dp, bottom = 8.dp),
+    )
 }
 
 @Composable

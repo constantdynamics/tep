@@ -39,22 +39,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import nl.constantdynamics.lessen.logic.Look
 import nl.constantdynamics.lessen.logic.Profile
 import nl.constantdynamics.lessen.ui.Body
 import nl.constantdynamics.lessen.ui.Card
 import nl.constantdynamics.lessen.ui.IconPill
 import nl.constantdynamics.lessen.ui.Les
 import nl.constantdynamics.lessen.ui.Pill
-import nl.constantdynamics.lessen.ui.TipCard
 import nl.constantdynamics.lessen.ui.Title
 
-/** The first start: what Ffeerder is, which subjects, which look, and the reminder on working days. */
+/** The first start: what Ffeerder is, which subjects, and the reminder on working days. */
 @Composable
 fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
     var step by rememberSaveable { mutableStateOf(startStep) }
     var chosen by rememberSaveable { mutableStateOf(listOf<Int>()) }
-    var look by rememberSaveable { mutableStateOf(Look.DEFAULT) }
     var notifyOn by rememberSaveable { mutableStateOf(true) }
     var time by rememberSaveable { mutableStateOf("08:00") }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -62,12 +59,12 @@ fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
 
     fun finish() {
         val all = model.catalog.categories.map { it.id }
-        actions.setProfile(Profile(categories = all.filter { it in chosen }, notifyOn = notifyOn, notifyTime = time, look = look))
+        actions.setProfile(Profile(categories = all.filter { it in chosen }, notifyOn = notifyOn, notifyTime = time))
         if (notifyOn) actions.allowNotifications()
     }
 
     Column(Modifier.fillMaxSize()) {
-        Dots(step, 4)
+        Dots(step, 3)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)) {
             when (step) {
                 0 -> Welcome()
@@ -82,17 +79,6 @@ fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
                             size = 15.sp,
                         )
                     }
-                }
-                2 -> {
-                    Title("Kies je stijl", size = 26.sp, modifier = Modifier.padding(top = 18.dp))
-                    Body("Drie ontwerpen; Tep gebruikt dezelfde. Je kunt later wisselen.", modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
-                    LookChooser(model.catalog, look) { look = it }
-                    val sample = model.catalog.tips.firstOrNull { it.categoryId in chosen } ?: model.catalog.tips.firstOrNull()
-                    if (sample != null) {
-                        Spacer(Modifier.height(18.dp))
-                        TipCard(sample, model.catalog.categoryOf(sample), look, kicker = "Voorbeeld", expanded = false, onToggle = {})
-                    }
-                    Body(look.about + ".", size = 14.sp, modifier = Modifier.padding(top = 10.dp))
                 }
                 else -> {
                     Title("Een tip per werkdag", size = 26.sp, modifier = Modifier.padding(top = 18.dp))
@@ -126,7 +112,6 @@ fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
             when (step) {
                 0 -> Pill("Begin", { step = 1 }, primary = true)
                 1 -> Pill(if (chosen.size < 3) "Kies er nog ${3 - chosen.size}" else "Verder", { step = 2 }, primary = true, enabled = chosen.size >= 3)
-                2 -> Pill("Verder", { step = 3 }, primary = true)
                 else -> Pill("Klaar", { finish() }, primary = true)
             }
         }

@@ -13,10 +13,6 @@ import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import nl.constantdynamics.lessen.R
 import nl.constantdynamics.lessen.logic.Category
 import nl.constantdynamics.tep.ui.Styles
 import nl.constantdynamics.tep.ui.Tep
@@ -40,12 +36,6 @@ object Les {
     val Good = Color(0xFF5DB37E)
     val Bad = Color(0xFFD0645A)
     val Font = TepFonts.Outfit
-
-    /** The serif of the "Inkt" look (Fraunces, SIL OFL 1.1), as in HistoRoads. */
-    val Serif = FontFamily(
-        Font(R.font.fraunces_regular, FontWeight.Normal),
-        Font(R.font.fraunces_semibold, FontWeight.SemiBold),
-    )
 
     fun color(c: Category): Color = parse(c.color) ?: Accent
 
