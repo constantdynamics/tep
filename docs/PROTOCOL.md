@@ -336,8 +336,10 @@ ruimte bewaart alleen wat je ermee deed. De vormen staan in `lessen/…/logic/Re
   (tags) van die tip, *niet interessant* telt ertegen. Beide apps rekenen dat zelf uit de `tips`- en
   `actions`-documenten (`Taste.kt`); er wordt geen score bewaard. Een tip die *niet interessant* is, komt nooit terug.
 - **Op Tep** toont het Ffeerder-scherm de eerste keer op een dag de tip van de dag van de telefoon (`days`), en daarna
-  elke keer een andere tip uit je categorieën, gewogen naar wat Ffeerder geleerd heeft. Tep schrijft alleen `tips`
-  (met `via: "tep"`).
+  elke keer een andere tip uit je categorieën, gewogen naar wat Ffeerder geleerd heeft. Dat gaat in rondes: een tip
+  komt pas terug als alle tips uit je categorieën een keer geweest zijn, en een nieuwe ronde begint niet met de
+  laatste van de vorige. Welke tips al geweest zijn, houdt Tep zelf bij (lokaal op de tablet, niet in de ruimte),
+  zodat een update of herstart ze niet vergeet. Tep schrijft alleen `tips` (met `via: "tep"`).
 - **Nieuwe categorieën** (zoals *Ouders & zorg* in 1.1) komen niet vanzelf bij je onderwerpen: de telefoon vraagt
   het één keer (*Nieuw onderwerp*) en zet het id daarna in `offered`. Wie *alles* koos (`categories` leeg), krijgt
   ze meteen.

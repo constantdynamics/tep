@@ -263,8 +263,9 @@ juridische zaken, persoonlijke dingen en (vanaf 1.1) je ouders en zorg. 305 tips
 - **Eén rustige stijl**, op de telefoon en op Tep: een donkere kaart met een band in de kleur van de categorie.
   Overal iconen in één kleur, geen emoji.
 - **Op Tep** krijgt Ffeerder een eigen scherm (met een eigen schuif voor hoe vaak). De eerste keer op een dag is het
-  de tip van de dag van je telefoon, daarna elke keer een andere. Met het hartje bewaar je hem, met *Niet
-  interessant* leert Ffeerder het ook van de tablet.
+  de tip van de dag van je telefoon, daarna elke keer een andere. Geen herhaling: een tip komt pas terug als alle
+  tips uit je onderwerpen een keer geweest zijn, en de tablet onthoudt dat ook na een update of herstart (vanaf
+  Tep 1.15.1). Met het hartje bewaar je hem, met *Niet interessant* leert Ffeerder het ook van de tablet.
 - **Vraag Claude (optioneel)**: met een eigen API-sleutel van Anthropic (Profiel → Claude) vraag je bij een tip hoe
   die voor jóu werkt. Je typt er zelf iets bij als je wilt; Ffeerder stuurt alleen de tip, je vraag en de
   onderwerpen die je interessant vindt. De sleutel staat versleuteld op je telefoon en gaat nooit naar Tep.
