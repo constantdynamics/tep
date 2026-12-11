@@ -100,7 +100,8 @@ Voor **Omcirkel** heeft Tep op zak een Claude-taak nodig die hij kan wekken:
    voert je cirkels zelf door tot een nieuwe versie, zie de README, *Omcirkelen: van cirkel tot nieuwe versie*.)
 2. Open in Tep op zak **Claude**, plak de URL en de token, en tik op **Bewaar**. De tablet krijgt ze ook, zodat
    omcirkelen op de tablet dezelfde taak gebruikt.
-3. Tik op **Test**: Claude krijgt dan het bericht "Test vanuit Tep op zak: de koppeling werkt."
+3. Tik op **Test**: Claude krijgt dan het bericht "Test vanuit Tep op zak: de koppeling werkt." en antwoordt alleen
+   kort dat de koppeling werkt; er wordt niets veranderd en er komt geen nieuwe versie.
 
 Lukt het wekken van Claude niet (bijvoorbeeld omdat Claude even druk is), dan staat het plaatje al klaar. Tik
 dan later op **Opnieuw**; het plaatje wordt niet nog een keer verstuurd.
