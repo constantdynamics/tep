@@ -61,6 +61,7 @@ import nl.constantdynamics.tep.domain.OrbitPlus
 import nl.constantdynamics.tep.racer.GrandPrix
 import nl.constantdynamics.tep.domain.PowerBooster
 import nl.constantdynamics.tep.ui.screens.PbTaps
+import nl.constantdynamics.tep.ui.screens.PowerBoosterBanner
 import nl.constantdynamics.tep.ui.screens.PowerBoosterScreen
 import nl.constantdynamics.tep.racer.RacerCircuit
 import nl.constantdynamics.tep.racer.RacerStopwatch
@@ -187,23 +188,19 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
         if (cur == null || (!cur.momentOnly && (weights[cur] ?: 0.0) <= 0.0)) go(rotation.next(weights))
     }
 
-    // A Power Booster moment at hand holds its screen until it is ticked off (or swiped away for a while).
-    val pbHold = current == Screen.POWERBOOSTER && pbAtHand(state, now) != null
-
     // A Memorytrimmert screen stays until its moment is over (see below).
     val memHold = current?.momentOnly == true
 
     // Calm automatic rotation; any manual step restarts the timer.
-    LaunchedEffect(kick, settings.intervalSec, busy, pbHold, memHold) {
-        if (busy || pbHold || memHold) return@LaunchedEffect
+    LaunchedEffect(kick, settings.intervalSec, busy, memHold) {
+        if (busy || memHold) return@LaunchedEffect
         delay(settings.intervalSec.coerceAtLeast(10) * 1000L)
         go(rotation.next(latestWeights))
     }
 
-    // Important moments jump to the front (once each; a Power Booster moment keeps coming back until it is done).
-    // HabitRacer: a ghost that passes you brings the race screen with the day lap (HabitRacer 2.8).
+    // Important moments jump to the front, once each. HabitRacer: a ghost that passes you brings the race screen with
+    // the day lap (HabitRacer 2.8). Power Booster does not jump: its moment is a banner top left (see below).
     val seen = remember { HashSet<String>() }
-    var pbShownAt by remember { mutableLongStateOf(0L) }
     val latestState by rememberUpdatedState(state)
     LaunchedEffect(Unit) {
         while (true) {
@@ -224,14 +221,6 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                 st.docsFor(SourceId.HABITBATTLE)?.let { docs ->
                     val due = Battle.today(docs, t).dueMinute
                     if (due != null && Battle.activeHabits(docs).isNotEmpty() && seen.add("battle@${t.toLocalDate()}@$due")) go(rotation.jump(Screen.BATTLE))
-                }
-            }
-            pbAtHand(st, t)?.let { m ->
-                val first = seen.add("pb@${m.id}@${m.time}")
-                val away = current != Screen.POWERBOOSTER && System.currentTimeMillis() - pbShownAt > st.settings.intervalSec * 1000L
-                if (first || away) {
-                    go(rotation.jump(Screen.POWERBOOSTER))
-                    pbShownAt = System.currentTimeMillis()
                 }
             }
             if (st.settings.momentsFor(SourceId.ORBIT) && st.settings.weight(SourceId.ORBIT) > 0) {
@@ -325,6 +314,17 @@ fun Dashboard(state: TepState, now: LocalDateTime, battery: BatteryState?, updat
                     racerDay = t == racerDayTurn,
                 )
             }
+            // Power Booster: the moment at hand as a small banner top left, over every screen but its own (that one has
+            // the buttons already). The rotation goes on; a tap on the banner opens Gedaan, Later and Andere optie.
+            val pbDemo = !state.paired(SourceId.POWERBOOSTER)
+            PowerBoosterBanner(
+                pbAtHand(state, now)?.takeIf { current != Screen.POWERBOOSTER }, now,
+                PbTaps(
+                    action = { type, id, minutes, choice -> if (!pbDemo) actions.pbAction(type, id, minutes, choice) },
+                    undo = { if (!pbDemo) actions.pbUndo(it) },
+                ),
+                Modifier.align(Alignment.TopStart).padding(start = 32.dp, top = 22.dp),
+            )
             BatteryIcon(battery, settings.batteryThreshold, Modifier.align(Alignment.TopEnd).padding(top = 30.dp, end = 40.dp))
             Dots(
                 weights.keys.sortedBy { it.ordinal }, current, current?.let { Styles.of(it).accent } ?: Tep.Blue,
@@ -418,7 +418,7 @@ private fun ScreenContent(
     }
 }
 
-/** The Power Booster moment that should be on screen now, when that app may jump to the front. */
+/** The Power Booster moment at hand now, for the banner: when its moments are on and the app is in the rotation. */
 private fun pbAtHand(state: TepState, now: LocalDateTime): PowerBooster.Moment? {
     val s = state.settings
     if (!s.momentsFor(SourceId.POWERBOOSTER) || s.weight(SourceId.POWERBOOSTER) <= 0 || !s.screenOn(Screen.POWERBOOSTER)) return null

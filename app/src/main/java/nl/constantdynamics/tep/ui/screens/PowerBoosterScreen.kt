@@ -54,7 +54,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** The colour of each kind of moment, as in Power Booster's "Gloed" style, a little dimmer. */
-private fun kindColor(kind: String) = when (kind) {
+internal fun kindColor(kind: String) = when (kind) {
     "coffee" -> Color(0xFFC28F63)
     "water" -> Color(0xFF6A9FDF)
     "tea" -> Color(0xFF78BB89)
@@ -75,7 +75,8 @@ class PbTaps(
 
 /**
  * Power Booster: the next moment big, with Gedaan, Later and Andere optie; on the right how far the day is and
- * what comes next. A few minutes before a moment the dashboard jumps here and stays until it is ticked off.
+ * what comes next. It takes its turn like any screen; a moment at hand shows on the others as a small banner
+ * ([PowerBoosterBanner]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -348,7 +349,7 @@ private fun PickRow(label: String, icon: String, sub: String = "", onClick: () -
 }
 
 @Composable
-private fun OText(text: String, color: Color, size: TextUnit, weight: FontWeight = FontWeight.Normal, maxLines: Int = 1, modifier: Modifier = Modifier) {
+internal fun OText(text: String, color: Color, size: TextUnit, weight: FontWeight = FontWeight.Normal, maxLines: Int = 1, modifier: Modifier = Modifier) {
     Text(
         text, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         style = TextStyle(color = color, fontFamily = Outfit, fontWeight = weight, fontSize = size, lineHeight = size * 1.18f),

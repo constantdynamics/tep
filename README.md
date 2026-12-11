@@ -18,6 +18,7 @@ Android 8.
 | ![HabitRacer: inchecken op de tablet](docs/screenshots/racerCheckIn.png) | |
 | ![Habit Battle](docs/screenshots/battleHome.png) | ![Habit Battle: verrassingscheck](docs/screenshots/battleCheck.png) |
 | ![Power Booster: het volgende moment met Gedaan, Later en Andere optie](docs/screenshots/powerBooster.png) | ![Power Booster: Andere optie](docs/screenshots/powerBoosterOptions.png) |
+| ![Power Booster: een moment als banner linksboven op Orbit](docs/screenshots/powerBoosterBanner.png) | ![Power Booster: de banner open, met Gedaan, Later en Andere optie](docs/screenshots/powerBoosterBannerOpen.png) |
 | ![HistoRoads: rond één bekende gebeurtenis](docs/screenshots/tijdlijn.png) | ![HistoRoads: een thema in een periode, met een weetje](docs/screenshots/tijdlijnThema.png) |
 | ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
@@ -90,9 +91,14 @@ Android 8.
     nog voor is (vanaf Tep 1.11.0). Dit staat aan, ook op een tablet die je al had; uitzetten kan bij
     Instellingen, HabitRacer;
   - een afspraak in Orbit die over 10 minuten begint, of een taak met een tijd. Dan komt *Aftellen*; staat dat
-    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*;
-  - een moment van Power Booster, van een paar minuten ervoor (net als de herinnering op je telefoon) tot je
-    het afvinkt. Swipe je weg, dan komt het na de normale schermtijd terug.
+    scherm uit, dan *Nu* (met "Zo meteen" in Wat nu?) of *Taken*.
+
+  Een moment van **Power Booster** springt niet naar voren en houdt geen scherm meer vast (vanaf Tep 1.13.0). Van
+  een paar minuten ervoor (net als de herinnering op je telefoon) tot je het afvinkt staat het als kleine banner
+  linksboven, over elk scherm heen, en de schermen wisselen gewoon door: *Glas water · 14:30*, en *nu* zodra het
+  zover is. Tik op de banner en eronder komen **Gedaan**, **Later** en **Andere optie**. *Later* en *Andere optie*
+  tonen hun keuzes op dezelfde plek; na *Gedaan* kun je het tien seconden ongedaan maken. Tik je niets, dan klapt
+  hij na een halve minuut weer in. Op het Power Booster-scherm zelf staat geen banner, daar staan de knoppen al.
 - **Afvinken**: Orbit-taken vink je op de tablet af. Een herhalende taak krijgt meteen zijn volgende keer, net
   als in Orbit zelf.
 - **Inchecken voor HabitRacer** (vanaf HabitRacer 2.7): tik op een HabitRacer-scherm en kies *Inchecken*. Per
