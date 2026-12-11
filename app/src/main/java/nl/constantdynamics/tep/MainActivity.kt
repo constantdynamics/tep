@@ -64,6 +64,8 @@ import nl.constantdynamics.tep.sync.SyncException
 import nl.constantdynamics.tep.sync.lan.PbHost
 import kotlinx.coroutines.withContext
 import nl.constantdynamics.tep.system.TepAdmin
+import nl.constantdynamics.tep.system.InstallState
+import nl.constantdynamics.tep.system.SelfUpdate
 import nl.constantdynamics.tep.system.Update
 import nl.constantdynamics.tep.system.Updates
 import nl.constantdynamics.tep.system.Wake
@@ -108,7 +110,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_WAKE = "nl.constantdynamics.tep.WAKE"
         private const val SYNC_EVERY_MS = 15 * 60_000L
-        private const val UPDATE_EVERY_MS = 24 * 3_600_000L
+        /** A fix from circling should reach the tablet soon: look every quarter (GitHub allows 60 an hour). */
+        private const val UPDATE_EVERY_MS = 15 * 60_000L
     }
 
     private val store get() = (application as TepApp).store
@@ -202,12 +205,29 @@ class MainActivity : ComponentActivity() {
 
     private fun checkUpdate() {
         lastUpdateCheck = System.currentTimeMillis()
-        lifecycleScope.launch { update.value = Updates.check(BuildConfig.VERSION_NAME) }
+        lifecycleScope.launch {
+            // Null is also "no network": then the banner stays as it was (an update that went in restarts Tep anyway).
+            Updates.check(BuildConfig.VERSION_NAME)?.let { found ->
+                if (found.version != update.value?.version) SelfUpdate.reset()
+                update.value = found
+            }
+            SelfUpdate.whatsNew(this@MainActivity, BuildConfig.VERSION_NAME)
+        }
     }
 
+    /** Tep fetches the update and opens Android's install screen; after a failure the next tap uses the browser. */
     private fun openUpdate() {
         val u = update.value ?: return
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (SelfUpdate.state.value is InstallState.Failed || !u.apkUrl.endsWith(".apk")) {
+            SelfUpdate.reset()
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                // No browser: nothing more to do.
+            }
+            return
+        }
+        SelfUpdate.start(this, (application as TepApp).scope, u)
     }
 
     private fun pairText(text: String) {
@@ -275,6 +295,8 @@ class MainActivity : ComponentActivity() {
         val state by store.state.collectAsStateWithLifecycle()
         val pair by pairUi.collectAsStateWithLifecycle()
         val upd by update.collectAsStateWithLifecycle()
+        val install by SelfUpdate.state.collectAsStateWithLifecycle()
+        val done by SelfUpdate.done.collectAsStateWithLifecycle()
         val wake by wakeUntil.collectAsStateWithLifecycle()
         val restore by store.host.restore.collectAsStateWithLifecycle()
         val battery by rememberBattery()
@@ -381,7 +403,7 @@ class MainActivity : ComponentActivity() {
                 ),
             )
             awake -> Dashboard(
-                state, now, battery, upd,
+                state, now, battery, upd, install = install, done = done, actions =
                 DashboardActions(
                     completeTask = { store.completeOrbitTask(it) },
                     pbAction = { type, id, minutes, choice -> store.pbAction(type, id, minutes, choice) },
@@ -406,6 +428,7 @@ class MainActivity : ComponentActivity() {
                     memoryTick = { store.memory.tick() },
                     memoryAnswer = { store.memory.answer(it) },
                     ffeerderWrite = { store.write(SourceId.FFEERDER, it) },
+                    dismissDone = { SelfUpdate.dismissDone(this) },
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }

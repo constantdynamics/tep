@@ -9,15 +9,27 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class Update(val version: String, val apkUrl: String, val pageUrl: String)
+/** One line of "Nieuw in Tep x.y.z" in a release; [circled] when it came from circling something ("omcirkeld"). */
+data class News(val text: String, val circled: Boolean)
+
+data class Update(val version: String, val apkUrl: String, val pageUrl: String, val news: List<News> = emptyList()) {
+    /** Something the owner circled is in this version. */
+    val circled get() = news.any { it.circled }
+}
 
 /** Looks for a newer release on GitHub (public repo, no key needed). */
 object Updates {
     const val REPO = "constantdynamics/tep"
 
-    suspend fun check(current: String): Update? = withContext(Dispatchers.IO) {
+    /** The newest release, if it is newer than [current]. */
+    suspend fun check(current: String): Update? = release("latest")?.takeIf { newer(it.version, current) }
+
+    /** The release of [version] (to see what is new in the version that runs now). */
+    suspend fun of(version: String): Update? = release("tags/v$version")
+
+    private suspend fun release(path: String): Update? = withContext(Dispatchers.IO) {
         try {
-            val conn = (URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection).apply {
+            val conn = (URL("https://api.github.com/repos/$REPO/releases/$path").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -30,7 +42,7 @@ object Updates {
                 val assets = (o["assets"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
                     .mapNotNull { a -> ((a["name"] as? JsonPrimitive)?.content ?: return@mapNotNull null) to ((a["browser_download_url"] as? JsonPrimitive)?.content ?: return@mapNotNull null) }
                 val apk = pickApk(assets.map { it.first }, tag)?.let { n -> assets.first { it.first == n }.second } ?: page
-                if (newer(tag, current)) Update(tag, apk, page) else null
+                Update(tag, apk, page, news((o["body"] as? JsonPrimitive)?.content.orEmpty()))
             } finally {
                 conn.disconnect()
             }
@@ -38,6 +50,27 @@ object Updates {
             null
         }
     }
+
+    /**
+     * What is new, from a release's notes: the "- " lines under the line that starts with "Nieuw", up to the first
+     * empty line. The release workflow writes them from the merged pull requests; one that came from circling ends
+     * in "(omcirkeld)".
+     */
+    fun news(body: String): List<News> {
+        val lines = body.replace("\r", "").lines()
+        val start = lines.indexOfFirst { it.trim().startsWith("Nieuw") }
+        if (start < 0) return emptyList()
+        return lines.drop(start + 1).takeWhile { it.isNotBlank() }
+            .map { it.trim() }.filter { it.startsWith("- ") }
+            .map { it.removePrefix("- ").trim() }
+            .map { t ->
+                val circled = t.endsWith(CIRCLED)
+                News(if (circled) t.removeSuffix(CIRCLED).trim() else t, circled)
+            }
+            .filter { it.text.isNotBlank() }
+    }
+
+    private const val CIRCLED = "(omcirkeld)"
 
     /**
      * The tablet's APK among a release's files: `tep-<version>.apk`, else any APK that is not one of the phone apps

@@ -379,7 +379,13 @@ toestel maakt van spraak tekst; alleen de tekst gaat mee). Daarna tik je op **St
    `POST <url>` met `Authorization: Bearer <token van de taak>`, `anthropic-version: 2023-06-01`,
    `anthropic-beta: experimental-cc-routine-2026-04-01` en `{"text": …}`. De tekst noemt de bron, het scherm, per
    nummer de kleur en de notitie, en hoe het item op te halen is (`Marks.fireText`).
-4. Claude haalt het item op, bekijkt de afbeelding en vraagt per kleur wat er bedoeld wordt, en stelt iets voor.
+4. Claude haalt het item op, bekijkt de afbeelding en voert het door: een pull request met het label `omcirkel`
+   en een hoger versienummer. Alleen als iets echt onduidelijk is, vraagt Claude het eerst in de chat.
+5. De robot `.github/workflows/omcirkel.yml` merget die pull request zodra de build groen is (alleen een branch
+   `claude/…` uit de repository zelf, en niets aan workflows, `.claude/`, `supabase/`, Gradle-wrapper, root-build of
+   ondertekening) en start de release. De release-notitie begint met `Nieuw in Tep x.y.z:` en daaronder `- <titel>`
+   per pull request, met ` (omcirkeld)` erachter voor het label `omcirkel`; de tablet laat dat zien op zijn
+   update-banner en als vinkje bij de pen (`Updates.news`).
 
 `marks` = `{v: 1, w, h, screen, marks: [{n, color: "rood"|"geel"|"groen"|"blauw", note, via: "tekst"|"spraak"|"geen",
 box: [x0, y0, x1, y1], points: [[x, y], …]}]}` met coördinaten 0..1 van de afbeelding (hoogstens 12 cirkels,

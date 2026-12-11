@@ -24,6 +24,7 @@ Android 8.
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 | ![Memorytrimmert: onthoud dit](docs/screenshots/memoryRemember.png) | ![Memorytrimmert: wat was het?](docs/screenshots/memoryAsk.png) |
 | ![Ffeerder: een levensles, bewaard](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
+| ![Een nieuwe versie met iets wat je omcirkelde](docs/screenshots/updateBanner.png) | ![Na de update: het vinkje bij de pen, open](docs/screenshots/updateDone.png) |
 
 ## Wat het doet
 
@@ -118,7 +119,13 @@ Android 8.
   Supabase (de sleutel voor Claude staat alleen daar); zonder die functie wordt het gewoon een notitie.
 - **Omcirkelen en Stuur naar Claude**: naast het tandwiel staat een pen. Daarmee omcirkel je wat je op het scherm
   ziet, in rood, geel, groen of blauw, met per cirkel een getypte of ingesproken notitie. Met *Stuur naar Claude*
-  gaat het naar Claude, die per kleur vraagt wat je bedoelt en een voorstel doet (zie hieronder).
+  gaat het naar Claude, die het zelf doorvoert en zo nodig een nieuwe versie uitbrengt; alleen als iets echt
+  onduidelijk is, vraagt Claude het je eerst in de chat (zie [Omcirkelen: van cirkel tot nieuwe versie](#omcirkelen-van-cirkel-tot-nieuwe-versie)).
+- **Updates**: Tep kijkt elk kwartier of er een nieuwe versie is. Dan staat er rechtsonder een banner, *Tep 1.15.1
+  staat klaar* (of *Je omcirkeling is verwerkt* als er iets in zit wat je omcirkelde), met wat er nieuw is. Tik erop:
+  Tep haalt de update zelf op en opent het installatiescherm van Android, en jij tikt alleen op *Installeren*.
+  Daarna gaat Tep vanzelf weer open, met een groen vinkje bij de pen; tik erop om te zien wat er is verwerkt (vanaf
+  Tep 1.15.0). De eerste keer vraagt Android of Tep apps mag installeren; zet dat aan.
 
 ## Tep op zak
 
@@ -132,6 +139,32 @@ door hun QR-code met je telefoon te scannen, en omcirkel je wat de tablet op dat
   de URL (of alleen het id, `trig_…`) en de token van die taak. Het omcirkelde plaatje met je notities gaat naar
   een aparte, afgeschermde inbox (bewust niet end-to-end versleuteld, zodat Claude het kan lezen). Alleen met een
   eenmalige sleutel per bericht is het op te halen, en na 7 dagen wordt het gewist.
+
+## Omcirkelen: van cirkel tot nieuwe versie
+
+Vanaf Tep 1.15.0 gaat omcirkelen vanzelf door tot een nieuwe versie op de tablet:
+
+1. Je omcirkelt iets (op de tablet of in Tep op zak) en tikt op *Stuur naar Claude*.
+2. De Claude-taak *Omcirkelen* (Opus 5.5, extra hoge inspanning) haalt het plaatje op, bekijkt je cirkels en
+   notities, en voert het door op een eigen branch. De kleuren hebben geen vaste betekenis: je notitie bepaalt wat
+   er gebeurt. Alleen als iets echt onduidelijk is, stelt Claude eerst vragen in de chat. Claude verhoogt het
+   versienummer en maakt een pull request met het label `omcirkel`, met als titel in één zin wat er voor jou
+   verandert.
+3. De robot in GitHub ([`.github/workflows/omcirkel.yml`](.github/workflows/omcirkel.yml)) merget die pull request
+   zodra de build groen is, en start dan de release met je eigen sleutel. Hij merget alleen een branch `claude/…`
+   uit deze repository naar de hoofdbranch, en nooit iets dat de workflows, `.claude/`, de database (`supabase/`),
+   de Gradle-wrapper, de root-buildbestanden of de ondertekening verandert. Dan zet hij er een reactie bij en wacht
+   hij op jou.
+4. Claude wacht op de release ([`tools/wacht-op-release.sh`](tools/wacht-op-release.sh)). Mislukt de build, dan
+   repareert Claude het nog twee keer zelf. Daarna krijg je een pushmelding met wat er per cirkel is gedaan en de
+   link. Zit de oorzaak in een andere app (zoals Orbit), dan maakt Claude daar een pull request die je zelf merget.
+5. Binnen een kwartier staat de banner op de tablet: *Je omcirkeling is verwerkt*. Wat er nieuw is, komt uit de
+   release (*Nieuw in Tep x.y.z*, met *(omcirkeld)* achter wat van een cirkel kwam).
+
+De Claude-taak heet *Omcirkelen* en staat in Claude bij je geplande taken, met als model Opus 5.5. Zijn opdracht zegt
+alleen dat hij [`.claude/omcirkelen.md`](.claude/omcirkelen.md) moet volgen; daar staat de werkwijze, zodat een
+verbetering alleen een pull request is (die de robot nooit vanzelf merget). Dat Claude in deze repository standaard met
+extra hoge inspanning werkt, staat in [`.claude/settings.json`](.claude/settings.json).
 
 ## HistoRoads op je telefoon
 
@@ -269,8 +302,8 @@ Rechtsboven staat alleen een icoontje als het ertoe doet:
 1. Open op de tablet de nieuwste release: <https://github.com/constantdynamics/tep/releases/latest>.
 2. Download `tep-x.y.z.apk` en open hem. Android vraagt één keer of je browser apps mag installeren; zeg ja.
 3. Open Tep. Wil je eerst zien hoe het eruitziet? Tik op het scherm, kies het tandwiel en zet **Demo** aan.
-4. Staat er een nieuwe versie klaar, dan verschijnt rechtsonder een klein update-icoon. Tik erop om hem te
-   downloaden.
+4. Staat er een nieuwe versie klaar, dan verschijnt rechtsonder een banner. Tik erop en daarna op *Installeren*
+   (vanaf Tep 1.15.0; daarvoor een klein update-icoon dat de download in de browser opende).
 
 **Tep op zak** (de telefoon-app) staat vanaf Tep 1.4.0 in dezelfde release: download op je telefoon `tep-op-zak-x.y.z.apk` en
 installeer hem op dezelfde manier. Een nieuwe versie haal je daar ook weer op.
@@ -402,6 +435,9 @@ Tep op zak gebruiken dezelfde sleutel.
   opnieuw **met de eigen sleutel**, controleert dat ze echt met die sleutel zijn ondertekend, en zet ze in een
   release. Zonder sleutel komt er geen release: zet dan de secrets hieronder en start de workflow opnieuw: Actions
   → Android → *Run workflow*.
+- Een pull request van omcirkelen merget de robot `.github/workflows/omcirkel.yml`. Een merge met het token van
+  GitHub Actions start zelf geen workflow, dus de robot start daarna de release met *Run workflow* op de hoofdbranch
+  (zie [Omcirkelen](#omcirkelen-van-cirkel-tot-nieuwe-versie)).
 - De sleutel staat alleen in de beschermde omgeving `release`, en die mag alleen de hoofdbranch gebruiken. Een
   andere branch, een pull request of een aangepaste workflow op een andere branch kan er dus niet bij.
 - De sleutel maak je één keer op je eigen computer, met `keytool` (zit bij Java en bij Android Studio):

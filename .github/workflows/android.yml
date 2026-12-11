@@ -176,7 +176,27 @@ jobs:
           TRIMMERT: ${{ steps.version.outputs.trimmert }}
           FFEERDER: ${{ steps.version.outputs.ffeerder }}
         run: |
-          NOTES="Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). historoads-$TIJDLIJN.apk is HistoRoads (voorheen Tijdlijn, met de gebeurtenissen van Geschiedeniskanalen) als app voor je telefoon; op de tablet zit hij al in Tep als scherm HistoRoads. tijdlijn-$TIJDLIJN.apk is hetzelfde bestand onder de oude naam, zodat Tijdlijn 1.1.0 de update ook ziet. Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk. Vanaf Tep 1.6.0 staat ook Power Booster op de tablet: koppel in Power Booster (1.1 of nieuwer) bij Instellingen → Tablet (Tep). memorytrimmert-$TRIMMERT.apk is Memorytrimmert, geheugentraining voor je telefoon; vanaf Tep 1.10.0 vraagt de tablet een paar keer per dag iets te onthouden en minuten later wat het was: koppel in Memorytrimmert bij Instellingen → Koppel met Tep. ffeerder-$FFEERDER.apk is Ffeerder, elke werkdag een levensles die je liever niet te laat leert; vanaf Tep 1.12.0 staat Ffeerder ook als scherm op de tablet: koppel in Ffeerder bij Profiel → Tep."
+          # What is new: the merged pull requests since the previous release, by title. One that came from circling
+          # (label "omcirkel") ends in "(omcirkeld)": the tablet shows it on its update banner and as a check by the pen
+          # (Updates.news). The lines must stay "- <title>" under a line that starts with "Nieuw", up to an empty line.
+          PREV=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          NEWS=""
+          if [ -n "$PREV" ]; then
+            while IFS= read -r subject; do
+              case "$subject" in ""|Merge*) continue ;; esac
+              n=$(printf '%s' "$subject" | sed -n 's/.*(#\([0-9][0-9]*\))$/\1/p')
+              line=$(printf '%s' "$subject" | sed 's/ *(#[0-9][0-9]*)$//')
+              mark=""
+              if [ -n "$n" ]; then
+                title=$(gh api "repos/$GH_REPO/pulls/$n" --jq .title 2>/dev/null || true)
+                [ -n "$title" ] && line="$title"
+                if gh api "repos/$GH_REPO/issues/$n/labels" --jq '.[].name' 2>/dev/null | grep -qx omcirkel; then mark=" (omcirkeld)"; fi
+              fi
+              NEWS="$NEWS- $line$mark"$'\n'
+            done < <(gh api "repos/$GH_REPO/compare/$PREV...$GITHUB_SHA" --jq '.commits[].commit.message | split("\n")[0]' 2>/dev/null || true)
+          fi
+          [ -n "$NEWS" ] || NEWS="- Kleine verbeteringen"$'\n'
+          NOTES="Nieuw in Tep $VERSION:"$'\n'"$NEWS"$'\n'"Installeer tep-$VERSION.apk op de tablet en tep-op-zak-$ZAK.apk op je telefoon (zie README). historoads-$TIJDLIJN.apk is HistoRoads (voorheen Tijdlijn, met de gebeurtenissen van Geschiedeniskanalen) als app voor je telefoon; op de tablet zit hij al in Tep als scherm HistoRoads. tijdlijn-$TIJDLIJN.apk is hetzelfde bestand onder de oude naam, zodat Tijdlijn 1.1.0 de update ook ziet. Heb je Tep 1.3.0 of ouder? Verwijder Tep dan eerst en koppel daarna opnieuw; dat is eenmalig (nieuwe sleutel). Vanaf Tep 1.5.0 en Tep op zak 1.1.0 bewaart Tep je koppelingen versleuteld in Tep op zak: na een herinstallatie koppel je alleen Tep op zak opnieuw, en de rest in één keer met je vingerafdruk. Vanaf Tep 1.6.0 staat ook Power Booster op de tablet: koppel in Power Booster (1.1 of nieuwer) bij Instellingen → Tablet (Tep). memorytrimmert-$TRIMMERT.apk is Memorytrimmert, geheugentraining voor je telefoon; vanaf Tep 1.10.0 vraagt de tablet een paar keer per dag iets te onthouden en minuten later wat het was: koppel in Memorytrimmert bij Instellingen → Koppel met Tep. ffeerder-$FFEERDER.apk is Ffeerder, elke werkdag een levensles die je liever niet te laat leert; vanaf Tep 1.12.0 staat Ffeerder ook als scherm op de tablet: koppel in Ffeerder bij Profiel → Tep."
           gh release create "v$VERSION" "out/tep-$VERSION.apk" --target "$GITHUB_SHA" --title "Tep $VERSION" --notes "$NOTES"
           gh release upload "v$VERSION" "out/tep-op-zak-$ZAK.apk"
           gh release upload "v$VERSION" "out/historoads-$TIJDLIJN.apk"
