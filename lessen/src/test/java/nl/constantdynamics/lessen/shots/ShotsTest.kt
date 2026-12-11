@@ -76,8 +76,10 @@ class ShotsTest {
     }
 
     /** Three weeks of Ffeerder: a tip most days, a few saved, some actions, a few "niet interessant" about the garden. */
-    private fun docs(todayTip: Int = 11, feedback: Feedback? = null): SourceDocs {
-        var d = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), Profile(listOf(1, 2, 3, 6, 7, 9)), t)))
+    private fun docs(todayTip: Int = 11, feedback: Feedback? = null, fromOne: Boolean = false): SourceDocs {
+        // fromOne: a profile from Ffeerder 1.0, which has not been offered the newer categories yet.
+        val offered = if (fromOne) null else catalog.categories.map { it.id }
+        var d = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), Profile(listOf(1, 2, 3, 6, 7, 9), offered = offered), t)))
         val past = listOf(4, 104, 22, 117, 63, 185, 1, 52, 123, 115, 9, 88, 102, 25)
         past.forEachIndexed { i, id -> d = apply(d, listOf(Records.dayDoc(d, Day(today.minusDays(14L - i), id), t))) }
         d = apply(d, listOf(Records.dayDoc(d, Day(today, todayTip), t)))
@@ -94,8 +96,8 @@ class ShotsTest {
         return d
     }
 
-    private fun model(tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true) = PhoneModel(
-        catalog = catalog, book = Records.book(docs(tip, feedback)), today = today, paired = true, linked = true,
+    private fun model(tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true, fromOne: Boolean = false) = PhoneModel(
+        catalog = catalog, book = Records.book(docs(tip, feedback, fromOne)), today = today, paired = true, linked = true,
         syncLine = "Bijgewerkt om 08:02", claude = claude, version = "1.0.0",
     )
 
@@ -139,6 +141,12 @@ class ShotsTest {
     @Test fun todayNotInteresting() {
         show { FfeerderApp(model(tip = 57, feedback = Feedback.NOT_INTERESTING), actions) }
         shot("phone-1c-niet-interessant")
+    }
+
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
+    @Test fun newSubject() {
+        show { FfeerderApp(model(fromOne = true), actions) }
+        shot("phone-1d-nieuw-onderwerp")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")

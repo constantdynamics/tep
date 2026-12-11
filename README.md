@@ -200,7 +200,8 @@ Koppelen: open Memorytrimmert → tandwiel → *Koppel met Tep* → *Toon QR-cod
 
 Een app voor je telefoon met **levenslessen** die je liever niet te laat leert (voorheen de web-app *Te Laat
 Geleerd*), over geld en later, wonen, gezondheid, vervoer, opvoeding, de tuin, werk, sport,
-juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *let op*; de lijst groeit.
+juridische zaken, persoonlijke dingen en (vanaf 1.1) je ouders en zorg. 305 tips, elk met *waarom*, *hoe* en
+*let op*; de lijst groeit. Komt er met een update een nieuw onderwerp bij, dan vraagt Ffeerder één keer of je het wilt.
 
 | | | |
 |---|---|---|

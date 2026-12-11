@@ -4,7 +4,7 @@ import android.content.Context
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One of the ten areas of life a tip belongs to. [icon] names its monochrome icon (ui/Look.kt), [color] is "#RRGGBB". */
+/** One of the areas of life a tip belongs to. [icon] names its monochrome icon (ui/Look.kt), [color] is "#RRGGBB". */
 @Serializable
 data class Category(val id: Int, val name: String, val icon: String, val color: String)
 

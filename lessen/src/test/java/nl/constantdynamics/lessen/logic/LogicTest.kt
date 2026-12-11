@@ -32,11 +32,12 @@ class LogicTest {
     // ---- the catalogue ----------------------------------------------------------------------------
 
     @Test
-    fun `the catalogue has 200 complete tips in ten categories`() {
-        assertEquals(200, catalog.tips.size)
-        assertEquals(10, catalog.categories.size)
+    fun `the catalogue has complete tips, at least 20 in every category`() {
+        assertTrue(catalog.tips.size >= 270)
+        assertEquals((1..11).toList(), catalog.categories.map { it.id })
         assertEquals(catalog.tips.size, catalog.tips.map { it.id }.toSet().size)
-        for (c in catalog.categories) assertEquals(c.name, 20, catalog.tips.count { it.categoryId == c.id })
+        for (c in catalog.categories) assertTrue(c.name, catalog.tips.count { it.categoryId == c.id } >= 20)
+        assertTrue(catalog.tips.all { catalog.category(it.categoryId) != null })
         for (tip in catalog.tips) {
             assertTrue(tip.title, tip.why.isNotBlank() && tip.watch.isNotBlank() && tip.how.size in 3..5)
             assertTrue(tip.title, tip.tags.size in 2..4 && tip.tags.all { it in catalog.data.tags })
@@ -58,6 +59,29 @@ class LogicTest {
         val docs = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), p, t)))
         assertEquals(p, Records.book(docs).profile)
         assertEquals(7 * 60 + 45, Records.book(docs).profile!!.notifyMin)
+    }
+
+    @Test
+    fun `a category that comes with an update is offered once`() {
+        val cats = (1..11).map { Category(it, "C$it", "overig", "#808080") }
+        val grown = Catalog(CatalogData(categories = cats))
+        // A profile from 1.0 knew 1 to 10: category 11 is new to it.
+        val old = Profile(listOf(1, 2, 3))
+        assertEquals(listOf(11), old.notOffered(grown).map { it.id })
+        // Everything (empty) already includes it.
+        assertTrue(Profile().notOffered(grown).isEmpty())
+
+        val yes = old.answer(grown, 11, take = true)
+        assertEquals(listOf(1, 2, 3, 11), yes.categories)
+        assertTrue(yes.notOffered(grown).isEmpty())
+        val no = old.answer(grown, 11, take = false)
+        assertEquals(listOf(1, 2, 3), no.categories)
+        assertTrue(no.notOffered(grown).isEmpty())
+
+        // What was offered goes round through the document, so Tep and a new phone agree.
+        val docs = apply(SourceDocs(), listOf(Records.profileDoc(SourceDocs(), no, t)))
+        assertEquals(no, Records.book(docs).profile)
+        assertEquals((1..11).toList(), Records.book(docs).profile!!.offered)
     }
 
     @Test
@@ -132,7 +156,7 @@ class LogicTest {
     fun `only the chosen categories come up`() {
         val book = Records.book(withProfile(listOf(2, 7)))
         val pool = Picker.pool(catalog, book)
-        assertEquals(40, pool.size)
+        assertEquals(catalog.tips.count { it.categoryId in setOf(2, 7) }, pool.size)
         assertTrue(pool.keys.all { it.categoryId in setOf(2, 7) })
     }
 

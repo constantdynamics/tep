@@ -20,13 +20,36 @@ import nl.constantdynamics.tep.sync.SourceDocs
 import java.time.Instant
 import java.time.LocalDate
 
-/** What you chose: the categories (empty: all) and the daily reminder on working days. */
+/**
+ * What you chose: the categories (empty: all) and the daily reminder on working days. [offered] are the categories
+ * you have had the chance to pick (in the welcome, the profile or a "Nieuw onderwerp" card), so a category that comes
+ * with an update is offered once; null is a profile from Ffeerder 1.0, which had categories 1 to 10.
+ */
 data class Profile(
     val categories: List<Int> = emptyList(),
     val notifyOn: Boolean = true,
     val notifyTime: String = "08:00",
+    val offered: List<Int>? = null,
 ) {
     val notifyMin: Int get() = parseHm(notifyTime) ?: (8 * 60)
+
+    /** Categories in [catalog] you have not been offered yet. None when you chose everything (empty): those come anyway. */
+    fun notOffered(catalog: Catalog): List<Category> {
+        if (categories.isEmpty()) return emptyList()
+        val seen = offered?.toSet() ?: FIRST_CATEGORIES
+        return catalog.categories.filter { it.id !in seen }
+    }
+
+    /** You answered the card for [id]: [take] it into your categories or not. Either way it is not offered again. */
+    fun answer(catalog: Catalog, id: Int, take: Boolean): Profile = copy(
+        categories = if (take && categories.isNotEmpty()) (categories + id).distinct().sorted() else categories,
+        offered = ((offered ?: FIRST_CATEGORIES.toList()) + id).distinct().sorted(),
+    )
+
+    companion object {
+        /** The categories of Ffeerder 1.0. */
+        val FIRST_CATEGORIES = (1..10).toSet()
+    }
 }
 
 enum class Feedback(val id: String) {
@@ -111,6 +134,7 @@ object Records {
                 categories = p.a("categories")?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }.orEmpty(),
                 notifyOn = p.b("notifyOn") ?: true,
                 notifyTime = p.s("notifyTime")?.takeIf { parseHm(it) != null } ?: "08:00",
+                offered = p.a("offered")?.mapNotNull { (it as? JsonPrimitive)?.intOrNull },
             )
         }
         val marks = docs.live(TIPS).mapNotNull { d ->
@@ -145,7 +169,7 @@ object Records {
                 "categories" to JsonArray(p.categories.sorted().map { JsonPrimitive(it) }),
                 "notifyOn" to JsonPrimitive(p.notifyOn),
                 "notifyTime" to JsonPrimitive(p.notifyTime),
-            ),
+            ) + (p.offered?.let { mapOf("offered" to JsonArray(it.sorted().map { id -> JsonPrimitive(id) })) } ?: emptyMap()),
         )
     }
 

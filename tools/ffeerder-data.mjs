@@ -24,7 +24,7 @@ const tips = readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
 
 const problems = [];
 const catIds = new Set(categories.map((c) => c.id));
-const ICONS = new Set(['geld', 'woning', 'gezondheid', 'mobiliteit', 'opvoeding', 'tuin', 'werk', 'sport', 'juridisch', 'overig']);
+const ICONS = new Set(['geld', 'woning', 'gezondheid', 'mobiliteit', 'opvoeding', 'tuin', 'werk', 'sport', 'juridisch', 'overig', 'ouders']);
 for (const c of categories) {
   if (!ICONS.has(c.icon)) problems.push(`category ${c.id}: unknown icon ${c.icon}`);
   if (!/^#[0-9A-F]{6}$/i.test(c.color)) problems.push(`category ${c.id}: bad color ${c.color}`);

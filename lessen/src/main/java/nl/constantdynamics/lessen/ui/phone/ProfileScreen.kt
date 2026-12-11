@@ -73,7 +73,7 @@ fun ProfileScreen(model: PhoneModel, actions: PhoneActions) {
             Body("Tips komen alleen uit wat je hier kiest. Kies er minstens één.", size = 14.sp, modifier = Modifier.padding(bottom = 12.dp))
             CategoryGrid(model.catalog, chosen) { id ->
                 val next = if (id in chosen) chosen - id else chosen + id
-                if (next.isNotEmpty()) update(profile.copy(categories = all.filter { it in next }))
+                if (next.isNotEmpty()) update(profile.copy(categories = all.filter { it in next }, offered = all))
             }
         }
 

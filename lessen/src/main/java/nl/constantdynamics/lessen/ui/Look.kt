@@ -3,6 +3,7 @@ package nl.constantdynamics.lessen.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Elderly
 import androidx.compose.material.icons.rounded.Commute
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.HealthAndSafety
@@ -49,6 +50,7 @@ object Les {
         "werk" -> Icons.Rounded.Work
         "sport" -> Icons.AutoMirrored.Rounded.DirectionsRun
         "juridisch" -> Icons.Rounded.Gavel
+        "ouders" -> Icons.Rounded.Elderly
         else -> Icons.Rounded.SelfImprovement
     }
 
