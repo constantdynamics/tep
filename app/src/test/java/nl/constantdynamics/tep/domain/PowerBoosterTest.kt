@@ -23,7 +23,8 @@ class PowerBoosterTest {
             TabletMoment("coffee-1", "coffee", "coffee", "Koffie 1", time = "2026-12-08T08:30", status = "open",
                 choices = listOf(TabletChoice("rooibos", "Rooibos", "", "plant"))),
             TabletMoment("water-2", "water", "drop", "Glas water", "250 ml", time = "2026-12-08T09:30", status = "open"),
-            TabletMoment("move-1", "movement", "person-simple-run", "Schouders los", time = "2026-12-08T10:30", status = "open"),
+            TabletMoment("move-1", "movement", "person-simple-run", "Schouders los", time = "2026-12-08T10:30", status = "open",
+                film = "https://github.com/constantdynamics/powerbooster/releases/download/oefenfilms-1/schouders-rollen.webp"),
         ),
         progress = listOf(TabletCount("coffee", "Koffie", 0, 2), TabletCount("water", "Water", 300, 2000, "ml")),
     )
@@ -48,6 +49,16 @@ class PowerBoosterTest {
         assertEquals(listOf("water-2", "move-1"), v.rest(at(8, 25), v.focus(at(8, 25))).map { it.id })
         assertTrue(v.current(at(12, 0)))
         assertFalse(v.current(LocalDateTime.of(2026, 12, 9, 12, 0)))
+    }
+
+    @Test
+    fun `the film of an exercise comes along, kept with the day`() {
+        val v = PowerBooster.view(docs(), ZoneOffset.UTC)!!
+        assertEquals(
+            "https://github.com/constantdynamics/powerbooster/releases/download/oefenfilms-1/schouders-rollen.webp",
+            v.moments.first { it.id == "move-1" }.film,
+        )
+        assertNull(v.moments.first { it.id == "coffee-1" }.film)
     }
 
     @Test

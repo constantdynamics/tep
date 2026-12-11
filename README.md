@@ -67,6 +67,10 @@ Android 8.
     Rechts hoe ver je bent met koffie, water, beweging, wandelen en thee, en wat er straks nog komt. Na
     *Gedaan* kun je het tien seconden ongedaan maken. Eerder of later wakker geworden? Tik rechtsboven op
     **Wakker 07:00** en kies de echte tijd: de rest van de dag schuift op je telefoon mee (vanaf Tep 1.8.0).
+    Is het een oefening met een filmpje (vanaf Tep 1.16.0 en Power Booster 1.5.0: alle beweegoefeningen, niet
+    ademhaling en ogen), dan staat zolang hij aan de beurt is rechts groot een figuur die hem voordoet, steeds
+    opnieuw, zonder achtergrond. Tep haalt elk filmpje één keer op via wifi (van de GitHub-release van Power
+    Booster) en bewaart het; zonder wifi staat er gewoon de voortgang.
   - **HistoRoads** (voorheen Tijdlijn): elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000
     gebeurtenissen, die zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Elke
     gebeurtenis heeft een eigen icoon in inkt, van [game-icons.net](https://game-icons.net). Om en om een tijdvak rond één
@@ -97,7 +101,8 @@ Android 8.
   Een moment van **Power Booster** springt niet naar voren en houdt geen scherm meer vast (vanaf Tep 1.13.0). Van
   een paar minuten ervoor (net als de herinnering op je telefoon) tot je het afvinkt staat het als kleine banner
   linksboven, over elk scherm heen, en de schermen wisselen gewoon door: *Glas water · 14:30*, en *nu* zodra het
-  zover is. Tik op de banner en eronder komen **Gedaan**, **Later** en **Andere optie**. *Later* en *Andere optie*
+  zover is. Tik op de banner en eronder komen **Gedaan**, **Later** en **Andere optie**, met het filmpje van de
+  oefening erboven als die er een heeft (vanaf Tep 1.16.0). *Later* en *Andere optie*
   tonen hun keuzes op dezelfde plek; na *Gedaan* kun je het tien seconden ongedaan maken. Tik je niets, dan klapt
   hij na een halve minuut weer in. Op het Power Booster-scherm zelf staat geen banner, daar staan de knoppen al.
 
@@ -380,6 +385,8 @@ Wat Tep van elke app krijgt:
   minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Zolang er een moment "nu" is, vraagt
   de telefoon (vanaf Power Booster 1.4.0) elke 10 seconden met het scherm aan en elke minuut met het scherm uit of
   er iets is aangetikt. Tep stuurt alleen *Gedaan*, *Later*, *Andere optie*, *ongedaan maken* en de wektijd terug.
+  De filmpjes van de oefeningen haalt Tep zelf op bij de GitHub-release van Power Booster (alleen dat adres,
+  alleen op wifi); daarbij gaat niets van jou mee.
 
 ## Voor ontwikkelaars
 

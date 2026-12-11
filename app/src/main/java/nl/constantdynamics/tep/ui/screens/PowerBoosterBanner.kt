@@ -48,7 +48,8 @@ data class PbUndo(val momentId: String, val title: String)
 
 /**
  * A Power Booster moment at hand, as a small banner top left over whatever screen is up: the rotation goes on.
- * A tap opens Gedaan, Later and Andere optie below it (Later and Andere optie show their choices in the same place).
+ * A tap opens Gedaan, Later and Andere optie below it (Later and Andere optie show their choices in the same place),
+ * with the exercise's film above them when there is one.
  * Left open, it folds back after half a minute. In the same place, [undo] offers to undo what was just ticked off,
  * here or on the Power Booster screen; [onUndo] changes it (null when it is gone).
  */
@@ -76,6 +77,7 @@ fun PowerBoosterBanner(
         panel = BannerPanel.BUTTONS
     }
 
+    PrefetchPbFilm(moment?.film)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (undo != null) {
             UndoPill(undo.title) { taps.undo(undo.momentId); onUndo(null) }
@@ -88,6 +90,9 @@ fun PowerBoosterBanner(
                         .width(IntrinsicSize.Max),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                if (panel == BannerPanel.BUTTONS && pbFilmReady(m.film)) {
+                    PbFilm(m.film, m.title, Modifier.width(280.dp).align(Alignment.CenterHorizontally))
+                }
                 when (panel) {
                     BannerPanel.BUTTONS -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         BannerButton("Gedaan", "check", filled = true) {
