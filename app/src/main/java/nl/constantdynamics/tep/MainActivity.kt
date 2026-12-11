@@ -405,6 +405,7 @@ class MainActivity : ComponentActivity() {
                     memory = store.memory.memory,
                     memoryTick = { store.memory.tick() },
                     memoryAnswer = { store.memory.answer(it) },
+                    ffeerderWrite = { store.write(SourceId.FFEERDER, it) },
                 ),
             )
             else -> SleepScreen(sleepMessage(s, nowMs)) { wakeUntil.value = System.currentTimeMillis() + 5 * 60_000 }

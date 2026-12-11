@@ -46,7 +46,7 @@ object Updates {
      */
     fun pickApk(names: List<String>, version: String): String? =
         names.firstOrNull { it == "tep-$version.apk" }
-            ?: names.firstOrNull { it.endsWith(".apk") && !it.startsWith("tep-op-zak") && !it.startsWith("tijdlijn") && !it.startsWith("historoads") && !it.startsWith("memorytrimmert") }
+            ?: names.firstOrNull { it.endsWith(".apk") && !it.startsWith("tep-op-zak") && !it.startsWith("tijdlijn") && !it.startsWith("historoads") && !it.startsWith("memorytrimmert") && !it.startsWith("ffeerder") }
 
     /** Semantic version compare: "1.2.0" > "1.1.9". */
     fun newer(candidate: String, current: String): Boolean {

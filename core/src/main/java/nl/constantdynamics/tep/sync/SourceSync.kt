@@ -21,6 +21,9 @@ enum class SourceId(val id: String, val label: String, val protocol: Protocol) {
     /** Memorytrimmert (short-term memory training): the phone app makes the space; Tep asks its delayed challenges. */
     MEMORYTRIMMERT("memorytrimmert", "Memorytrimmert", Protocol.APPSYNC),
 
+    /** Ffeerder (a life lesson a day): the phone app makes the space; Tep shows tips and saves or skips them. */
+    FFEERDER("ffeerder", "Ffeerder", Protocol.APPSYNC),
+
     /** Tep's own space, shared with the phone app Tep op zak (PROTOCOL.md §6.5): settings, texts, photos, commands. */
     TEP("tep", "Tep op zak", Protocol.APPSYNC);
 

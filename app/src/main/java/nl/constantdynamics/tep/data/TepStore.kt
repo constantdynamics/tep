@@ -1,5 +1,6 @@
 package nl.constantdynamics.tep.data
 
+import nl.constantdynamics.lessen.logic.Records as LessenRecords
 import android.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -183,6 +184,7 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
             setStatus(source) { SourceStatus(lastOk = System.currentTimeMillis()) }
             if (source == SourceId.HABITBATTLE) planBattleDay()
             if (source == SourceId.TEP) host.afterSync()
+            if (source == SourceId.FFEERDER) joinFfeerder()
             if (_state.value.docs[source]?.outbox?.isNotEmpty() == true) schedulePush()
         } catch (e: SyncException) {
             setStatus(source) { it.copy(syncing = false, error = e.message) }
@@ -244,6 +246,12 @@ class TepStore(private val root: File, private val rpc: Rpc = Rpc(), private val
         val docs = _state.value.docs[SourceId.HABITBATTLE] ?: return
         val plan = Battle.planDay(docs, LocalDateTime.now(), Instant.now()) ?: return
         write(SourceId.HABITBATTLE, listOf(plan))
+    }
+
+    /** Ffeerder: once Tep has its space, a `meta/tep` doc tells the phone it is paired (PROTOCOL.md §6.7). */
+    private fun joinFfeerder() {
+        val docs = _state.value.docs[SourceId.FFEERDER] ?: return
+        if (!LessenRecords.book(docs).tepJoined) write(SourceId.FFEERDER, listOf(LessenRecords.META to LessenRecords.tepMetaDoc()))
     }
 
     // ---- writes --------------------------------------------------------------------------------

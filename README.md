@@ -4,7 +4,8 @@ Tep maakt van een Android-tablet een rustig dashboard in kleur, een beetje zoals
 met je eigen apps. Het scherm wisselt langzaam tussen **Orbit** (taken, agenda, dagplan, weekdoelen), **HabitRacer**,
 **Habit Battle**, **Daily Happy Drawing** en **Power Booster**, met daartussen elke keer een stukje geschiedenis op
 **HistoRoads** (voorheen de Tijdlijn). En een paar keer per dag vraagt hij je iets te onthouden voor
-**Memorytrimmert**. Gemaakt voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
+**Memorytrimmert**, en **Ffeerder** laat je af en toe een levensles zien die je niet te laat wilt leren. Gemaakt
+voor de Lenovo Tab P11 (2000 × 1200, liggend), maar het werkt op elke tablet vanaf
 Android 8.
 
 | | |
@@ -21,6 +22,7 @@ Android 8.
 | ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 | ![Memorytrimmert: onthoud dit](docs/screenshots/memoryRemember.png) | ![Memorytrimmert: wat was het?](docs/screenshots/memoryAsk.png) |
+| ![Ffeerder: een levensles, bewaard](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
 
 ## Wat het doet
 
@@ -53,6 +55,10 @@ Android 8.
     sterrenhemel. Je eigen levenslessen en losse quotes; elke keer een andere, en pas als ze allemaal geweest zijn
     komt er een terug. Je voegt ze toe in Tep op zak: typen, een lijst plakken of een foto van een tekst.
   - **Fotolijst**: foto's die je in Tep op zak uit je galerij kiest, zo groot als past.
+  - **Ffeerder**: een levensles uit de telefoon-app Ffeerder, met *waarom*, *hoe* en *let op*, op een donkere
+    achtergrond met een band in de kleur van de categorie. De eerste keer op een dag de tip van de dag, daarna elke keer een andere. Tik op het hart om hem te
+    bewaren, of op *Niet interessant*: dan komt hij nooit terug en krijg je minder van dat soort tips (vanaf Tep
+    1.12.0, zie [Ffeerder](#ffeerder)).
   - **Power Booster**: je energiedag van de telefoon. Links groot het volgende moment (koffie, water, thee,
     bewegen of wandelen) met *waarom nu*, en zodra het bijna zover is ook de stappen. Je tikt op de tablet
     **Gedaan**, **Later** (15 min, 30 min of 1 uur) of **Andere optie**, en dat gaat terug naar je telefoon.
@@ -190,6 +196,39 @@ niet om dingen blijvend onthouden, maar om hoeveel je even kunt vasthouden en ho
 Koppelen: open Memorytrimmert → tandwiel → *Koppel met Tep* → *Toon QR-code*, en scan die op de tablet (tandwiel →
 *Koppelen met QR-code*). Ontkoppelen wist de gegevens op de server; je uitslagen blijven op je telefoon.
 
+## Ffeerder
+
+Een app voor je telefoon met **levenslessen** die je liever niet te laat leert (voorheen de web-app *Te Laat
+Geleerd*), over geld en later, wonen, gezondheid, vervoer, opvoeding, de tuin, werk, sport,
+juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *let op*; de lijst groeit.
+
+| | | |
+|---|---|---|
+| ![Ffeerder: de tip van vandaag](docs/screenshots/ffeerderToday.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderNotInteresting.png) | ![Ffeerder: je acties](docs/screenshots/ffeerderActions.png) |
+| ![Ffeerder: welkom](docs/screenshots/ffeerderWelcome.png) | ![Ffeerder: kies je onderwerpen](docs/screenshots/ffeerderCategories.png) | ![Ffeerder: Vraag Claude](docs/screenshots/ffeerderClaude.png) |
+
+- **Elke dag een tip** uit de onderwerpen die je koos, met een melding op werkdagen (standaard om 8:00, zelf in te
+  stellen of uit te zetten). Wil je meer, dan tik je op *Nog een tip*.
+- **Bewaren, een actie maken, duim omhoog, delen.** Bewaarde tips en je acties (met een eigen notitie en afvinken)
+  hebben elk een eigen tab. Bij *Profiel* zie je je statistieken.
+- **Niet interessant** (de duim omlaag): die tip komt nooit meer terug, en Ffeerder leert
+  ervan. Elke tip heeft een categorie en onderwerpen (koophuis, kinderen, auto, pensioen, …); wat je bewaart,
+  oppakt of nuttig vindt komt vaker, wat je overslaat minder. Bij *Profiel → Wat Ffeerder van je leert* zie je
+  waarvan je meer en minder krijgt, en daar kun je ook opnieuw beginnen.
+- **Eén rustige stijl**, op de telefoon en op Tep: een donkere kaart met een band in de kleur van de categorie.
+  Overal iconen in één kleur, geen emoji.
+- **Op Tep** krijgt Ffeerder een eigen scherm (met een eigen schuif voor hoe vaak). De eerste keer op een dag is het
+  de tip van de dag van je telefoon, daarna elke keer een andere. Met het hartje bewaar je hem, met *Niet
+  interessant* leert Ffeerder het ook van de tablet.
+- **Vraag Claude (optioneel)**: met een eigen API-sleutel van Anthropic (Profiel → Claude) vraag je bij een tip hoe
+  die voor jóu werkt. Je typt er zelf iets bij als je wilt; Ffeerder stuurt alleen de tip, je vraag en de
+  onderwerpen die je interessant vindt. De sleutel staat versleuteld op je telefoon en gaat nooit naar Tep.
+- Alles staat op je telefoon. Met Tep gekoppeld gaat het end-to-end versleuteld heen en weer
+  ([protocol §6.7](docs/PROTOCOL.md)).
+
+Koppelen: open Ffeerder → *Profiel* → *Koppel met Tep* → *Toon QR-code*, en scan die op de tablet (tandwiel →
+*Koppelen met QR-code*).
+
 ## Zuinig en zuinig op het scherm
 
 - Donkere achtergrond, nergens puur wit, en een helderheidsschuif (standaard 35 %).
@@ -232,6 +271,9 @@ te downloaden.
 **Memorytrimmert** (geheugentraining voor je telefoon) staat vanaf Tep 1.10.0 in die release als
 `memorytrimmert-x.y.z.apk`. Is er een nieuwe versie, dan zie je dat in de app bij het tandwiel → *Over*.
 
+**Ffeerder** (levenslessen voor je telefoon) staat vanaf Tep 1.12.0 in die release als `ffeerder-x.y.z.apk`. Een
+nieuwe versie zie je in de app onder *Profiel* → *Over*.
+
 Tip: zet in de Android-instellingen de schermtime-out op een paar minuten. Tep houdt het scherm zelf aan zolang
 het aan moet blijven.
 
@@ -248,6 +290,7 @@ QR-code rechtstreeks van je telefoon naar de tablet. Scan zo'n code dus alleen m
 | Daily Happy Drawing | Instellingen → *Tep-dashboard* → *Delen met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Tep op zak | *Koppel met je tablet* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Memorytrimmert | Tandwiel → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
+| Ffeerder | *Profiel* → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 | Power Booster (vanaf 1.1, alleen via wifi thuis) | Instellingen → *Tablet (Tep)* → *Koppel met Tep* → *Toon QR-code* | Tandwiel → *Koppelen met QR-code* |
 
 Power Booster gebruikt geen server: telefoon en tablet praten rechtstreeks met elkaar, alleen als ze op
@@ -273,6 +316,9 @@ Wat Tep van elke app krijgt:
   audio.
 - **Memorytrimmert**: alleen de uitslagen van de spellen (welk spel, wanneer, niveau, goed of fout). Tep schrijft
   zijn eigen uitslagen terug, zodat je ze in de app ziet.
+- **Ffeerder**: je onderwerpen en wat je met tips deed (bewaard, nuttig, niet interessant, acties en de
+  tip van elke dag). De tips zelf zitten in beide apps. Tep schrijft alleen bewaren en *niet interessant* terug
+  (`via: "tep"`). Je Claude-sleutel gaat nooit mee.
 - **Power Booster**: alleen de dag van vandaag zoals de app hem toont (momenten, voortgang, dagtype), elke
   minuut zolang de app open is en anders elk kwartier en vlak voor elk moment. Tep stuurt alleen *Gedaan*,
   *Later*, *Andere optie* en *ongedaan maken* terug.
@@ -283,7 +329,10 @@ Wat Tep van elke app krijgt:
   bezit.
 - Modules: `core` (wat de tablet en Tep op zak delen: sync, de Tep-ruimte, omcirkelen en de feedback-inbox,
   kleuren, lettertypes en instellingen), `app` (de tablet), `zak` (Tep op zak), `geschiedenis` (de tijdlijn met
-  zijn gebeurtenissen als JSON, voor het Tep-scherm en de telefoon-app) en `tijdlijn` (de telefoon-app).
+  zijn gebeurtenissen als JSON, voor het Tep-scherm en de telefoon-app), `tijdlijn` (de telefoon-app), `geheugen`
+  en `trimmert` (Memorytrimmert) en `lessen` en `ffeerder` (Ffeerder: de tips, het leren, de schermen voor Tep en de
+  telefoon, en de telefoon-app zelf). De tips maak je met `node tools/ffeerder-data.mjs <map met de Ffeerder-repo>`;
+  plaatjes: `./gradlew :lessen:testDebugUnitTest -Pshots` (in `lessen/build/shots`).
 - `geschiedenis`: `logic/` is pure Kotlin (filters, schaal, banen, de stukjes voor Tep), `ui/` tekent de tijdlijn
   op een canvas zoals de web-app, met `phone/` en `tablet/` als de twee indelingen. Plaatjes om naar te kijken:
   `./gradlew :geschiedenis:testDebugUnitTest -Pshots` (in `geschiedenis/build/shots`).

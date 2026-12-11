@@ -292,6 +292,13 @@ private fun AppCard(src: SourceId, state: TepState, a: SettingsActions) {
             }
             return@Column
         }
+        if (src == SourceId.FFEERDER) {
+            Text(
+                if (paired) "Elke keer een andere tip uit je onderwerpen; de eerste van de dag is je tip van vandaag. Bewaar en Niet interessant gaan naar je telefoon."
+                else "Laat tips zien uit alle onderwerpen. Koppel de telefoon-app Ffeerder (Profiel → Tep → Toon QR-code) voor jouw onderwerpen en wat je bewaart.",
+                color = Tep.Dim, fontSize = 13.sp,
+            )
+        }
         LabeledSlider("Hoe vaak", WEIGHT_LABELS[s.weight(src)], s.weight(src).toFloat(), 0f..5f, 4) { v -> a.update { it.withWeight(src, v.toInt()) } }
         val screens = Screen.entries.filter { it.source == src }
         if (screens.size > 1) {
