@@ -9,7 +9,7 @@ plugins {
 
 // Ffeerder: a life lesson a day on the phone (the web app "Te Laat Geleerd" as an Android app). The tips, what you
 // liked and the screens live in :lessen, which Tep uses too. Same version scheme as Tep (1.2.3 → 10203).
-val ffeerderVersionName = "1.1.0"
+val ffeerderVersionName = "1.1.1"
 val ffeerderVersionCode = ffeerderVersionName.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10_000 + b * 100 + c }
 
 // Release signing comes from keystore.properties (local) or environment variables (CI secrets), like Tep.

@@ -200,20 +200,62 @@ class LogicTest {
         var docs = withProfile()
         val daily = Picker.daily(catalog, Records.book(docs), day)!!
         docs = apply(docs, listOf(Records.dayDoc(docs, Day(day, daily.id), t)))
-        val first = Picker.forTep(catalog, Records.book(docs), day, emptyList(), dailyShown = false)!!
+        val first = Picker.forTep(catalog, Records.book(docs), day, Picker.TepMemory())!!
         assertTrue(first.daily)
         assertEquals(daily, first.tip)
+        assertEquals(day, first.memory.dailyOn)
 
         val dismissed = catalog.tips.filter { it.categoryId == 4 }.map { it.id }
         for (id in dismissed) docs = apply(docs, Records.feedback(docs, id, Feedback.NOT_INTERESTING, Records.VIA_TEP, t))
-        val recent = mutableListOf(daily.id)
+        var memory = first.memory
         repeat(60) {
-            val p = Picker.forTep(catalog, Records.book(docs), day, recent, dailyShown = true, random = Random(it))!!
+            val p = Picker.forTep(catalog, Records.book(docs), day, memory, random = Random(it))!!
             assertFalse(p.daily)
             assertTrue(p.tip.id !in dismissed)
-            assertTrue(p.tip.id !in recent.takeLast(Picker.RECENT))
-            recent += p.tip.id
+            assertTrue(p.tip.id !in memory.recent)
+            memory = p.memory
         }
+    }
+
+    @Test
+    fun `on Tep no tip comes back before every tip of your categories has been up`() {
+        val docs = withProfile(listOf(1))
+        val pool = catalog.tips.filter { it.categoryId == 1 }.map { it.id }.toSet()
+        var memory = Picker.TepMemory()
+        val shown = mutableListOf<Int>()
+        repeat(pool.size * 3) {
+            val p = Picker.forTep(catalog, Records.book(docs), day, memory, random = Random(it))!!
+            // Within a round: never one that was up already.
+            val inRound = shown.size % pool.size
+            assertTrue(p.tip.id !in shown.takeLast(inRound))
+            // Across rounds: the start of a round is not the end of the previous one.
+            assertTrue(p.tip.id !in shown.takeLast(pool.size / 2))
+            shown += p.tip.id
+            memory = p.memory
+        }
+        for (round in shown.chunked(pool.size)) assertEquals(pool, round.toSet())
+    }
+
+    @Test
+    fun `the tip of the day is not shown again when Tep showed it in this round`() {
+        var docs = withProfile()
+        val daily = Picker.daily(catalog, Records.book(docs), day)!!
+        docs = apply(docs, listOf(Records.dayDoc(docs, Day(day, daily.id), t)))
+        val p = Picker.forTep(catalog, Records.book(docs), day, Picker.TepMemory(round = setOf(daily.id), recent = listOf(daily.id)), random = Random(3))!!
+        assertFalse(p.daily)
+        assertNotEquals(daily.id, p.tip.id)
+        // Already shown today: it does not come back as the tip of the day.
+        val q = Picker.forTep(catalog, Records.book(docs), day, Picker.TepMemory(dailyOn = day), random = Random(4))!!
+        assertFalse(q.daily)
+    }
+
+    @Test
+    fun `what Tep remembers survives a restart`() {
+        val memory = Picker.TepMemory(round = setOf(3, 1, 2), recent = listOf(2, 1, 3), dailyOn = day)
+        assertEquals(memory, Picker.TepMemory.decode(memory.encode()))
+        assertEquals(Picker.TepMemory(), Picker.TepMemory.decode(Picker.TepMemory().encode()))
+        assertEquals(Picker.TepMemory(), Picker.TepMemory.decode(null))
+        assertEquals(Picker.TepMemory(), Picker.TepMemory.decode("onzin"))
     }
 
     @Test
@@ -222,7 +264,7 @@ class LogicTest {
         val daily = Picker.daily(catalog, Records.book(docs), day)!!
         docs = apply(docs, listOf(Records.dayDoc(docs, Day(day, daily.id), t)))
         docs = apply(docs, Records.feedback(docs, daily.id, Feedback.NOT_INTERESTING, Records.VIA_PHONE, t))
-        val p = Picker.forTep(catalog, Records.book(docs), day, emptyList(), dailyShown = false, random = Random(1))!!
+        val p = Picker.forTep(catalog, Records.book(docs), day, Picker.TepMemory(), random = Random(1))!!
         assertFalse(p.daily)
         assertNotEquals(daily.id, p.tip.id)
     }

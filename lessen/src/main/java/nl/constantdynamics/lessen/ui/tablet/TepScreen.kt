@@ -1,5 +1,6 @@
 package nl.constantdynamics.lessen.ui.tablet
 
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -65,31 +66,28 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * What Tep remembers between turns of Ffeerder: the tips it showed lately (kept out of the next draws) and the day it
- * showed the phone's tip of the day. In memory only: after a restart Tep simply starts again with the tip of the day.
+ * What Tep remembers between turns of Ffeerder ([Picker.TepMemory]): the tips of this round (none comes back before
+ * all your tips have been up), the last ones, and the day it showed the phone's tip of the day. Kept on the tablet, so
+ * an update or a restart does not bring the same tips back.
  */
 object TepTurns {
-    private val recent = ArrayDeque<Int>()
-    private var dailyOn: LocalDate? = null
+    private const val PREFS = "ffeerder_tep"
+    private const val KEY = "memory"
+    private var memory: Picker.TepMemory? = null
 
-    @Synchronized fun pick(catalog: Catalog, docs: SourceDocs, today: LocalDate): Picker.TepPick? {
-        val book = Records.book(docs)
-        val pick = Picker.forTep(catalog, book, today, recent.toList(), dailyShown = dailyOn == today) ?: return null
-        if (pick.daily) dailyOn = today
-        recent.remove(pick.tip.id)
-        recent.addLast(pick.tip.id)
-        while (recent.size > Picker.RECENT) recent.removeFirst()
+    @Synchronized fun pick(context: Context, catalog: Catalog, docs: SourceDocs, today: LocalDate): Picker.TepPick? {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val before = memory ?: Picker.TepMemory.decode(prefs.getString(KEY, null))
+        val pick = Picker.forTep(catalog, Records.book(docs), today, before) ?: return null
+        memory = pick.memory
+        prefs.edit().putString(KEY, pick.memory.encode()).apply()
         return pick
-    }
-
-    @Synchronized fun reset() {
-        recent.clear()
-        dailyOn = null
     }
 }
 
 /**
- * Ffeerder on Tep: a different tip from your subjects each turn (the first of the day is the phone's tip of the day).
+ * Ffeerder on Tep: each turn a tip from your subjects that has not been up in this round (the first of the day is the
+ * phone's tip of the day).
  * Bewaar and Niet interessant are written into the space with [write] (dropped while Tep only shows the demo);
  * after Niet interessant the screen says what Ffeerder learned and moves on with [onDone].
  */
@@ -104,7 +102,7 @@ fun FfeerderTepScreen(
 ) {
     val context = LocalContext.current
     val catalog = remember { Catalog.load(context) }
-    val pick = remember(turn) { TepTurns.pick(catalog, docs, today) }
+    val pick = remember(turn) { TepTurns.pick(context, catalog, docs, today) }
     if (pick == null) return NoTips()
     val book = Records.book(docs)
     val tip = pick.tip

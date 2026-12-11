@@ -5,8 +5,8 @@ import kotlin.random.Random
 
 /**
  * Which tip comes next. Always from your categories, weighted by what Ffeerder learned ([Taste]), never one you marked
- * "niet interessant". The tip of the day is a tip you have not read yet (until you have read them all); on Tep every
- * appearance shows another tip.
+ * "niet interessant". The tip of the day is a tip you have not read yet (until you have read them all); on Tep no tip
+ * comes back before every tip of your categories has been shown once.
  */
 object Picker {
     /** Your categories, or all of them when none are chosen yet. */
@@ -55,23 +55,55 @@ object Picker {
 
     /**
      * The tip for this appearance on Tep. The first time on a day it is the tip of the day (when the phone has chosen
-     * one); after that another tip each time, none of the [recent] ones Tep showed (as long as there are others).
+     * one). After that a tip Tep has not shown in this round: only when every tip of your categories has been up does
+     * a new round start, and then not with one of the [TepMemory.recent] ones, so the end of a round does not come
+     * straight back. The returned [TepPick.memory] is what Tep keeps for the next time.
      */
-    fun forTep(catalog: Catalog, book: Book, date: LocalDate, recent: List<Int>, dailyShown: Boolean, random: Random = Random.Default): TepPick? {
-        if (!dailyShown) {
-            book.days[date]?.tipId?.let { catalog.tip(it) }?.takeIf { book.mark(it.id).feedback != Feedback.NOT_INTERESTING }
-                ?.let { return TepPick(it, daily = true) }
-        }
+    fun forTep(catalog: Catalog, book: Book, date: LocalDate, memory: TepMemory, random: Random = Random.Default): TepPick? {
         val pool = pool(catalog, book)
-        if (pool.isEmpty()) return null
-        // Keep the recent ones out, but never so many that only a handful is left to choose from.
-        val keepOut = recent.takeLast((pool.size / 2).coerceAtMost(RECENT)).toSet()
-        val tip = draw(pool.filterKeys { it.id !in keepOut }.ifEmpty { pool }, random) ?: return null
-        return TepPick(tip, daily = false)
+        // A new round once every tip that may come up has been shown.
+        val round = memory.round.takeUnless { r -> pool.keys.all { it.id in r } } ?: emptySet()
+        // Keep the last ones out, but never so many that only a handful is left to choose from.
+        val keepOut = memory.recent.takeLast((pool.size / 2).coerceAtMost(RECENT)).toSet()
+        fun picked(tip: Tip, daily: Boolean) = TepPick(
+            tip, daily,
+            TepMemory(
+                round = round + tip.id,
+                recent = (memory.recent - tip.id + tip.id).takeLast(RECENT),
+                dailyOn = if (daily) date else memory.dailyOn,
+            ),
+        )
+        if (memory.dailyOn != date) {
+            book.days[date]?.tipId?.let { catalog.tip(it) }
+                ?.takeIf { book.mark(it.id).feedback != Feedback.NOT_INTERESTING && it.id !in round && it.id !in keepOut }
+                ?.let { return picked(it, daily = true) }
+        }
+        val unseen = pool.filterKeys { it.id !in round }
+        val tip = draw(unseen.filterKeys { it.id !in keepOut }.ifEmpty { unseen }, random) ?: return null
+        return picked(tip, daily = false)
     }
 
-    data class TepPick(val tip: Tip, val daily: Boolean)
+    data class TepPick(val tip: Tip, val daily: Boolean, val memory: TepMemory)
 
-    /** How many of its last tips Tep keeps out of the next draw. */
+    /**
+     * What Tep remembers of Ffeerder, on the tablet itself so an update or restart does not forget it: the tips shown
+     * in this [round], the [recent] ones (oldest first, across rounds) and the day it showed the tip of the day.
+     */
+    data class TepMemory(val round: Set<Int> = emptySet(), val recent: List<Int> = emptyList(), val dailyOn: LocalDate? = null) {
+        /** Three lines: the day of the tip of the day (or empty), the round and the recent ones, comma-separated. */
+        fun encode(): String = listOf(dailyOn?.toString().orEmpty(), round.joinToString(","), recent.joinToString(",")).joinToString("\n")
+
+        companion object {
+            /** Back from [encode]; anything it cannot read counts as nothing remembered. */
+            fun decode(text: String?): TepMemory {
+                val lines = text?.split("\n") ?: return TepMemory()
+                fun ids(i: Int) = lines.getOrNull(i).orEmpty().split(",").mapNotNull { it.trim().toIntOrNull() }
+                val day = lines.getOrNull(0)?.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                return TepMemory(ids(1).toSet(), ids(2), day)
+            }
+        }
+    }
+
+    /** How many of its last tips Tep keeps out of the start of a new round. */
     const val RECENT = 40
 }
