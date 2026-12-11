@@ -54,7 +54,7 @@ import nl.constantdynamics.lessen.ui.Title
 fun Onboarding(model: PhoneModel, actions: PhoneActions, startStep: Int = 0) {
     var step by rememberSaveable { mutableStateOf(startStep) }
     var chosen by rememberSaveable { mutableStateOf(listOf<Int>()) }
-    var look by rememberSaveable { mutableStateOf(Look.GLOW) }
+    var look by rememberSaveable { mutableStateOf(Look.DEFAULT) }
     var notifyOn by rememberSaveable { mutableStateOf(true) }
     var time by rememberSaveable { mutableStateOf("08:00") }
     var picking by rememberSaveable { mutableStateOf(false) }

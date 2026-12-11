@@ -95,7 +95,7 @@ class ShotsTest {
         return d
     }
 
-    private fun model(look: Look = Look.GLOW, tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true) = PhoneModel(
+    private fun model(look: Look = Look.DEFAULT, tip: Int = 11, feedback: Feedback? = null, claude: Boolean = true) = PhoneModel(
         catalog = catalog, book = Records.book(docs(look, tip, feedback)), today = today, paired = true, linked = true,
         syncLine = "Bijgewerkt om 08:02", claude = claude, version = "1.0.0",
     )
@@ -149,14 +149,14 @@ class ShotsTest {
 
     @Config(sdk = [34], qualifiers = "w411dp-h1700dp-port-xxhdpi")
     @Test fun todayOpen() {
-        show { FfeerderApp(model(Look.GLOW), actions) }
+        show { FfeerderApp(model(), actions) }
         rule.onNodeWithText("Waarom, hoe en let op").performClick()
         shot("phone-1d-vandaag-open")
     }
 
     @Config(sdk = [34], qualifiers = "w411dp-h914dp-port-xxhdpi")
     @Test fun todayNotInteresting() {
-        show { FfeerderApp(model(Look.GLOW, tip = 57, feedback = Feedback.NOT_INTERESTING), actions) }
+        show { FfeerderApp(model(tip = 57, feedback = Feedback.NOT_INTERESTING), actions) }
         shot("phone-1e-niet-interessant")
     }
 
@@ -221,13 +221,13 @@ class ShotsTest {
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
     @Test fun tepLongest() {
         val longest = catalog.tips.maxBy { it.why.length + it.how.sumOf { s -> s.length } + it.watch.length }
-        tep(Look.GLOW, longest.id, kicker = "Ffeerder")
+        tep(Look.DEFAULT, longest.id, kicker = "Ffeerder")
         shot("tep-1d-langste-tip")
     }
 
     @Config(sdk = [34], qualifiers = "w1333dp-h800dp-land-hdpi")
     @Test fun tepNotInteresting() {
-        tep(Look.GLOW, 57, learned = listOf("tuin", "tuinieren"), kicker = "Ffeerder")
+        tep(Look.DEFAULT, 57, learned = listOf("tuin", "tuinieren"), kicker = "Ffeerder")
         shot("tep-2-niet-interessant")
     }
 }

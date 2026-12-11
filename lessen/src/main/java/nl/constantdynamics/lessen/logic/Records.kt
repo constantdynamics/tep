@@ -28,7 +28,10 @@ enum class Look(val id: String, val label: String, val about: String) {
     ;
 
     companion object {
-        fun byId(id: String?) = entries.firstOrNull { it.id == id } ?: GLOW
+        /** The look for anyone who has not chosen one yet. */
+        val DEFAULT = BAND
+
+        fun byId(id: String?) = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
 
@@ -37,7 +40,7 @@ data class Profile(
     val categories: List<Int> = emptyList(),
     val notifyOn: Boolean = true,
     val notifyTime: String = "08:00",
-    val look: Look = Look.GLOW,
+    val look: Look = Look.DEFAULT,
 ) {
     val notifyMin: Int get() = parseHm(notifyTime) ?: (8 * 60)
 }

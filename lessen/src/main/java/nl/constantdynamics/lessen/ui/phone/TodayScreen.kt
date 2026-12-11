@@ -80,7 +80,7 @@ fun TodayScreen(model: PhoneModel, actions: PhoneActions, askClaude: (Int) -> Un
 
         val cat = model.catalog.categoryOf(current)
         val kicker = if (current.id == day?.tipId) "Tip van vandaag" else "Extra tip"
-        TipCard(current, cat, model.book.profile?.look ?: nl.constantdynamics.lessen.logic.Look.GLOW, kicker, expanded, { expanded = !expanded }) {
+        TipCard(current, cat, model.book.profile?.look ?: nl.constantdynamics.lessen.logic.Look.DEFAULT, kicker, expanded, { expanded = !expanded }) {
             TipButtons(current, model, actions, askClaude)
         }
 

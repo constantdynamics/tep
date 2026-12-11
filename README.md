@@ -22,7 +22,7 @@ Android 8.
 | ![HistoRoads: een gebeurtenis als plaat uit een atlas](docs/screenshots/tijdlijnDetail.png) | ![HistoRoads: het register met thema's en regio's](docs/screenshots/tijdlijnFilters.png) |
 | ![Daily Happy Drawing](docs/screenshots/dhd.png) | ![Instellingen](docs/screenshots/settings.png) |
 | ![Memorytrimmert: onthoud dit](docs/screenshots/memoryRemember.png) | ![Memorytrimmert: wat was het?](docs/screenshots/memoryAsk.png) |
-| ![Ffeerder: een levensles in de stijl Gloed](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
+| ![Ffeerder: een levensles in de stijl Band](docs/screenshots/ffeerderTep.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderTepLearned.png) |
 
 ## Wat het doet
 
@@ -205,7 +205,7 @@ juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *l
 | | | |
 |---|---|---|
 | ![Ffeerder: de tip van vandaag](docs/screenshots/ffeerderToday.png) | ![Ffeerder: na Niet interessant](docs/screenshots/ffeerderNotInteresting.png) | ![Ffeerder: je acties](docs/screenshots/ffeerderActions.png) |
-| ![Ffeerder: stijl Band](docs/screenshots/ffeerderTodayBand.png) | ![Ffeerder: stijl Inkt](docs/screenshots/ffeerderTodayInk.png) | ![Ffeerder: Vraag Claude](docs/screenshots/ffeerderClaude.png) |
+| ![Ffeerder: stijl Gloed](docs/screenshots/ffeerderTodayGlow.png) | ![Ffeerder: stijl Inkt](docs/screenshots/ffeerderTodayInk.png) | ![Ffeerder: Vraag Claude](docs/screenshots/ffeerderClaude.png) |
 
 - **Elke dag een tip** uit de onderwerpen die je koos, met een melding op werkdagen (standaard om 8:00, zelf in te
   stellen of uit te zetten). Wil je meer, dan tik je op *Nog een tip*.
@@ -215,8 +215,8 @@ juridische zaken en persoonlijke dingen. 200 tips, elk met *waarom*, *hoe* en *l
   ervan. Elke tip heeft een categorie en onderwerpen (koophuis, kinderen, auto, pensioen, …); wat je bewaart,
   oppakt of nuttig vindt komt vaker, wat je overslaat minder. Bij *Profiel → Wat Ffeerder van je leert* zie je
   waarvan je meer en minder krijgt, en daar kun je ook opnieuw beginnen.
-- **Drie stijlen**: *Gloed* (donker met een gloed in de kleur van de categorie), *Band* (een kaart met een
-  kleurband, zoals de web-app) en *Inkt* (rustig, alleen het icoon in kleur). Overal iconen in één kleur, geen
+- **Drie stijlen**: *Band* (standaard: een kaart met een kleurband, zoals de web-app), *Gloed* (donker met een
+  gloed in de kleur van de categorie) en *Inkt* (rustig, alleen het icoon in kleur). Overal iconen in één kleur, geen
   emoji. De stijl geldt ook op Tep.
 - **Op Tep** krijgt Ffeerder een eigen scherm (met een eigen schuif voor hoe vaak). De eerste keer op een dag is het
   de tip van de dag van je telefoon, daarna elke keer een andere. Met het hartje bewaar je hem, met *Niet

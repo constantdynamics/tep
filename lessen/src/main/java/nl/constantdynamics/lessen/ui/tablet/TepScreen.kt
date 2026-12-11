@@ -111,7 +111,7 @@ fun FfeerderTepScreen(
     if (pick == null) return NoTips()
     val book = Records.book(docs)
     val tip = pick.tip
-    val look = book.profile?.look ?: Look.GLOW
+    val look = book.profile?.look ?: Look.DEFAULT
     var savedHere by remember(turn) { mutableStateOf<Boolean?>(null) }
     var dismissed by remember(turn) { mutableStateOf(false) }
     val saved = savedHere ?: book.mark(tip.id).saved
