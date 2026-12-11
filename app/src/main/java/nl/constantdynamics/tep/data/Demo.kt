@@ -65,6 +65,8 @@ object Demo {
         SourceId.TEP -> tep()
         // Memorytrimmert's challenges run in demo mode too; the history simply starts empty.
         SourceId.MEMORYTRIMMERT -> SourceDocs()
+        // Ffeerder brings its own tips; without a phone simply from every subject, and nothing is kept.
+        SourceId.FFEERDER -> SourceDocs()
     }
 
     /**

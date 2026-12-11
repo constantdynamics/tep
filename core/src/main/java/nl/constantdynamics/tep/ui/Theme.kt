@@ -62,6 +62,9 @@ object Styles {
     /** Memorytrimmert: near-black with a calm mint and a soft violet. */
     val Memory = AppStyle(bg = Color(0xFF070A0C), card = Color(0xFF10171A), accent = Color(0xFF4FBFA8), accent2 = Color(0xFF9C8AE0))
 
+    /** Ffeerder: near-black with a warm coral, and a muted colour per category of life lessons. */
+    val Ffeerder = AppStyle(bg = Color(0xFF08090C), card = Color(0xFF12141A), accent = Color(0xFFE8925A), accent2 = Color(0xFFE6D3B3))
+
     /** A screen's style: its app's, except the Tijdlijn, which has its own. */
     fun of(s: Screen) = if (s == Screen.TIJDLIJN) Tijdlijn else of(s.source)
 
@@ -73,6 +76,7 @@ object Styles {
         SourceId.POWERBOOSTER -> PowerBooster
         SourceId.TEP -> Sunrise
         SourceId.MEMORYTRIMMERT -> Memory
+        SourceId.FFEERDER -> Ffeerder
     }
 }
 

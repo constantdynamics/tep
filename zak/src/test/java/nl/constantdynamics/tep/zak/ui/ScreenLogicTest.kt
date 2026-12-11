@@ -24,7 +24,7 @@ class ScreenLogicTest {
         assertEquals(0, TabletChoices.indexOfClosest(1))
         // Words of Wisdom, the photo frame and the Tijdlijn each have their own "how often".
         val keys = TabletChoices.WEIGHTS.map { it.key }
-        assertEquals(listOf("orbit", "habitracer", "habitbattle", "dailyhappydrawing", "powerbooster", "wisdom", "photos", "tijdlijn"), keys)
+        assertEquals(listOf("orbit", "habitracer", "habitbattle", "dailyhappydrawing", "powerbooster", "ffeerder", "wisdom", "photos", "tijdlijn"), keys)
         assertEquals(Screen.WISDOM.weightKey, "wisdom")
         assertTrue(keys.all { it in TepSettings.DEFAULT_WEIGHTS })
         assertEquals(6, TabletChoices.WEIGHT_LABELS.size)

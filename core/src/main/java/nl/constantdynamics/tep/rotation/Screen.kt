@@ -23,6 +23,9 @@ enum class Screen(val source: SourceId, val label: String, val weightKey: String
     POWERBOOSTER(SourceId.POWERBOOSTER, "Power Booster"),
     TIJDLIJN(SourceId.TEP, "HistoRoads", "tijdlijn"),
 
+    /** Ffeerder: each time another life lesson from your categories, the first one of the day the tip of the day. */
+    FFEERDER(SourceId.FFEERDER, "Ffeerder"),
+
     /**
      * Memorytrimmert's two screens. They are not in the rotation: they come up as important moments only, "Onthoud dit"
      * when a challenge starts and "Wat was het?" a few minutes later (see geheugen/logic/TepPlan.kt).

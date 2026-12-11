@@ -312,6 +312,37 @@ staan in `geheugen/…/logic/Records.kt`.
 - Ontkoppelen op de telefoon wist de ruimte op de server; de uitslagen blijven op de telefoon, en bij opnieuw
   koppelen gaan ze mee naar de nieuwe ruimte.
 
+### 6.7 `ffeerder` (Ffeerder ↔ Tep, beide kanten op)
+
+De ruimte van de telefoon-app **Ffeerder** (levenslessen, de tips van de web-app *Te Laat Geleerd*). Ffeerder maakt
+de ruimte en toont de QR-code (`app=ffeerder`); de tablet scant hem zoals bij de andere apps. Daarna synchroniseren
+beide volledig. De tips zelf staan niet in de ruimte: beide apps hebben dezelfde lijst ingebouwd
+(`lessen/src/main/assets/lessen/tips.json`, gemaakt met `tools/ffeerder-data.mjs` uit de repo van Ffeerder), en de
+ruimte bewaart alleen wat je ermee deed. De vormen staan in `lessen/…/logic/Records.kt`.
+
+| coll | id | velden (naast id/updatedAt/deletedAt) | wie schrijft |
+|---|---|---|---|
+| `profile` | `"me"` | `categories` (lijst van 1–10; leeg is alles), `notifyOn`, `notifyTime` (`UU:MM`), `look: "gloed"\|"band"\|"inkt"` | telefoon |
+| `tips` | het nummer van de tip (`"42"`) | `saved` (ISO-tijd of `null`), `feedback: "relevant"\|"irrelevant"\|null` (duim omhoog of *niet interessant*), `feedbackAt` (ISO-tijd of `null`), `via: "phone"\|"tep"` | beide |
+| `actions` | `act-…` | `tipId`, `note` (of `null`), `createdAt`, `completed`, `completedAt` (of `null`) | telefoon |
+| `days` | `JJJJ-MM-DD` (de lokale datum) | `date`, `tipId` (de tip van de dag), `more` (de extra tips van die dag, *Nog een tip*) | telefoon |
+| `meta` | `"app"` | `app: "ffeerder", format: 1`. Zo is de ruimte nooit leeg | telefoon, bij het maken van de ruimte |
+| `meta` | `"tep"` | `pairedAt` (ISO-tijd). Zo weet de telefoon dat de tablet de code heeft gescand | tablet, na de eerste geslaagde sync |
+
+- Elke tip waar iets mee gebeurde heeft een eigen document, zodat de telefoon en Tep allebei een tip kunnen bewaren
+  of *niet interessant* kunnen vinden zonder elkaar te overschrijven (laatste-schrijver-wint per tip). *Niet
+  interessant* haalt ook `saved` weg.
+- **Leren**: bewaren, een actie, een afgeronde actie en een duim omhoog tellen vóór de categorie en de onderwerpen
+  (tags) van die tip, *niet interessant* telt ertegen. Beide apps rekenen dat zelf uit de `tips`- en
+  `actions`-documenten (`Taste.kt`); er wordt geen score bewaard. Een tip die *niet interessant* is, komt nooit terug.
+- **Op Tep** toont het Ffeerder-scherm de eerste keer op een dag de tip van de dag van de telefoon (`days`), en daarna
+  elke keer een andere tip uit je categorieën, gewogen naar wat Ffeerder geleerd heeft. Tep schrijft alleen `tips`
+  (met `via: "tep"`).
+- Ontkoppelen op de telefoon wist de ruimte op de server; alles blijft op de telefoon, en bij opnieuw koppelen gaat
+  het mee naar de nieuwe ruimte.
+- De Claude-sleutel (optioneel, voor *Vraag Claude hoe dit voor jou werkt*) staat nooit in de ruimte: alleen
+  versleuteld op de telefoon.
+
 ## 7. Testwaarden
 
 ```

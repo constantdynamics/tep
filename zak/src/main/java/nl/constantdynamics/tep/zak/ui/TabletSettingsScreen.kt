@@ -58,6 +58,7 @@ object TabletChoices {
         Weight(SourceId.HABITBATTLE.id, SourceId.HABITBATTLE.label, SourceId.HABITBATTLE),
         Weight(SourceId.DHD.id, SourceId.DHD.label, SourceId.DHD),
         Weight(SourceId.POWERBOOSTER.id, SourceId.POWERBOOSTER.label, SourceId.POWERBOOSTER),
+        Weight(SourceId.FFEERDER.id, SourceId.FFEERDER.label, SourceId.FFEERDER),
         Weight(Screen.WISDOM.weightKey, Screen.WISDOM.label, SourceId.TEP, Screen.WISDOM),
         Weight(Screen.PHOTOS.weightKey, Screen.PHOTOS.label, SourceId.TEP, Screen.PHOTOS),
         Weight(Screen.TIJDLIJN.weightKey, Screen.TIJDLIJN.label, SourceId.TEP, Screen.TIJDLIJN),

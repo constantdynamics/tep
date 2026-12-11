@@ -57,7 +57,7 @@ sealed interface Scanned {
                 val q = query(raw.substring(hash).substringAfter('?', ""))
                 q["c"]?.let { orbitCode(it) }?.let { return it }
             }
-            return Invalid("Dit is geen koppelcode van Orbit, HabitRacer, Habit Battle, Daily Happy Drawing, Power Booster, Memorytrimmert of Tep op zak.")
+            return Invalid("Dit is geen koppelcode van Orbit, HabitRacer, Habit Battle, Daily Happy Drawing, Power Booster, Memorytrimmert, Ffeerder of Tep op zak.")
         }
     }
 }

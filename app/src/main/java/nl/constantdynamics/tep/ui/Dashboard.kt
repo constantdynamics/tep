@@ -84,6 +84,8 @@ import nl.constantdynamics.tep.ui.screens.OrbitPlanScreen
 import nl.constantdynamics.tep.ui.screens.OrbitTasksScreen
 import nl.constantdynamics.tep.ui.screens.RacerScreen
 import nl.constantdynamics.tep.ui.screens.RacerStopwatchScreen
+import kotlinx.serialization.json.JsonObject
+import nl.constantdynamics.lessen.ui.tablet.FfeerderTepScreen
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -110,6 +112,8 @@ fun hasContent(state: TepState, s: Screen, now: LocalDateTime, imageFile: (Strin
         Screen.PHOTOS -> state.paired(SourceId.TEP) && TepSpace.photos(docs).any { photoFile(it.id) != null }
         Screen.POWERBOOSTER -> PowerBooster.view(docs)?.current(now) == true
         Screen.TIJDLIJN -> true
+        // Ffeerder brings its 200 tips: there is always one (unless every subject is marked "niet interessant").
+        Screen.FFEERDER -> true
         // Memorytrimmert's screens are moments only: never drawn in the rotation (see the Dashboard below).
         Screen.MEMORY_REMEMBER, Screen.MEMORY_ASK -> false
     }
@@ -139,6 +143,8 @@ class DashboardActions(
     val memory: StateFlow<TepMemory> = MutableStateFlow(TepMemory()),
     val memoryTick: () -> Unit = {},
     val memoryAnswer: (List<String>?) -> Unit = {},
+    /** Ffeerder: Bewaar and Niet interessant on Tep, written into its space. */
+    val ffeerderWrite: (List<Pair<String, JsonObject>>) -> Unit = {},
 )
 
 @Composable
@@ -406,6 +412,7 @@ private fun ScreenContent(
             onBusy,
         )
         Screen.TIJDLIJN -> TijdlijnScreen(turn, onBusy, onDone)
+        Screen.FFEERDER -> FfeerderTepScreen(docs, turn, now.toLocalDate(), { if (!demo) actions.ffeerderWrite(it) }, onBusy, onDone)
         Screen.MEMORY_REMEMBER -> RememberScreen(memory.active)
         Screen.MEMORY_ASK -> AskScreen(memory.active, memory.last, actions.memoryAnswer)
     }
