@@ -69,7 +69,7 @@ Android 8.
     **Wakker 07:00** en kies de echte tijd: de rest van de dag schuift op je telefoon mee (vanaf Tep 1.8.0).
     Is het een oefening met een filmpje (vanaf Tep 1.16.0 en Power Booster 1.5.0: alle beweegoefeningen, niet
     ademhaling en ogen), dan staat zolang hij aan de beurt is rechts groot een figuur die hem voordoet, steeds
-    opnieuw, zonder achtergrond. Tep haalt elk filmpje één keer op via wifi (van de GitHub-release van Power
+    opnieuw, zonder achtergrond; vanaf Tep 1.16.1 beweegt hij meteen. Tep haalt elk filmpje één keer op via wifi (van de GitHub-release van Power
     Booster) en bewaart het; zonder wifi staat er gewoon de voortgang.
   - **HistoRoads** (voorheen Tijdlijn): elke keer een klein stukje geschiedenis uit Geschiedeniskanalen (ruim 1000
     gebeurtenissen, die zitten in Tep zelf; er hoeft niets gekoppeld), in de stijl van een oude atlas. Elke
