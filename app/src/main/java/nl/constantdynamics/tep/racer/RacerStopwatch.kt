@@ -3,6 +3,7 @@
 // attempts HabitRacer 2.6 sends to Tep; keep in step with the app.
 package nl.constantdynamics.tep.racer
 
+import kotlinx.serialization.json.JsonObject
 import nl.constantdynamics.tep.domain.b
 import nl.constantdynamics.tep.domain.isLive
 import nl.constantdynamics.tep.domain.l
@@ -111,23 +112,39 @@ object RacerStopwatch {
                 val id = h.s("id") ?: return@mapNotNull null
                 val since = h.l("runningSince")?.let { Instant.ofEpochMilli(it) } ?: return@mapNotNull null
                 val sw = h.o("stopwatch")
-                val quiet = sw?.o("quietHours")?.let { q ->
-                    val start = q.s("start")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
-                    val end = q.s("end")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
-                    if (start != null && end != null) QuietHours(start, end) else null
-                }
                 Running(
                     id = id,
                     name = h.s("name") ?: "",
                     order = h.l("sortOrder") ?: h.l("createdAt") ?: 0,
-                    mode = if (sw?.s("mode") == "COUNT_DOWN") Mode.COUNT_DOWN else Mode.COUNT_UP,
+                    mode = modeOf(sw),
                     targetMinutes = sw?.l("targetMinutes")?.toInt(),
-                    quiet = quiet,
+                    quiet = quietOf(sw),
                     since = since,
                 ) to (h.l("createdAt") ?: 0)
             }
             .sortedWith(compareBy<Pair<Running, Long>> { it.first.order }.thenBy { it.second }.thenBy { it.first.id })
             .map { it.first }
+
+    private fun modeOf(sw: JsonObject?): Mode = if (sw?.s("mode") == "COUNT_DOWN") Mode.COUNT_DOWN else Mode.COUNT_UP
+
+    private fun quietOf(sw: JsonObject?): QuietHours? = sw?.o("quietHours")?.let { q ->
+        val start = q.s("start")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        val end = q.s("end")?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+        if (start != null && end != null) QuietHours(start, end) else null
+    }
+
+    /** The hours that do not count of the stopwatch habit doc [habit]: only for count-up, and only a valid window. */
+    fun activeQuiet(habit: JsonObject): QuietHours? {
+        val sw = habit.o("stopwatch")
+        return quietOf(sw)?.takeIf { modeOf(sw) == Mode.COUNT_UP && it.isValid }
+    }
+
+    /** Whether [at] lies inside the [quiet] window of its day, by the wall clock of [zone]: the time stands still then. */
+    fun isQuiet(at: Instant, quiet: QuietHours?, zone: ZoneId): Boolean {
+        val q = quiet?.takeIf { it.isValid } ?: return false
+        val t = at.atZone(zone).toLocalTime()
+        return if (q.start < q.end) t >= q.start && t < q.end else t >= q.start || t < q.end
+    }
 
     /** [r] at [now], read in [zone]. */
     fun view(r: Running, now: Instant, zone: ZoneId): View {

@@ -136,7 +136,8 @@ in het kort:
 - `completed` volgt de regel van de app: bij `direction` `"MINIMIZE"` telt elke waarde ≥ 0, anders elke waarde > 0.
   Ongedaan maken is een grafsteen van hetzelfde document.
 - Start en Einde: het hele `habits`-document met alleen `runningSince` (start) of `lastEndedAt` en `runningSince: null`
-  (einde) veranderd; met `stopwatch.autoRestart` begint de volgende poging op hetzelfde moment.
+  (einde) veranderd; met `stopwatch.autoRestart` begint de volgende poging op hetzelfde moment. `endedAttempts`
+  (vanaf 2.10) laat Tep staan zoals het was; de telefoon vult het aan.
 - Al het andere aan een gewoonte blijft van de telefoon: die zet zijn eigen versie terug.
 
 Tot en met 2.6 ging het één kant op: de telefoon stuurt, Tep leest. Er is geen `join` en de app haalt niets
@@ -147,9 +148,9 @@ verwijderd document is een grafsteen `{id, updatedAt, deletedAt}`. In de app: In
 
 | coll | id | velden (naast id/updatedAt/deletedAt) |
 |---|---|---|
-| `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"`; optioneel (2.5/2.6): `sortOrder: number`, `days: [1..7]` (ISO-weekdagen bij `SPECIFIC_DAYS`; de andere dagen zijn rustdagen), `timesPerWeek: 1..7` (bij `WEEKLY`), `color` (naam uit `HabitColor`, zoals `"PINK"`), `colorArgb: number` (0xAARRGGBB). `icon` is een naam uit `HabitIcons` (zoals `"run"`). `type` kan ook `"STOPWATCH"` zijn, met `stopwatch: { mode: "COUNT_UP"\|"COUNT_DOWN", targetMinutes: number\|null, quietHours: { start: "HH:MM", end: "HH:MM" }\|null }` (de uren die niet meetellen) en `runningSince: number\|null` (start van de poging die nu loopt) |
+| `habits` | uuid | `name, icon, type: "BOOLEAN"\|"QUANTIFIABLE", metricType: "COUNT"\|"DURATION"\|"DISTANCE"\|"WEIGHT"\|"PERCENTAGE"\|null, direction: "MAXIMIZE"\|"MINIMIZE"\|null, targetValue: number\|null, unit: string\|null, createdAt, isArchived, frequency: "DAILY"\|"WEEKLY"\|"SPECIFIC_DAYS"`; optioneel (2.5/2.6): `sortOrder: number`, `days: [1..7]` (ISO-weekdagen bij `SPECIFIC_DAYS`; de andere dagen zijn rustdagen), `timesPerWeek: 1..7` (bij `WEEKLY`), `color` (naam uit `HabitColor`, zoals `"PINK"`), `colorArgb: number` (0xAARRGGBB). `icon` is een naam uit `HabitIcons` (zoals `"run"`). `type` kan ook `"STOPWATCH"` zijn, met `stopwatch: { mode: "COUNT_UP"\|"COUNT_DOWN", targetMinutes: number\|null, quietHours: { start: "HH:MM", end: "HH:MM" }\|null }` (de uren die niet meetellen), `runningSince: number\|null` (start van de poging die nu loopt), vanaf 2.7 `lastEndedAt: number\|null` en vanaf 2.10 `endedAttempts: [{ startedAt: number, endedAt: number }]` (elke beëindigde poging, de vroegste eerst) |
 | `entries` | uuid | `habitId (uuid van de gewoonte), date: "YYYY-MM-DD", completed, quantityValue: number\|null, notes: string\|null, timestamp` (stopwatch-gewoontes hebben geen entries) |
-| `meta` | `"app"` | `app: "habitracer", format: 1` (vanaf 2.6, altijd aanwezig, zodat de server een lege ruimte niet na een dag opruimt; `format` is de versie van deze indeling). Tep negeert het |
+| `meta` | `"app"` | `app: "habitracer", format: 3, circuitScore: "PLACE"\|"MEASURE"` (vanaf 2.6, altijd aanwezig, zodat de server een lege ruimte niet na een dag opruimt; `format` is de versie van deze indeling: 1 in 2.6, 2 vanaf 2.7, 3 vanaf 2.10). Tep leest alleen `circuitScore` (2.10, de instelling *Score per sector*; ontbreekt hij, dan `"MEASURE"`) |
 
 Streaks en race-positie rekent elk toestel zelf uit de entries (zelfde regels als `HabitRepository`).
 Het circuit van HabitRacer 2.5 gebruikt `timestamp` (epoch-ms van de laatste wijziging van het afvinken) voor het
@@ -159,10 +160,25 @@ Wat Tep daarmee doet in het circuit:
 
 - **"x keer per week"** staat op de ronde van een dag als hij die dag gedaan is of nog nodig is: minder keer gedaan
   eerder in die ISO-week dan `timesPerWeek` (zoals `ScheduleLogic.isScheduledOn`).
-- **Stopwatch**: Tep kent alleen de poging die nu loopt, dus niet op welke dagen er een liep. Stopwatch-gewoontes
-  blijven daarom buiten het circuit, voor jou en de spookauto's, zodat de race met de andere gewoontes eerlijk
-  blijft. In de app tellen ze wel mee via hun pogingen. Zijn er alleen stopwatch-gewoontes, dan slaat Tep het
-  circuit over.
+- **Score per sector** (vanaf Tep 1.17.0, de regels van HabitRacer 2.9 en 2.10): de voortgang van een auto is de som
+  van wat elke gewoonte van de ronde van zijn sector vulde. Een ja/nee-afvinkmoment en een waarde zonder getal zijn
+  een hele sector. Een waarde, en de langste poging van een stopwatch-dag tot het moment van kijken, vullen hem naar
+  `circuitScore`:
+  - `"PLACE"`: de plek tussen de waarden van de dagen vóór vandaag, of tussen de pogingen die vóór vandaag eindigden
+    (hun getelde tijd, zonder `quietHours`). Wat gescoord wordt, is nooit zijn eigen tegenstander. Plek = 1 + wie
+    echt beter is (hoger, lager bij `"MINIMIZE"`, langer); score = (totaal − plek) / (totaal − 1): P1 een hele
+    sector, de laatste plek niets, zonder tegenstanders een hele sector.
+  - `"MEASURE"`: waarde / gemiddelde van de dagen vóór vandaag (gemiddelde / waarde bij `"MINIMIZE"`), poging /
+    langste poging die vóór vandaag eindigde; hooguit 1,5 sector, zonder maatstaf een hele sector.
+
+  Jij en de spookauto's worden met hetzelfde veld van vandaag gemeten. Het klassement vergelijkt op één decimaal
+  sector, zoals Tep al deed ("0,6 van 1").
+- **Stopwatch**: vanaf HabitRacer 2.10 stuurt de telefoon elke beëindigde poging mee (`endedAttempts`), dus rijden
+  stopwatch-gewoontes mee in het circuit: een dag waarop een poging liep is gereden, vanaf de start van de poging die
+  dag (00:00 als hij al liep). Een inhaalmoment wordt dan ook elke 5 minuten bekeken, omdat een lopende poging
+  plekken wint. De sectorkleur: paars als de huidige poging langer is dan elke eerdere, groen als langer dan hun
+  gemiddelde, anders geel. Zonder `endedAttempts` (een telefoon van vóór 2.10) blijven stopwatch-gewoontes buiten
+  het circuit, voor jou en de spookauto's. Zijn er dan alleen stopwatch-gewoontes, dan slaat Tep het circuit over.
 - **Lopende pogingen** krijgen een eigen scherm, "HabitRacer · stopwatch": per gewoonte met `runningSince` de
   getelde tijd sinds de start (zonder de `quietHours` van een optellende stopwatch; een "d" is dan het deel van de
   dag dat telt) en een ring die volloopt naar `targetMinutes` (aftellen) of naar de volgende mijlpaal (1 dag,

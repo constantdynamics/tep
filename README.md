@@ -42,7 +42,10 @@ Android 8.
     tegen gisteren, vorige week, je beste dag en je gemiddelde, op hetzelfde moment van de dag) en de race van
     de week, met het klassement ernaast. Vanaf Tep 1.11.0 (HabitRacer 2.8) staat het circuit in de kleur van je
     plek: paars op P1, dan groen, geel en oranje, en rood als je laatste bent; de dag en de week hebben elk hun
-    eigen kleur. Onder het circuit hangen de kettingen van je gewoontes met een lopende reeks (hooguit vier): een
+    eigen kleur. Vanaf Tep 1.17.0 (HabitRacer 2.10) telt elke sector zoals in de app: een waarde of een
+    stopwatch-poging vult hem naar je plek tussen je eerdere waarden of pogingen (P1 een hele sector, de laatste plek
+    niets), of tegen je gemiddelde en je langste poging, wat je in HabitRacer bij *Score per sector* kiest. Ook
+    stopwatch-gewoontes rijden dan mee, voor jou en je spookauto's. Onder het circuit hangen de kettingen van je gewoontes met een lopende reeks (hooguit vier): een
     langzaam draaiende ring met een gouden kraal voor elke dag (of week) van je reeks en het aantal in het midden.
     Is je reeks in gevaar en ben je later dan normaal, dan komt er een barst in de laatste kraal die met de dag
     dieper wordt, tot hij in het laatste uur voor 23:00 bijna breekt. Loopt er een poging van een stopwatch-gewoonte
@@ -406,7 +409,8 @@ Wat Tep van elke app krijgt:
 - `domain/`: pure Kotlin met de regels van elke app (Orbit-agenda en -herhalingen, HabitRacer-race en -streaks,
   Habit Battle-schema, -scores en -iconen).
 - `racer/`: het circuit van HabitRacer 2.5 (geometrie, plaatsing, tekenen), overgenomen uit de app, plus
-  `RacerCircuit` dat de dag- en weekrace uit de gesynchroniseerde gegevens opbouwt (met de inhaalmomenten van 2.8),
+  `RacerCircuit` dat de dag- en weekrace uit de gesynchroniseerde gegevens opbouwt (met de inhaalmomenten van 2.8
+  en de score per sector van 2.10),
   `RacerChains` voor de reeksen en kettingen, en `Nudges` met de plekkleur, de gewone tijd en de barst uit 2.8.
 - `rotation/`: de gewogen rotatie met geschiedenis.
 - Protocol voor HabitRacer, Habit Battle en Daily Happy Drawing: [`docs/PROTOCOL.md`](docs/PROTOCOL.md), met de

@@ -76,7 +76,7 @@ class AppLooksTest {
     }
 
     @Test
-    fun `x keer per week rests once the target is met, stopwatch habits stay out of the circuit`() {
+    fun `x keer per week rests once the target is met, stopwatch habits without their attempts stay out of the circuit`() {
         // Tuesday. "Zwemmen" 1x per week was done on Monday, so it rests; "Fietsen" 2x per week is still due.
         val monday = today.minusDays(1)
         fun habit(id: String, name: String, order: Int, vararg f: Pair<String, Any?>) = doc(
@@ -103,9 +103,10 @@ class AppLooksTest {
         // The week: Monday's lap (Zwemmen and Fietsen) in full, today none of one so far.
         val week = RacerCircuit.week(d, today.atTime(10, 0), zone)
         assertEquals(1.0, week.you.progress, 1e-9)
-        // Only stopwatch habits: nothing to race with, so Tep skips the screen.
-        assertTrue(RacerCircuit.hasHabits(d, zone))
-        assertFalse(RacerCircuit.hasHabits(docs("habits" to listOf(habit("s", "Niet roken", 1, "type" to "STOPWATCH"))), zone))
+        // Only stopwatch habits of an app before 2.10 (no endedAttempts): nothing to race with, so Tep skips the screen.
+        assertTrue(RacerCircuit.hasHabits(d))
+        assertFalse(RacerCircuit.hasHabits(docs("habits" to listOf(habit("s", "Niet roken", 1, "type" to "STOPWATCH")))))
+        assertTrue(RacerCircuit.hasHabits(docs("habits" to listOf(habit("s", "Niet roken", 1, "type" to "STOPWATCH", "endedAttempts" to emptyList<Any>())))))
     }
 
     @Test
