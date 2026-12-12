@@ -38,6 +38,8 @@ object PowerBooster {
         val choices: List<TabletChoice>,
         /** Tapped here, not yet confirmed by the phone. */
         val pending: Boolean,
+        /** The film of the exercise, if the phone has one for it ([nl.constantdynamics.tep.system.PbFilms]). */
+        val film: String? = null,
     )
 
     data class View(
@@ -113,7 +115,7 @@ object PowerBooster {
     private fun toMoment(m: TabletMoment) = Moment(
         id = m.id, kind = m.kind, icon = m.icon, title = m.title, sub = m.sub, why = m.why,
         time = parse(m.time), end = parse(m.end), open = m.status == "open", done = m.status == "done",
-        bonus = m.bonus, steps = m.steps, choices = m.choices, pending = false,
+        bonus = m.bonus, steps = m.steps, choices = m.choices, pending = false, film = m.film,
     )
 
     private fun applyAll(m: Moment, actions: List<TabletAction>, zone: ZoneId): Moment = actions.fold(m) { cur, a ->

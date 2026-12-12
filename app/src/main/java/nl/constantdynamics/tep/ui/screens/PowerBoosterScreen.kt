@@ -81,7 +81,7 @@ internal const val ACTED_MS = 2_000L
 
 /**
  * Power Booster: the next moment big, with Gedaan, Later and Andere optie; on the right how far the day is and
- * what comes next. It takes its turn like any screen; a moment at hand shows on the others as a small banner
+ * what comes next, or, while an exercise with a film is at hand, the film. It takes its turn like any screen; a moment at hand shows on the others as a small banner
  * ([PowerBoosterBanner]). After Gedaan, Later or Andere optie it shows a tick for two seconds and then calls
  * [onActed], with what can still be undone (nothing after Later): the dashboard moves on and offers the undo there.
  */
@@ -104,6 +104,9 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
     val focus = view.focus(now)
     val atHand = view.atHand(now)
     val rest = view.rest(now, focus).take(4)
+    // The exercise's film: fetched while it is still coming, shown big on the right once it is at hand (1.16.0).
+    PrefetchPbFilm(focus?.film)
+    val film = atHand?.film?.takeIf { acted == null && sheet == null && focus?.id == atHand.id && pbFilmReady(it) }
     val sub = "${view.day.dayType} · ${view.doneCount} van ${view.total} gedaan"
 
     Box(Modifier.fillMaxSize()) {
@@ -136,7 +139,9 @@ fun PowerBoosterScreen(docs: SourceDocs, now: LocalDateTime, taps: PbTaps, onBus
                     }
                 }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                if (film != null) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    PbFilm(film, atHand.title, Modifier.fillMaxSize())
+                } else Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                     WakeChip(view.wake, view.wakePending) { sheet = Sheet.Wake }
                     view.progress.forEach { ProgressRow(it) }
                     if (rest.isNotEmpty()) {

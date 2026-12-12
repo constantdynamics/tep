@@ -69,6 +69,8 @@ data class TabletMoment(
     val bonus: Boolean = false,
     val steps: List<String> = emptyList(),
     val choices: List<TabletChoice> = emptyList(),
+    /** Where the film of the exercise is (animated WebP without a backdrop): Tep fetches it once on wifi (1.16.0). */
+    val film: String? = null,
 )
 
 @Serializable

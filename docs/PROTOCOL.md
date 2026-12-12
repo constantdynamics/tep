@@ -487,6 +487,11 @@ Verzoek (`req`), de dag zoals de telefoon hem toont, met alle teksten al in het 
   moment op. Tep toont een moment in die periode als banner linksboven (tot het is afgevinkt); vóór 1.13.0
   sprong het scherm ernaartoe.
 - `choices` staan alleen bij de eerstvolgende open momenten.
+- `film` (vanaf Power Booster 1.5.0, optioneel): bij een open beweegmoment waarvan de oefening een filmpje heeft,
+  waar dat staat: `https://github.com/constantdynamics/powerbooster/releases/download/oefenfilms-1/<oefening>.webp`,
+  een bewegende WebP zonder achtergrond (480 × 540). Tep (vanaf 1.16.0) haalt alleen adressen onder
+  `…/powerbooster/releases/download/` op, één keer, op wifi, en bewaart ze; een nieuwe set filmpjes krijgt een
+  nieuw adres.
 
 Antwoord (`res`), wat er op de tablet is aangetikt en wat de telefoon nog niet heeft bevestigd:
 
