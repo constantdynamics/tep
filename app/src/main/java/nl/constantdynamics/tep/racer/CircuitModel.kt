@@ -1,5 +1,5 @@
-// Copied from HabitRacer 2.5 (branch ccr-0384ca4d-uixvkw), with 2.8's overtakes and place colour, so Tep draws the
-// same circuit; keep in step with the app.
+// Copied from HabitRacer 2.5 (branch ccr-0384ca4d-uixvkw), with 2.8's overtakes and place colour and 2.10's sector
+// scores, so Tep draws the same circuit; keep in step with the app.
 package nl.constantdynamics.tep.racer
 
 import java.time.Instant
@@ -35,6 +35,18 @@ data class CircuitOvertake(val kind: CircuitCarKind, val at: Instant)
 /** Where a car stands relative to you, which picks its colour: red ahead of you, gold you, green behind you. */
 enum class CircuitRelation { AHEAD, YOU, BEHIND }
 
+/**
+ * How a value or a stopwatch attempt fills its sector (HabitRacer 2.10, the setting "Score per sector", sent as
+ * `circuitScore` in the `meta` doc). A yes/no check-in, and a value without a number, is always a whole sector.
+ */
+enum class SectorScoring {
+    /** "Plek": its place among the earlier values or attempts of the habit; P1 a whole sector, the last place none. */
+    PLACE,
+
+    /** "Tijd en waarde" (HabitRacer 2.9): against the average value or the longest attempt, up to 1,5 sector. */
+    MEASURE,
+}
+
 /** The colour of a done sector, as in F1 timing; [NONE] for a sector that is not driven yet. */
 enum class SectorColor { PURPLE, GREEN, YELLOW, NONE }
 
@@ -69,8 +81,8 @@ data class CircuitSector(
 /**
  * One car of the field.
  *
- * @property progress sectors driven (day view; the average may be fractional, "2,4 van 5") or laps driven (week
- *   view, "3,4 rondes"). Zero means the car stands in the pit lane.
+ * @property progress sectors driven (day view), the sum of the sector scores ([SectorScoring]; fractional, "2,4 van 5"),
+ *   or laps driven (week view, "3,4 rondes"). Zero means the car stands in the pit lane.
  * @property position 1-based place in the standings, best first; equal progress (to one decimal, as the standings
  *   write it) puts you ahead.
  * @property gap this car's progress minus yours as the standings write them, each to one decimal (so a whole number

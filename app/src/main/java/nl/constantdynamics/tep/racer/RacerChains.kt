@@ -29,8 +29,8 @@ enum class StreakUnit { DAYS, WEEKS }
  *   until then the streak lives on while last week did. It is at risk only once skipping today would make this week
  *   unreachable: today is still open and the check-ins still needed are at least the days left, today included.
  *
- * The schedule is read as [RacerCircuit] reads it. Archived habits and stopwatch habits stay out: Tep's docs carry no
- * attempts of a stopwatch habit, so its days are unknown (see [RacerCircuit]).
+ * The schedule is read as [RacerCircuit] reads it. Archived habits and stopwatch habits stay out: a stopwatch habit
+ * has no check-ins to chain (since HabitRacer 2.10 [RacerCircuit] races with its attempts, the chains do not).
  */
 object RacerChains {
     /** At most this many chains stand next to the circuit, so they do not crowd it. */
